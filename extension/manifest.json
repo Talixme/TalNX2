@@ -1,0 +1,58 @@
+{
+  "manifest_version": "0.2",
+  "name": "talnx2",
+  "display_name": "TalNX2 (auto-reconnect)",
+  "version": "1.0.1",
+  "description": "Search, debug and mod Switch 2 games with TalNX2. Connects again by itself when the program is restarted or updated.",
+  "author": {
+    "name": "Talixme"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "TALNX2_DIR": "${user_config.folder}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "talnx2_proxy_status",
+      "description": "Keeps the connection to the window"
+    },
+    {
+      "name": "talnx2_proxy_restart",
+      "description": "Keeps the connection to the window"
+    },
+    {
+      "name": "talnx2_tools",
+      "description": "Keeps the connection to the window"
+    },
+    {
+      "name": "talnx2_call",
+      "description": "Keeps the connection to the window"
+    }
+  ],
+  "tools_generated": true,
+  "user_config": {
+    "folder": {
+      "type": "directory",
+      "title": "PC folder of TalNX2",
+      "description": "The PC folder that you extracted, the one that has TalNX2.py",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=16.0.0"
+    }
+  }
+}

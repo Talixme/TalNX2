@@ -1,0 +1,80 @@
+# TalNX2
+
+A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Windows program that works with it. Search and edit the memory of a running game, change its ASM, debug it, and turn what you find into a menu with switches that runs on the console without the PC.
+
+[Español](README.es.md)
+
+![The Search tab of the Windows program](docs/search.png)
+
+- **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
+- **Code:** disassemble, edit instructions live, trace registers, set breakpoints, find what writes a value.
+- **Trainer:** patches, hooks and frozen values, with switches and editable numbers. Saved on the SD card and used from the plugin's menu.
+- **Claude (optional):** an extension for Claude Desktop that uses the same window through MCP.
+
+## Before you install it
+
+- **The plugin has no password.** While it runs, any device on your local network can read and change the running game, take screenshots, press buttons, and replace this plugin's own file. It refuses addresses from outside the local network. Only use it on a network you trust, and never forward its port.
+- **Don't play online** with the helper or cheats on.
+- Save your game first. *Watch* and *Break On Write/Access* have closed a game on a real console.
+- Only for Switch 2 games.
+
+## You need
+
+- kaiHEN from December 19, 2026 or later
+- `nx2-imgui.nso` 0.9 from [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases). It draws the menu
+- Python 3.10 or later from [python.org](https://www.python.org), on the PC
+
+## Install
+
+**Console**
+
+1. Download the zip from Releases and extract it. Keep `PC` and `SD` next to each other, *Update Plugin* needs both.
+2. Copy `SD/kaihen` to the root of the SD card. The plugin goes to `/kaihen/plugins/talnx2/talnx2.nso`.
+3. Reload kaiHEN (kaiHEN Updater > Reload kaiHEN).
+4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP.
+
+**PC**
+
+1. Open `PC/Start.bat`. The first time, it installs the Python packages it needs.
+2. Type the IP and press **Connect**.
+
+**The helper** is a small module that runs in the game:
+
+- With the Game loader of nx2-flow, it goes into the open game by itself, without a restart. *Mods* and *Code mods* have to be on in the options of the game.
+- With LayeredFS or an installed game, press **Add helper to this game**, then close the game and open it again. This needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
+
+## Make a cheat
+
+1. **Search** for the value, change it in the game and use *Next Scan*. Double click adds it to the list.
+2. **Find What Writes**, and make the value change in the game. The instructions that write it show up in *Debugger*.
+3. In **Code**, right click an instruction: *Turn Into NOP* or *Edit Instruction* to try it live, *Restore Original* to undo it, *Trace* to see the registers.
+4. *Add Patch To Trainer* or *Add Hook To Trainer*, then name it in **Trainer**.
+5. *Test On Console* to try it, *Send To Console* to keep it.
+
+If there's no code to change, *Pointer Search* and *Add To Trainer* make a cheat that freezes the value.
+
+In a hook, `original` is the replaced instruction, `return` goes back to the game, `ldr w8, {Name}` loads an editable value, and `bl main+0x1234` calls the game.
+
+## Use cheats without the PC
+
+Put `.tnx` files in `/talnx2/trainers` on the SD card, with any name. The menu shows the ones for the version of the game that is open. Everything starts off. There are some in [Cheats](Cheats). Each one only works with the build ID it was made for.
+
+## Claude
+
+In Claude Desktop, open **Settings > Extensions**, drag in `PC/TalNX2.mcpb`, and choose the `PC` folder that you extracted. Open `Start.bat` once before. The program only takes commands from your own PC, with the key in `PC/mcp_key.txt`. It's made on the first start. Don't share it.
+
+## Build
+
+With git and Docker:
+
+```sh
+sh build.sh
+```
+
+It gets nx2-imgui 0.9.1, builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
+
+## Credits
+
+By Talixme. Built on [nx2-imgui](https://github.com/capibawa/nx2-imgui) by capibawa. The interface of `.nxh` files is from [nx2-flow](https://github.com/Olmectron/nx2-flow) by Olmectron. Uses libounce and libkaihen by ouncebrew, and [Dear ImGui](https://github.com/ocornut/imgui) by Omar Cornut.
+
+[MIT](LICENSE). The licenses of the libraries are in [licenses.txt](licenses.txt). Not affiliated with Nintendo. No game files are included.

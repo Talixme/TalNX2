@@ -1,0 +1,80 @@
+# TalNX2
+
+Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un programa de Windows que trabaja con él. Busca y edita la memoria del juego abierto, cambia su ASM, depúralo y convierte lo que encuentres en un menú con interruptores que funciona en la consola sin el PC.
+
+[English](README.md)
+
+![La pestaña Search del programa de Windows](docs/search.png)
+
+- **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
+- **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
+- **Trainer:** parches, hooks y valores congelados, con interruptores y números editables. Se guardan en la SD y se usan desde el menú del plugin.
+- **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP.
+
+## Antes de instalarlo
+
+- **El plugin no tiene contraseña.** Mientras está encendido, cualquier dispositivo de tu red local puede leer y cambiar el juego abierto, sacar capturas, pulsar botones y sustituir el archivo de este plugin. Rechaza las direcciones de fuera de la red local. Úsalo solo en una red de confianza y nunca abras su puerto en el router.
+- **No juegues online** con el helper o los cheats puestos.
+- Guarda la partida antes. *Watch* y *Break On Write/Access* han cerrado un juego en una consola real.
+- Solo para juegos de Switch 2.
+
+## Necesitas
+
+- kaiHEN del 19 de diciembre de 2026 o posterior
+- `nx2-imgui.nso` 0.9, de [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases). Es lo que dibuja el menú
+- Python 3.10 o posterior, de [python.org](https://www.python.org), en el PC
+
+## Instalar
+
+**Consola**
+
+1. Descarga el zip de Releases y extráelo. Deja `PC` y `SD` juntas: *Update Plugin* necesita las dos.
+2. Copia `SD/kaihen` a la raíz de la SD. El plugin queda en `/kaihen/plugins/talnx2/talnx2.nso`.
+3. Recarga kaiHEN (kaiHEN Updater > Reload kaiHEN).
+4. Abre un juego y el menú: mantén C, o pulsa ZL + ZR + -. TalNX2 muestra la IP de la consola.
+
+**PC**
+
+1. Abre `PC/Start.bat`. La primera vez instala los paquetes de Python que faltan.
+2. Escribe la IP y pulsa **Connect**.
+
+**El helper** es un módulo pequeño que funciona dentro del juego:
+
+- Con el Game loader de nx2-flow entra solo en el juego abierto, sin reiniciarlo. *Mods* y *Code mods* tienen que estar activados en las opciones del juego.
+- Con LayeredFS o un juego instalado, pulsa **Add helper to this game**, cierra el juego y ábrelo otra vez. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
+
+## Crear un cheat
+
+1. **Search:** busca el valor, cámbialo en el juego y usa *Next Scan*. Doble clic lo añade a la lista.
+2. **Find What Writes**, y haz que el valor cambie en el juego. Las instrucciones que lo escriben salen en *Debugger*.
+3. En **Code**, clic derecho en una instrucción: *Turn Into NOP* o *Edit Instruction* para probar en vivo, *Restore Original* para deshacer, *Trace* para ver los registros.
+4. *Add Patch To Trainer* o *Add Hook To Trainer*, y ponle nombre en **Trainer**.
+5. *Test On Console* para probarlo y *Send To Console* para guardarlo.
+
+Si no hay código que cambiar, *Pointer Search* y *Add To Trainer* crean un cheat que congela el valor.
+
+En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, `ldr w8, {Nombre}` carga un valor editable y `bl main+0x1234` llama al juego.
+
+## Usar cheats sin el PC
+
+Pon archivos `.tnx` en `/talnx2/trainers` de la SD, con cualquier nombre. El menú muestra los de la versión del juego que está abierta. Todo empieza apagado. Hay algunos en [Cheats](Cheats). Cada uno solo funciona con el build ID para el que se hizo.
+
+## Claude
+
+En Claude Desktop, abre **Configuración > Extensiones**, arrastra `PC/TalNX2.mcpb` y elige la carpeta `PC` que extrajiste. Abre antes `Start.bat` una vez. El programa solo acepta órdenes de tu propio PC, con la clave de `PC/mcp_key.txt`. Se crea al abrirlo por primera vez. No la compartas.
+
+## Compilar
+
+Con git y Docker:
+
+```sh
+sh build.sh
+```
+
+Descarga nx2-imgui 0.9.1, compila el plugin con sus herramientas y lo pone en `SD`. `python extension/pack.py` crea la extensión.
+
+## Créditos
+
+De Talixme. Hecho sobre [nx2-imgui](https://github.com/capibawa/nx2-imgui), de capibawa. La interfaz de los `.nxh` es la de [nx2-flow](https://github.com/Olmectron/nx2-flow), de Olmectron. Usa libounce y libkaihen, de ouncebrew, y [Dear ImGui](https://github.com/ocornut/imgui), de Omar Cornut.
+
+[MIT](LICENSE). Las licencias de las librerías están en [licenses.txt](licenses.txt). Sin relación con Nintendo. No incluye archivos de juegos.

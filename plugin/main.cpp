@@ -1,0 +1,425 @@
+// a menu with switches for the cheats of a trainer file, and a server for the program on the pc
+#include "engine.h"
+#include "files.h"
+#include "install.h"
+#include "log.h"
+#include "nx2-imgui/overlay.h"
+#include "nx2-imgui/theme.h"
+#include "scan.h"
+#include "server.h"
+#include "trainer.h"
+#include <atomic>
+#include <math.h>
+#include <stdio.h>
+
+extern "C" { size_t __nx_heap_size = 0xA00000; }
+
+extern const char AppVersion[] = "1.6.3";
+static constexpr float Width = 640, ValueWidth = 300, ButtonWidth = 200, Indent = 28, ShownRows = 5.6f;
+
+static std::atomic<bool> g_IsStarted;
+static Mutex    g_Lock;
+static GameInfo g_Game;
+static bool     g_IsInstalled;
+static std::atomic<bool> g_WantsInstall, g_WantsRemove, g_WantsStart; // the last one is set when the menu opens
+static std::string g_Message;
+static std::vector<CheatFile> g_Files; // for this version of the game
+static int      g_OtherFiles;
+static std::atomic<bool> g_IsAutomatic = true;
+static std::atomic<int> g_WantsAutomatic = -1; // 0 or 1 to change it
+static std::string g_FileName; // the one that is loaded
+static std::atomic<bool> g_WantsFiles, g_WantsReload;
+static std::atomic<int> g_WantedFile = -1;
+
+static void SetMessage(const std::string& text)
+{
+    mutexLock(&g_Lock);
+    g_Message = text;
+    mutexUnlock(&g_Lock);
+}
+
+void Server_FilesChanged() { g_WantsFiles = true; }
+
+static void FindFiles(const std::string& build)
+{
+    int others;
+    const std::vector<CheatFile> files = Files_FindCheats(build, &others);
+    mutexLock(&g_Lock);
+    g_Files = files;
+    g_OtherFiles = others;
+    mutexUnlock(&g_Lock);
+}
+
+static void LoadFile(const std::string& name)
+{
+    std::string text;
+    std::string error = "can't read it";
+    Trainer_Unload();
+    if (Files_Read(std::string(CheatFolder) + '/' + name, &text))
+        error = Trainer_Load(text);
+    mutexLock(&g_Lock);
+    g_FileName = name;
+    g_Message = error.empty() ? "" : name + ": " + error;
+    mutexUnlock(&g_Lock);
+}
+
+// only the work thread changes the list
+static void LoadFirstFile()
+{
+    if (!g_Files.empty())
+        LoadFile(g_Files[0].Name);
+}
+
+// everything that talks to the game or the sd card, so that the menu never waits
+static void WorkThread(void*)
+{
+    // opening the sd card while the console starts can hang it. the menu starts this earlier
+    for (int i = 0; i < 300 && !g_IsStarted; i++)
+        svcSleepThread(LogSafeNs / 300);
+    g_IsStarted = true;
+    if (const Result rc = Server_Start(); R_FAILED(rc))
+        Overlay_Log("can't start the server: 0x%x", rc);
+    u64 pid = 0, asked_at = 0;
+    bool is_loaded = false, was_tried = false;
+    u64 prepared_at = 0;
+    while (true)
+    {
+        const u64 now = armTicksToNs(armGetSystemTick());
+        if (asked_at == 0 || now > asked_at + 2000000000)
+        {
+            asked_at = now;
+            const GameInfo game = Engine_GetInfo();
+            const bool is_installed = !game.IsFromFlow && game.ProgramId != 0 && (game.Error == TalError_NoHelper || game.Error == TalError_OldHelper) && Install_IsAdded(game.ProgramId);
+            mutexLock(&g_Lock);
+            g_Game = game;
+            g_IsInstalled = is_installed;
+            mutexUnlock(&g_Lock);
+            // a game that starts next has it then. nothing is changed while one runs, except at the first time
+            if (prepared_at == 0 || (now > prepared_at + 15000000000 && (game.Pid == 0 || (game.IsFromFlow && game.Error != 0))))
+            {
+                prepared_at = now;
+                g_IsAutomatic = Install_IsAutomatic();
+                if (const int count = Install_Prepare(); count != 0)
+                    Overlay_Log("the helper is new in %d folders", count);
+            }
+            if (game.Pid != pid)
+            {
+                pid = game.Pid;
+                is_loaded = was_tried = false;
+                g_WantsStart = false;
+                Trainer_Forget();
+                Trainer_Unload();
+                Scan_End();
+                mutexLock(&g_Lock);
+                g_Message.clear();
+                g_FileName.clear();
+                g_Files.clear();
+                g_OtherFiles = 0;
+                mutexUnlock(&g_Lock);
+            }
+            if (!is_loaded && !game.BuildId.empty() && game.Error == 0)
+            {
+                is_loaded = true;
+                // what an earlier start of the plugin left on. the file starts with everything off
+                Command clear = { .Op = TalOp_Clear };
+                Engine_Run(clear);
+                FindFiles(game.BuildId);
+                if (Trainer_Get().Cheats.empty())
+                    LoadFirstFile();
+            }
+        }
+        if (is_loaded)
+        {
+            const bool reloads = g_WantsReload.exchange(false);
+            if (g_WantsFiles.exchange(false) || reloads)
+                FindFiles(Engine_GetInfo().BuildId);
+            // what is on stays on when only the list is new
+            const int wanted = g_WantedFile.exchange(-1);
+            if (wanted >= 0 && wanted < (int)g_Files.size())
+                LoadFile(g_Files[wanted].Name);
+            else if (reloads)
+            {
+                bool is_there = false;
+                for (const CheatFile& file : g_Files)
+                    is_there |= file.Name == g_FileName;
+                if (is_there)
+                    LoadFile(std::string(g_FileName));
+                else
+                    LoadFirstFile();
+            }
+            else if (Trainer_Get().Cheats.empty() && g_FileName.empty())
+                LoadFirstFile();
+        }
+        // in nx2-flow's game loader it's ready without a restart, when it's needed for the first time
+        const bool wants_start = !was_tried && g_WantsStart;
+        if (const bool wants_install = g_WantsInstall.exchange(false); wants_install || wants_start)
+        {
+            u64 title;
+            const GameInfo now = Engine_GetInfo();
+            const bool is_missing = now.Error == TalError_NoHelper || now.Error == TalError_OldHelper;
+            if (is_missing && now.IsFromFlow)
+            {
+                const std::string reason = Install_StartInFlow(&title);
+                // the menu has to be opened again for the next try
+                was_tried = reason != StartingText;
+                g_WantsStart = false;
+                if (!reason.empty())
+                    Overlay_Log("can't start the helper: %s", reason.c_str());
+                // the menu of nx2-flow is homebrew too, and has no game
+                if (title != 0 && was_tried && !reason.empty())
+                {
+                    const std::string error = Install_AddToFlow(&title);
+                    SetMessage(reason + (error.empty() ? ". It works after you close the game and start it again in nx2-flow" : ". " + error));
+                }
+                else if (wants_install || reason.empty())
+                    SetMessage(reason);
+                asked_at = 0;
+            }
+            else if (is_missing && wants_install)
+            {
+                const std::string error = Install_Add(now.ProgramId);
+                SetMessage(!error.empty() ? error : "Added. Close the game and start it again");
+                asked_at = 0;
+            }
+        }
+        if (const int wanted = g_WantsAutomatic.exchange(-1); wanted >= 0)
+        {
+            Install_SetAutomatic(wanted != 0);
+            g_IsAutomatic = wanted != 0;
+            prepared_at = 1;
+            asked_at = 0;
+        }
+        if (g_WantsRemove.exchange(false))
+        {
+            g_IsAutomatic = false;
+            const int count = Install_RemoveAll();
+            SetMessage(count < 0 ? "Can't remove it from all games" : "Removed from " + std::to_string(count) + " games");
+            asked_at = 0;
+        }
+        if (!Trainer_Update())
+            svcSleepThread(50000000);
+    }
+}
+
+// ---- the menu
+
+static void DrawStatus(const GameInfo& game)
+{
+    const ServerState server = Server_GetState();
+    std::string name, text;
+    ImU32 color = DimColor;
+    if (!server.Error.empty())
+    {
+        name = "No connection for the PC";
+        text = server.Error;
+        color = ErrorColor;
+    }
+    else if (server.Address.empty())
+    {
+        name = "No network";
+        text = "Connect the console to your network to use the PC program";
+        color = BusyColor;
+    }
+    else
+    {
+        name = server.Address + ':' + std::to_string(ServerPort);
+        text = server.Client.empty() ? "Waiting for the PC program" : "PC connected: " + server.Client;
+        color = server.Client.empty() ? DimColor : GoodColor;
+    }
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() - (RowHeight - ControlHeight) / 2);
+    const ImVec2 start = ImGui::GetCursorPos();
+    DrawRowText(ImGui::GetCursorScreenPos(), 0, 0, Width, color, name.c_str(), text.c_str());
+    EndRow(start);
+    const ImVec2 second = ImGui::GetCursorPos();
+    char title[64];
+    if (game.Pid == 0)
+        snprintf(title, sizeof(title), "No game is running");
+    else
+        snprintf(title, sizeof(title), "%016lX  %s", (unsigned long)game.ProgramId, game.BuildId.c_str());
+    const bool is_ready = game.Error == TalError_None;
+    DrawRowText(ImGui::GetCursorScreenPos(), Width, 0, Width, is_ready ? GoodColor : game.Pid == 0 ? DimColor : BusyColor, title,
+        game.Pid == 0 ? "" : is_ready ? "Helper is running" : GetErrorText(game.Error));
+    EndRow(second);
+}
+
+static void DrawInstall(const GameInfo& game)
+{
+    if (game.Error != TalError_NoHelper && game.Error != TalError_OldHelper)
+        return;
+    if (g_IsInstalled)
+        ImGui::TextUnformatted("Close the game and start it again to use cheats");
+    else if (MainButton(game.IsFromFlow ? "Start cheats" : "Add helper to this game", ImVec2(Width, ControlHeight)))
+        g_WantsInstall = true;
+    SmallHint("Save your game first. Don't play online with it.");
+}
+
+static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float indent)
+{
+    const ImVec2 start = ImGui::GetCursorPos();
+    ImGui::PushID(index);
+    ImGui::SetCursorPos(ImVec2(start.x + indent, start.y + (RowHeight - ControlHeight) / 2));
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", value.Name.c_str());
+    ImGui::SetCursorPos(ImVec2(start.x + Width - ValueWidth, start.y + (RowHeight - ControlHeight) / 2));
+    ImGui::SetNextItemWidth(ValueWidth);
+    if (value.Type >= TalType_F32)
+    {
+        double number = ToDouble(value.Type, value.Bits);
+        const double step = value.Max - value.Min > 0 && value.Max - value.Min <= 5 ? 0.1 : 1;
+        if (ImGui::InputDouble("##value", &number, step, step * 10, "%.6g", ImGuiInputTextFlags_EnterReturnsTrue) && isfinite(number))
+            Trainer_SetValue(cheat, index, FromDouble(value.Type, number));
+    }
+    else
+    {
+        static constexpr ImGuiDataType types[] = { ImGuiDataType_U8, ImGuiDataType_U16, ImGuiDataType_U32, ImGuiDataType_U64, ImGuiDataType_S8, ImGuiDataType_S16, ImGuiDataType_S32, ImGuiDataType_S64 };
+        u64 bits = value.Bits;
+        const u64 step = 1, fast = 10;
+        if (ImGui::InputScalar("##value", types[value.Type], &bits, &step, &fast, nullptr, ImGuiInputTextFlags_EnterReturnsTrue))
+            Trainer_SetValue(cheat, index, bits);
+    }
+    ImGui::PopID();
+    EndRow(start);
+}
+
+static void DrawCheat(u32 index, const CheatView& cheat, int depth)
+{
+    const ImVec2 start = ImGui::GetCursorPos(), screen = ImGui::GetCursorScreenPos();
+    const float indent = depth * Indent;
+    ImGui::PushID(index);
+    if (RowButton(ImVec2(Width, RowHeight), true))
+        Trainer_SetOn(index, !cheat.IsOn);
+    DragList();
+    const bool has_error = !cheat.Error.empty();
+    DrawRowText(screen, Width, indent, Width - ControlHeight - Gap, has_error ? ErrorColor : DimColor, cheat.Name.c_str(), has_error ? cheat.Error.c_str() : cheat.Note.c_str());
+    const ImVec2 box(screen.x + Width - ControlHeight, screen.y + (RowHeight - ControlHeight) / 2);
+    ImGui::RenderFrame(box, ImVec2(box.x + ControlHeight, box.y + ControlHeight), ImGui::GetColorU32(cheat.IsOn ? ImGuiCol_CheckboxSelectedBg : ImGuiCol_FrameBg), true, ImGui::GetStyle().FrameRounding);
+    if (cheat.IsOn)
+        ImGui::RenderCheckMark(ImGui::GetWindowDrawList(), ImVec2(box.x + 10, box.y + 10), ImGui::GetColorU32(ImGuiCol_CheckMark), ControlHeight - 20);
+    EndRow(start);
+    for (u32 i = 0; i < cheat.Values.size(); i++)
+        DrawValue(index, i, cheat.Values[i], indent + Indent);
+    ImGui::PopID();
+}
+
+static void DrawTrainer(const TrainerView& trainer)
+{
+    // the list needs its height before it's drawn
+    int rows = 0;
+    std::string group;
+    for (const CheatView& cheat : trainer.Cheats)
+    {
+        rows += 1 + cheat.Values.size() + (cheat.Parent < 0 && cheat.Group != group && !cheat.Group.empty());
+        if (cheat.Parent < 0)
+            group = cheat.Group;
+    }
+    ImGui::TextUnformatted(trainer.Title.empty() ? "Cheats" : trainer.Title.c_str());
+    if (!trainer.Author.empty())
+    {
+        ImGui::SameLine();
+        ImGui::TextDisabled("by %s", trainer.Author.c_str());
+    }
+    BeginList("cheats", Width + GetScrollbarSpace(rows, ShownRows), rows, ShownRows);
+    group.clear();
+    for (u32 i = 0; i < trainer.Cheats.size(); i++)
+    {
+        const CheatView& cheat = trainer.Cheats[i];
+        if (cheat.Parent < 0 && cheat.Group != group)
+        {
+            group = cheat.Group;
+            if (!group.empty())
+            {
+                const ImVec2 start = ImGui::GetCursorPos();
+                ImGui::SetCursorPosY(start.y + RowHeight - ImGui::GetFontSize() - 8);
+                ImGui::TextColored(ImColor(BusyColor), "%s", group.c_str());
+                EndRow(start);
+            }
+        }
+        int depth = 0;
+        for (int parent = cheat.Parent; parent >= 0 && depth < 4; parent = trainer.Cheats[parent].Parent)
+            depth++;
+        DrawCheat(i, cheat, depth);
+    }
+    EndList();
+}
+
+// which file, if there are several
+static void DrawFiles(const std::vector<CheatFile>& files, const std::string& loaded)
+{
+    if (files.size() < 2)
+        return;
+    std::string name = loaded;
+    for (const CheatFile& file : files)
+        if (file.Name == loaded && !file.Title.empty())
+            name = file.Title;
+    ImGui::SetNextItemWidth(Width);
+    if (!ImGui::BeginCombo("##files", name.c_str()))
+        return;
+    for (int i = 0; i < (int)files.size(); i++)
+    {
+        ImGui::PushID(i);
+        const std::string text = files[i].Title.empty() ? files[i].Name : files[i].Title + "  (" + files[i].Name + ')';
+        if (ImGui::Selectable(text.c_str(), files[i].Name == loaded, 0, ImVec2(0, ControlHeight)))
+            g_WantedFile = i;
+        ImGui::PopID();
+    }
+    ImGui::EndCombo();
+}
+
+static void OpenMenu() { g_WantsFiles = g_WantsStart = true; }
+
+static void DrawMenu()
+{
+    g_IsStarted = true;
+    mutexLock(&g_Lock);
+    const GameInfo game = g_Game;
+    const std::string message = g_Message, loaded = g_FileName;
+    const std::vector<CheatFile> files = g_Files;
+    const int others = g_OtherFiles;
+    mutexUnlock(&g_Lock);
+    PushTheme();
+    ImGui::SetNextWindowPos(ImVec2(24, 24), ImGuiCond_Once);
+    if (BeginWindow("TalNX2"))
+    {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Width);
+        DrawStatus(game);
+        DrawInstall(game);
+        const TrainerView trainer = Trainer_Get();
+        if (game.Error == TalError_None)
+            DrawFiles(files, loaded);
+        if (!trainer.Cheats.empty())
+            DrawTrainer(trainer);
+        else if (game.Error == TalError_None)
+        {
+            ImGui::TextUnformatted("No cheats for this version of the game");
+            ImGui::TextDisabled("Send them from the PC, or put .tnx files into %s on the SD card.", CheatFolder);
+            if (others > 0)
+                ImGui::TextDisabled(others == 1 ? "1 file there is for another game or version." : "%d files there are for other games or versions.", others);
+        }
+        if (game.Error == TalError_None && ImGui::Button("Reload cheat files", ImVec2(Width, ControlHeight)))
+            g_WantsReload = true;
+        if (!message.empty())
+            ImGui::TextUnformatted(message.c_str());
+        if (bool is_automatic = g_IsAutomatic; ImGui::Checkbox("Helper in all games of nx2-flow", &is_automatic))
+            g_WantsAutomatic = is_automatic;
+        if (game.Pid == 0 && ImGui::Button("Remove helper from all games", ImVec2(Width, ControlHeight)))
+            g_WantsRemove = true;
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::End();
+    PopTheme();
+}
+
+int main()
+{
+    static Thread thread;
+    Result rc = threadCreate(&thread, WorkThread, nullptr, nullptr, 0x10000, 0x2C, -2);
+    if (R_SUCCEEDED(rc))
+        rc = threadStart(&thread);
+    if (R_FAILED(rc))
+        return rc;
+    OverlayInfo info = {};
+    info.Name = "talnx2";
+    info.DrawMenu = DrawMenu;
+    info.OpenMenu = OpenMenu;
+    return Overlay_Run(info);
+}

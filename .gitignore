@@ -1,0 +1,10 @@
+build/
+__pycache__/
+PC/mcp_key.txt
+PC/talnx2_settings.json
+PC/code_cache/
+Dumps/
+Screenshots/
+*.tnxproj
+*.log
+*.elf

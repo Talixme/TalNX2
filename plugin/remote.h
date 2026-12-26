@@ -1,0 +1,19 @@
+// what the pc can do with the console itself: pictures of the screen, and a controller
+#pragma once
+#include <string>
+#include <switch.h>
+
+struct PadInput
+{
+    u64 Buttons;     // HidNpadButton, with home in bit 18 and capture in bit 19
+    s32 LeftX, LeftY, RightX, RightY; // up to 0x7FFF
+    u32 HoldMs;
+};
+
+// a jpeg. empty if it worked
+std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size);
+// presses this and lets go after the time. it's a controller of its own, that stays connected until Remote_RemovePad
+std::string Remote_Press(const PadInput& input);
+std::string Remote_RemovePad();
+// what the home menu calls a title
+std::string Remote_GetName(u64 title, std::string* name);
