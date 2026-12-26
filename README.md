@@ -4,6 +4,10 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 [Español](README.es.md)
 
+![The TalNX2 menu on the console with cheats for Tears of the Kingdom](docs/console-menu.png)
+
+*The menu on the console, with the cheats for Tears of the Kingdom. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
+
 ![The Search tab of the Windows program](docs/search.png)
 
 - **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
