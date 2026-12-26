@@ -10,6 +10,8 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ![The Search tab of the Windows program](docs/search.png)
 
+- **Works with NUP and LayeredFS:** games that nx2-flow starts straight from the NUP (Game loader), and games with LayeredFS.
+- **The helper needs no restart:** neither the console nor the game. With a NUP it goes into the game that is already open, and with LayeredFS it's there before the game starts.
 - **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
 - **Code:** disassemble, edit instructions live, trace registers, set breakpoints, find what writes a value.
 - **Trainer:** patches, hooks and frozen values, with switches and editable numbers. Saved on the SD card and used from the plugin's menu.
@@ -42,10 +44,11 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 1. Open `PC/Start.bat`. The first time, it installs the Python packages it needs.
 2. Type the IP and press **Connect**.
 
-**The helper** is a small module that runs in the game:
+**The helper** is a small module that runs in the game. The plugin puts it there by itself:
 
-- With the Game loader of nx2-flow, it goes into the open game by itself, without a restart. *Mods* and *Code mods* have to be on in the options of the game.
-- With LayeredFS or an installed game, press **Add helper to this game**, then close the game and open it again. This needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
+- **NUP, with the Game loader of nx2-flow:** it goes into the open game by itself, without a restart. *Mods* and *Code mods* have to be on in the options of the game.
+- **LayeredFS:** the plugin adds it to all games in nx2-flow's folder before you open them, so there's nothing to restart. You can turn this off with *Helper in all games of nx2-flow*. It needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
+- **Only if the menu shows *Add helper to this game***, like in an installed game without a folder in nx2-flow, or one that was open before you installed the plugin: press it, then close the game and open it again. That's once for each game, and never a restart of the console.
 
 ## Make a cheat
 

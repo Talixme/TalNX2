@@ -10,6 +10,8 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ![La pestaña Search del programa de Windows](docs/search.png)
 
+- **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS.
+- **El helper no necesita reinicio:** ni de la consola ni del juego. Con un NUP entra en el juego que ya está abierto, y con LayeredFS ya está puesto antes de que arranque.
 - **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
 - **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
 - **Trainer:** parches, hooks y valores congelados, con interruptores y números editables. Se guardan en la SD y se usan desde el menú del plugin.
@@ -42,10 +44,11 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 1. Abre `PC/Start.bat`. La primera vez instala los paquetes de Python que faltan.
 2. Escribe la IP y pulsa **Connect**.
 
-**El helper** es un módulo pequeño que funciona dentro del juego:
+**El helper** es un módulo pequeño que funciona dentro del juego. El plugin lo pone solo:
 
-- Con el Game loader de nx2-flow entra solo en el juego abierto, sin reiniciarlo. *Mods* y *Code mods* tienen que estar activados en las opciones del juego.
-- Con LayeredFS o un juego instalado, pulsa **Add helper to this game**, cierra el juego y ábrelo otra vez. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
+- **NUP, con el Game loader de nx2-flow:** entra solo en el juego abierto, sin reiniciarlo. *Mods* y *Code mods* tienen que estar activados en las opciones del juego.
+- **LayeredFS:** el plugin lo añade a todos los juegos de la carpeta de nx2-flow antes de que los abras, así que no hay que reiniciar nada. Se puede apagar con *Helper in all games of nx2-flow*. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
+- **Solo si el menú muestra *Add helper to this game***, por ejemplo en un juego instalado sin carpeta en nx2-flow, o en uno que ya estaba abierto antes de instalar el plugin: púlsalo, cierra el juego y ábrelo otra vez. Es una vez por juego, y nunca hay que reiniciar la consola.
 
 ## Crear un cheat
 
