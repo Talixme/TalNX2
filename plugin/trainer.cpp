@@ -297,6 +297,8 @@ static std::string Parse(const std::string& text, TrainerView* view, std::vector
                 view->Author = value;
             else if (key == "build")
                 view->BuildId = value;
+            else if (key == "version")
+                view->Version = value;
             continue;
         }
         if (!is_known)

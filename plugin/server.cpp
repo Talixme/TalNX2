@@ -132,16 +132,9 @@ static std::string LoadTrainer(const std::string& file, bool saves)
         return error;
     if (!saves)
         return "";
-    const std::string build = Trainer_Get().BuildId;
-    if (build.size() != 16 || build.find_first_not_of("0123456789ABCDEF") != std::string::npos)
-        return "Works now, but wasn't saved: it has no build ID";
-    if (!Overlay_OpenSdCard())
-        return "Works now, but wasn't saved: can't open the SD card";
-    mkdir("sdmc:/talnx2", 0777);
-    mkdir("sdmc:/talnx2/trainers", 0777);
-    const std::string path = "sdmc:/talnx2/trainers/" + build + ".tnx";
-    if (!Overlay_ReplaceFile(path.c_str(), "sdmc:/talnx2/trainers/new.tmp", file.data(), file.size()))
-        return "Works now, but wasn't saved: can't write " + path;
+    std::string name;
+    if (const std::string error = Files_SaveCheats(file, &name); !error.empty())
+        return "Works now, but wasn't saved: " + error;
     Server_FilesChanged();
     return "";
 }
@@ -263,8 +256,12 @@ static bool Answer(int socket, const Request& request)
     case ServerOp_SetOn: reply.Error = Trainer_SetOn(request.Args[0], request.Args[1] != 0) ? 0 : TalError_BadArgument; break;
     case ServerOp_SetValue: reply.Error = Trainer_SetValue(request.Args[0], request.Args[1], request.Args[2]) ? 0 : TalError_BadArgument; break;
     case ServerOp_CloseTrainer:
-        if (const std::string build = Trainer_Get().BuildId; request.Args[0] != 0 && !build.empty() && build.find('/') == std::string::npos && Overlay_OpenSdCard())
-            remove(("sdmc:/talnx2/trainers/" + build + ".tnx").c_str());
+        if (const std::string build = Trainer_Get().BuildId; request.Args[0] != 0 && !build.empty())
+        {
+            int others;
+            for (const CheatFile& cheats : Files_FindCheats(build, &others))
+                Files_Delete(std::string(CheatFolder) + '/' + cheats.Name);
+        }
         Trainer_Unload();
         reply.Error = 0;
         break;
@@ -499,7 +496,7 @@ static void ServerThread(void*)
                 config.tcp_tx_buf_size = config.tcp_rx_buf_size = 0x10000;
                 config.tcp_tx_buf_max_size = config.tcp_rx_buf_max_size = size;
                 config.sb_efficiency = 2;
-                config.num_bsd_sessions = 2;
+                config.num_bsd_sessions = 3; // the downloads need one too
                 config.bsd_service_type = BsdServiceType_Auto;
                 rc = socketInitialize(&config);
                 if (R_SUCCEEDED(rc))

@@ -8,6 +8,9 @@ build/overlay/talnx2_helper.nso: build/overlay/talnx2_helper.elf
 	elf2nso $< $@
 build/overlay/plugins/talnx2/helper_file.o: CPPFLAGS += --embed-dir=build/overlay
 build/overlay/plugins/talnx2/helper_file.o: build/overlay/talnx2_helper.nso
+# downloads work like in the example
+build/overlay/talnx2.elf: $(call objects,overlay,$(HTTP))
+build/overlay/plugins/talnx2/online.o: CPPFLAGS += -Iexamples/app/download
 talnx2.nso: build/overlay/talnx2.elf
 	elf2nso $< $@
 build/overlay/talnx2_nxh.elf: $(wildcard plugins/talnx2/helper/*) plugins/talnx2/tal_link.h Makefile

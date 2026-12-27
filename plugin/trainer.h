@@ -23,6 +23,7 @@ struct CheatView
 struct TrainerView
 {
     std::string Title, Author, BuildId, Error;
+    std::string Version; // of the game, for people. can be empty
     u32         Generation = 0; // changes with each file
     std::vector<CheatView> Cheats;
 };

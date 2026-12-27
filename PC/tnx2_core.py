@@ -41,7 +41,7 @@ OP_GET_NAME = 133
 PLUGIN_VERSION = (1, 6, 2)
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
-CHEAT_FOLDER = "/talnx2/trainers"
+CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
 BUTTONS = {n: 1 << i for i, n in enumerate(["A", "B", "X", "Y", "LSTICK", "RSTICK", "L", "R", "ZL", "ZR", "PLUS", "MINUS", "LEFT", "UP", "RIGHT", "DOWN"])}
 BUTTONS.update(HOME=1 << 18, CAPTURE=1 << 19)
 
@@ -398,6 +398,10 @@ class Client:
         if self.version < (1, 6):
             return True, ""
         return bool(rets[1]), bytes(text).decode("utf-8", "replace")
+
+    @property
+    def cheat_folder(self):
+        return CHEAT_FOLDER if self.version >= (1, 8) else OLD_CHEAT_FOLDER
 
     @property
     def version(self):
@@ -1452,6 +1456,43 @@ class Cheat:
     # {"kind": "freeze" or "once", "base", "offsets", "type", "value": text or "@Name"}
 
 
+def cheat_file_name(title, build):
+    """The console finds the file of a game by the build ID at the end, without opening the others. Like Files_GetName in the plugin."""
+    name = re.sub(r'[\x00-\x1f\\/:*?"<>|]', "", str(title)).encode()[:100].decode("utf-8", "ignore").strip(" .")
+    return "%s_%s.tnx" % (name or "Cheats", build.upper())
+
+
+def tidy_cheat_files(folder):
+    """Gives .tnx files with another name theirs. If there are several for one version, the newest stays, and the others get .bak at the end."""
+    files = {}
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if not name.lower().endswith(".tnx") or not os.path.isfile(path):
+            continue
+        match = re.search(r"_([0-9A-F]{16})\.tnx$", name, re.I)
+        right = name
+        if not match:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    head = dict(line.rstrip("\r\n").split("=", 1) for line in f.read(1024).split("[cheat]")[0].splitlines() if "=" in line)
+            except OSError:
+                continue
+            match = re.fullmatch(r"([0-9A-F]{16})", head.get("build", ""), re.I)
+            if not match:
+                continue
+            right = cheat_file_name(head.get("title", ""), match[1])
+        files.setdefault(match[1].upper(), []).append((os.path.getmtime(path), path, os.path.join(folder, right)))
+    for found in files.values():
+        found.sort()
+        try:
+            for _, path, _ in found[:-1]:
+                os.replace(path, path + ".bak")
+            if found[-1][1] != found[-1][2]:
+                os.replace(found[-1][1], found[-1][2])
+        except OSError:
+            pass  # another program has it open
+
+
 @dataclass
 class Trainer:
     title: str = ""
@@ -1459,6 +1500,11 @@ class Trainer:
     build: str = ""
     program: str = ""
     cheats: list = field(default_factory=list)
+    version: str = ""  # of the game, like 1.8.0. only for people
+
+    @property
+    def file_name(self):
+        return cheat_file_name(self.title, self.build)
 
     # ---- the project, with everything that is needed to edit it
 
@@ -1468,7 +1514,7 @@ class Trainer:
     @classmethod
     def from_json(cls, text):
         data = json.loads(text)
-        trainer = cls(**{k: data[k] for k in ("title", "author", "build", "program")})
+        trainer = cls(**{k: data[k] for k in ("title", "author", "build", "program")}, version=data.get("version", ""))
         for c in data["cheats"]:
             values = [Value(**v) for v in c.pop("values")]
             trainer.cheats.append(Cheat(values=values, **c))
@@ -1487,6 +1533,8 @@ class Trainer:
             text = "%X" % action["offset"]
             return "%s|%s|%s" % (text, action["pattern"], signed_hex(action["delta"])) if action.get("pattern") else text
         lines = ["# TalNX2 trainer", "tnx=1", "title=" + clean(self.title), "author=" + clean(self.author), "game=" + self.program, "build=" + self.build]
+        if self.version:
+            lines.append("version=" + clean(self.version))
         for i, cheat in enumerate(self.cheats):
             if cheat.parent >= i:
                 raise ValueError("%s: the cheat above it has to come first" % cheat.name)

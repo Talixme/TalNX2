@@ -1,14 +1,19 @@
 #include "files.h"
 #include "nx2-imgui/overlay.h"
 #include <algorithm>
+#include <ctype.h>
 #include <dirent.h>
+#include <map>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
-const char CheatFolder[] = "/talnx2/trainers";
+const char CheatFolder[] = "/talnx2/cheats";
+static constexpr char OldFolder[] = "/talnx2/trainers";
 static constexpr char OwnFolder[] = "/talnx2/", OwnPlugin[] = "/kaihen/plugins/talnx2/talnx2.nso", LoosePlugin[] = "/kaihen/plugins/talnx2.nso"; // kaihen moves the second one into the folder
-static constexpr size_t MaxCheatFile = 0x100000;
+static constexpr char CheatType[] = ".tnx";
+static constexpr size_t MaxCheatFile = 0x100000, MaxFiles = 10000, MaxTitle = 100;
 
 static std::string OnCard(const std::string& path) { return "sdmc:" + path; }
 
@@ -18,7 +23,7 @@ static bool EndsWith(const std::string& text, const char* end)
     return text.size() >= size && strcasecmp(text.c_str() + text.size() - size, end) == 0;
 }
 
-static std::string GetField(const std::string& text, const std::string& name)
+std::string Files_GetField(const std::string& text, const std::string& name)
 {
     for (size_t at = 0; at < text.size();)
     {
@@ -58,38 +63,200 @@ static bool ReadFile(const std::string& path, std::string* out, size_t max)
 
 bool Files_Read(const std::string& path, std::string* out) { return ReadFile(path, out, MaxCheatFile); }
 
+// the old one stays until the new one has its name
+static bool Replace(const std::string& temporary, const std::string& target, const std::string& old, bool keeps_old)
+{
+    remove(old.c_str());
+    const bool had_old = rename(target.c_str(), old.c_str()) == 0;
+    const bool ok = rename(temporary.c_str(), target.c_str()) == 0;
+    if (had_old && !ok)
+        rename(old.c_str(), target.c_str());
+    else if (had_old && !keeps_old)
+        remove(old.c_str());
+    return ok;
+}
+
+std::string Files_Save(const std::string& path, const std::string& text, bool keeps_old)
+{
+    mkdir(OnCard("/talnx2").c_str(), 0777);
+    // the pc can send a file at the same time, with another one
+    static Mutex lock;
+    mutexLock(&lock);
+    const std::string temporary = OnCard("/talnx2/save.tmp"), target = OnCard(path);
+    bool ok = false;
+    if (FILE* f = fopen(temporary.c_str(), "wb"); f != nullptr)
+    {
+        ok = fwrite(text.data(), 1, text.size(), f) == text.size();
+        ok = fclose(f) == 0 && ok && Replace(temporary, target, target + ".bak", keeps_old);
+        if (!ok)
+            remove(temporary.c_str());
+    }
+    fsdevCommitDevice("sdmc");
+    mutexUnlock(&lock);
+    return ok ? "" : "Can't write to the SD card. Is it full?";
+}
+
+// ---- cheat files
+
+static bool IsBuild(const std::string& text) { return text.size() == 16 && text.find_first_not_of("0123456789ABCDEF") == std::string::npos; }
+
+static std::string ToUpper(std::string text)
+{
+    for (char& c : text)
+        c = toupper((u8)c);
+    return text;
+}
+
+std::string Files_GetName(const std::string& title, const std::string& build)
+{
+    std::string name;
+    for (const char c : title)
+        if ((u8)c >= ' ' && strchr("\\/:*?\"<>|", c) == nullptr)
+            name += c;
+    if (name.size() > MaxTitle)
+    {
+        // not in the middle of a letter
+        size_t end = MaxTitle;
+        while (end > 0 && ((u8)name[end] & 0xC0) == 0x80)
+            end--;
+        name.resize(end);
+    }
+    name.erase(name.find_last_not_of(" .") + 1);
+    name.erase(0, name.find_first_not_of(" ."));
+    return (name.empty() ? "Cheats" : name) + '_' + ToUpper(build) + CheatType;
+}
+
+std::string Files_GetBuild(const std::string& name)
+{
+    static constexpr size_t size = 1 + 16 + sizeof(CheatType) - 1;
+    if (name.size() <= size || !EndsWith(name, CheatType) || name[name.size() - size] != '_')
+        return "";
+    const std::string build = ToUpper(name.substr(name.size() - size + 1, 16));
+    return IsBuild(build) ? build : "";
+}
+
+static std::vector<std::string> ListFolder(const std::string& path)
+{
+    std::vector<std::string> names;
+    DIR* folder = opendir(OnCard(path).c_str());
+    if (folder == nullptr)
+        return names;
+    while (const dirent* entry = readdir(folder))
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0 && names.size() < MaxFiles)
+            names.push_back(entry->d_name);
+    closedir(folder);
+    return names;
+}
+
+static u64 GetTime(const std::string& path)
+{
+    struct stat info = {};
+    return stat(OnCard(path).c_str(), &info) == 0 ? info.st_mtime : 0;
+}
+
+static std::string InFolder(const std::string& name) { return std::string(CheatFolder) + '/' + name; }
+
+static void SetAside(const std::string& name)
+{
+    const std::string path = OnCard(InFolder(name)), old = path + ".bak";
+    remove(old.c_str());
+    rename(path.c_str(), old.c_str());
+}
+
+static void MoveOld()
+{
+    const std::vector<std::string> names = ListFolder(OldFolder);
+    for (const std::string& name : names)
+    {
+        const std::string target = OnCard(InFolder(name));
+        Replace(OnCard(std::string(OldFolder) + '/' + name), target, target + ".bak", true);
+    }
+    rmdir(OnCard(OldFolder).c_str()); // stays if something is left
+}
+
+void Files_Tidy()
+{
+    if (!Overlay_OpenSdCard())
+        return;
+    static Mutex lock; // the menu's thread, the one for github and the pc's
+    mutexLock(&lock);
+    // so that it's there to put files into
+    mkdir(OnCard("/talnx2").c_str(), 0777);
+    mkdir(OnCard(CheatFolder).c_str(), 0777);
+    MoveOld();
+    std::map<std::string, std::string> files; // the name for each build
+    std::vector<std::string> others;
+    bool has_changed = false;
+    const auto add = [&](const std::string& name, const std::string& build)
+    {
+        const auto [found, is_new] = files.emplace(build, name);
+        if (is_new)
+            return true;
+        // the new one is the later one, also if they are from the same time
+        const bool is_newer = GetTime(InFolder(name)) >= GetTime(InFolder(found->second));
+        SetAside(is_newer ? found->second : name);
+        if (is_newer)
+            found->second = name;
+        has_changed = true;
+        return is_newer;
+    };
+    for (const std::string& name : ListFolder(CheatFolder))
+        if (const std::string build = Files_GetBuild(name); !build.empty())
+            add(name, build);
+        else if (EndsWith(name, CheatType))
+            others.push_back(name);
+    // only these are opened
+    for (const std::string& name : others)
+    {
+        std::string start;
+        if (!ReadFile(InFolder(name), &start, 0x400))
+            continue;
+        const std::string build = ToUpper(Files_GetField(start, "build"));
+        if (!IsBuild(build) || !add(name, build))
+            continue;
+        const std::string right = Files_GetName(Files_GetField(start, "title"), build);
+        if (rename(OnCard(InFolder(name)).c_str(), OnCard(InFolder(right)).c_str()) == 0)
+            files[build] = right;
+        has_changed = true;
+    }
+    if (has_changed)
+        fsdevCommitDevice("sdmc");
+    mutexUnlock(&lock);
+}
+
 std::vector<CheatFile> Files_FindCheats(const std::string& build, int* others)
 {
     std::vector<CheatFile> found;
     *others = 0;
     if (!Overlay_OpenSdCard())
         return found;
-    // so that it's there to put files into
-    mkdir(OnCard("/talnx2").c_str(), 0777);
-    mkdir(OnCard(CheatFolder).c_str(), 0777);
-    DIR* folder = opendir(OnCard(CheatFolder).c_str());
-    if (folder == nullptr)
-        return found;
-    std::vector<std::string> names;
-    while (const dirent* entry = readdir(folder))
-        if (EndsWith(entry->d_name, ".tnx") && names.size() < 500)
-            names.push_back(entry->d_name);
-    closedir(folder);
-    // the one that the pc sends is called like the version, and comes first
-    std::sort(names.begin(), names.end(), [&](const std::string& a, const std::string& b)
-    {
-        const bool first_a = a == build + ".tnx", first_b = b == build + ".tnx";
-        return first_a != first_b ? first_a : strcasecmp(a.c_str(), b.c_str()) < 0;
-    });
-    for (const std::string& name : names)
-    {
-        std::string start;
-        if (ReadFile(std::string(CheatFolder) + '/' + name, &start, 0x400) && !build.empty() && strcasecmp(GetField(start, "build").c_str(), build.c_str()) == 0)
-            found.push_back({ name, GetField(start, "title") });
-        else
+    Files_Tidy();
+    const std::string wanted = ToUpper(build);
+    for (const std::string& name : ListFolder(CheatFolder))
+        if (!wanted.empty() && Files_GetBuild(name) == wanted)
+            found.push_back({ name, name.substr(0, name.rfind('_')) });
+        else if (EndsWith(name, CheatType))
             ++*others;
-    }
     return found;
+}
+
+std::string Files_SaveCheats(const std::string& text, std::string* name)
+{
+    const std::string build = ToUpper(Files_GetField(text, "build"));
+    if (!IsBuild(build))
+        return "It has no build ID";
+    if (!Overlay_OpenSdCard())
+        return "Can't open the SD card";
+    *name = Files_GetName(Files_GetField(text, "title"), build);
+    int others;
+    const std::vector<CheatFile> old = Files_FindCheats(build, &others);
+    if (const std::string error = Files_Save(InFolder(*name), text, true); !error.empty())
+        return error;
+    for (const CheatFile& file : old)
+        if (strcasecmp(file.Name.c_str(), name->c_str()) != 0) // it's the same file for the sd card
+            SetAside(file.Name);
+    fsdevCommitDevice("sdmc");
+    return "";
 }
 
 // ---- for the pc
@@ -174,15 +341,7 @@ std::string Files_WritePart(const std::string& path, u64 offset, const void* dat
     bool ok = fseeko(f, 0, SEEK_END) == 0 && (u64)ftello(f) == offset && fwrite(data, 1, size, f) == size;
     ok = fclose(f) == 0 && ok;
     if (ok && is_last)
-    {
-        // the old one stays until the new one has its name
-        const std::string old = OnCard("/talnx2/upload.old");
-        remove(old.c_str());
-        const bool had_old = rename(target.c_str(), old.c_str()) == 0;
-        ok = rename(temporary.c_str(), target.c_str()) == 0;
-        if (had_old)
-            ok ? (void)remove(old.c_str()) : (void)rename(old.c_str(), target.c_str());
-    }
+        ok = Replace(temporary, target, OnCard("/talnx2/upload.old"), false);
     fsdevCommitDevice("sdmc");
     if (!ok)
         remove(temporary.c_str());

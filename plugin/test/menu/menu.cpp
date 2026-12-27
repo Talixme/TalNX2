@@ -27,12 +27,22 @@ u32 Engine_Run(Command&) { return 0; }
 bool Install_IsAdded(u64) { return false; }
 std::string Install_Add(u64) { return ""; }
 std::string Install_AddToFlow(u64*) { return ""; }
-const char CheatFolder[] = "/talnx2/trainers";
+const char CheatFolder[] = "/talnx2/cheats";
 std::vector<CheatFile> Files_FindCheats(const std::string&, int*) { return {}; }
+void Files_Tidy() {}
+std::string Files_GetBuild(const std::string&) { return ""; }
+std::string Files_GetField(const std::string&, const std::string&) { return ""; }
 bool Files_Read(const std::string&, std::string*) { return false; }
 int Install_RemoveAll() { return 0; }
 const char* GetErrorText(u32) { return "The helper isn't in this game"; }
 void Scan_End() {}
+static OnlineView g_Online;
+OnlineView Online_Get() { return g_Online; }
+bool Online_Start(const std::string&, bool) { return true; }
+bool Online_TakeFile(std::string*) { return false; }
+void Online_Reset() {}
+bool Online_IsAutomatic() { return true; }
+void Online_SetAutomatic(bool) {}
 static TrainerView g_View;
 static int g_Set;
 TrainerView Trainer_Get() { return g_View; }
@@ -103,7 +113,8 @@ int main()
     printf("list %g %g %g %g\n", x, y, list->Size.x, list->Size.y);
     Tap(x + 100, y + 60 * 3.5f); Check(g_View.Cheats[1].IsOn, "second cheat is on");
     Tap(x + Width - 20, y + 60 * 2.5f); Check(g_View.Cheats[0].Values[0].Bits == 101, "plus");
-    Tap(x + Width - 20, y + 60 * 5.5f); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus");
+    ImGui::SetScrollY(list, 60 * 2); Frames(4);
+    Tap(x + Width - 20, y + 60 * 3.5f); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus"); ImGui::SetScrollY(list, 0); Frames(4);
     Frames(3, { .Buttons = HidNpadButton_Down }); Frames(3); Frames(2, { .Buttons = HidNpadButton_A }); Frames(3);
     Save("/tmp/tal/shots/c3.ppm");
     g_Files = { { "E0F3CCFAF50065AE.tnx", "Test Game" }, { "other.tnx", "Test Game Online" } }; g_FileName = g_Files[0].Name;
@@ -125,5 +136,20 @@ int main()
     for (int i = 0; i < 6 && ImGui::GetIO().WantTextInput; i++) press(HidNpadButton_Plus);
     Check(!ImGui::GetIO().WantTextInput, "the number is done");
     g_Closed = 0; press(HidNpadButton_B); Check(g_Closed == 1, "and closes it after that");
+    g_View = {}; g_IsOnlineAutomatic = true; g_Game.BuildId = "D00E4F399E411D06"; g_Game.ProgramId = 0x0400c3f00006e000;
+    g_Online.State = OnlineState::Missing; Frames(4); Save("/tmp/tal/shots/g1.ppm");
+    const auto find = []() { ImGuiWindow* w = ImGui::FindWindowByName("TalNX2"); return ImVec2(w->Pos.x, w->Pos.y); };
+    printf("window %g %g %g\n", find().x, find().y, ImGui::FindWindowByName("TalNX2")->Size.y);
+    for (int i = 0; i < 12; i++) { g_View.Cheats.push_back({ "Cheat " + std::to_string(i), "", "Something it does", "", -1, false, false, {} }); }
+    g_View.Title = "Mario Kart World"; g_View.Version = "1.7.0"; g_View.Author = "Talixme"; g_Message = "Something went wrong here";
+    g_Files = { { "a.tnx", "Test Game" }, { "b.tnx", "Test Game Online" } }; g_FileName = "a.tnx";
+    g_Online.State = OnlineState::Failed; g_Online.Error = "Can't find api.github.com. Is the console online?"; Frames(4); Save("/tmp/tal/shots/g3.ppm");
+    printf("largest %g\n", ImGui::FindWindowByName("TalNX2")->Size.y);
+    g_Files.clear(); g_Message.clear(); g_Online.State = OnlineState::Changed; Frames(4); Save("/tmp/tal/shots/g2.ppm");
+    printf("normal %g\n", ImGui::FindWindowByName("TalNX2")->Size.y);
+    g_WantsUpdate = g_WantsLook = false;
+    const float button = ImGui::FindWindowByName("TalNX2")->Size.y + 24 - 16 - 24 - 40;
+    Tap(300, button); Check(g_WantsUpdate && !g_WantsLook, "the update button");
+    g_Online.State = OnlineState::Busy; g_WantsUpdate = false; Frames(4); Tap(300, button); Check(!g_WantsUpdate && !g_WantsLook, "nothing while it's busy");
     printf("sets %d\n", g_Set);
 }

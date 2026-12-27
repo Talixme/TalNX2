@@ -44,3 +44,7 @@ enum { BsdServiceType_Auto = 0 };
 struct SocketInitConfig { u32 tcp_tx_buf_size, tcp_rx_buf_size, tcp_tx_buf_max_size, tcp_rx_buf_max_size, sb_efficiency, num_bsd_sessions, bsd_service_type; };
 static inline Result socketInitialize(const SocketInitConfig*) { return 0; }
 static inline void socketExit() {}
+static inline Result threadWaitForExit(Thread* t) { return pthread_join(t->t, nullptr); }
+static inline Result threadClose(Thread*) { return 0; }
+static inline Result sslInitialize(u32) { return 0; }
+static inline void sslExit() {}

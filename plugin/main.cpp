@@ -5,17 +5,19 @@
 #include "log.h"
 #include "nx2-imgui/overlay.h"
 #include "nx2-imgui/theme.h"
+#include "online.h"
 #include "scan.h"
 #include "server.h"
 #include "trainer.h"
 #include <atomic>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.7.0";
-static constexpr float Width = 640, ValueWidth = 300, ButtonWidth = 200, Indent = 28, ShownRows = 5.6f;
+extern const char AppVersion[] = "1.8.0";
+static constexpr float Width = 640, ValueWidth = 300, ButtonWidth = 200, Indent = 28, ShownRows = 4.8f;
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
 
 static std::atomic<bool> g_IsStarted, g_WantsStop, g_HasStopped;
@@ -29,6 +31,8 @@ static std::vector<CheatFile> g_Files; // for this version of the game
 static int      g_OtherFiles;
 static std::atomic<bool> g_IsAutomatic = true;
 static std::atomic<int> g_WantsAutomatic = -1; // 0 or 1 to change it
+static std::atomic<bool> g_IsOnlineAutomatic, g_WantsLook, g_WantsUpdate; // look for cheats on github, and take the ones there
+static std::atomic<int> g_WantsOnline = -1; // 0 or 1 to change it
 static std::string g_FileName; // the one that is loaded
 static std::atomic<bool> g_WantsFiles, g_WantsReload;
 static std::atomic<int> g_WantedFile = -1;
@@ -58,7 +62,7 @@ static void LoadFile(const std::string& name)
     std::string error = "can't read it";
     Trainer_Unload();
     if (Files_Read(std::string(CheatFolder) + '/' + name, &text))
-        error = Trainer_Load(text);
+        error = strcasecmp(Files_GetField(text, "build").c_str(), Files_GetBuild(name).c_str()) == 0 ? Trainer_Load(text) : "the name has the wrong build ID";
     mutexLock(&g_Lock);
     g_FileName = name;
     g_Message = error.empty() ? "" : name + ": " + error;
@@ -104,7 +108,9 @@ static void WorkThread(void*)
     if (const Result rc = Server_Start(); R_FAILED(rc))
         Overlay_Log("can't start the server: 0x%x", rc);
     u64 pid = 0, asked_at = 0;
-    bool is_loaded = false, was_tried = false;
+    bool is_loaded = false, was_tried = false, has_looked = false;
+    Files_Tidy();
+    g_IsOnlineAutomatic = Online_IsAutomatic();
     u64 prepared_at = 0;
     while (!g_WantsStop)
     {
@@ -129,7 +135,8 @@ static void WorkThread(void*)
             if (game.Pid != pid)
             {
                 pid = game.Pid;
-                is_loaded = was_tried = false;
+                is_loaded = was_tried = has_looked = false;
+                Online_Reset();
                 g_WantsStart = false;
                 Trainer_Forget();
                 Trainer_Unload();
@@ -173,6 +180,24 @@ static void WorkThread(void*)
             }
             else if (Trainer_Get().Cheats.empty() && g_FileName.empty())
                 LoadFirstFile();
+        }
+        if (const int wanted = g_WantsOnline.exchange(-1); wanted >= 0)
+        {
+            Online_SetAutomatic(wanted != 0);
+            g_IsOnlineAutomatic = wanted != 0;
+        }
+        // by itself only once for each start of a game, and not before the menu is opened
+        if (const std::string build = g_Game.BuildId; !build.empty())
+        {
+            const bool looks = !has_looked && g_WantsStart && g_IsOnlineAutomatic && !Server_GetState().Address.empty();
+            const bool updates = g_WantsUpdate.exchange(false), is_asked = g_WantsLook.exchange(false);
+            if (looks || updates || is_asked)
+                has_looked |= Online_Start(build, updates);
+        }
+        if (std::string name; is_loaded && Online_TakeFile(&name))
+        {
+            FindFiles(Engine_GetInfo().BuildId);
+            LoadFile(name);
         }
         // in nx2-flow's game loader it's ready without a restart, when it's needed for the first time
         const bool wants_start = !was_tried && g_WantsStart;
@@ -341,6 +366,11 @@ static void DrawTrainer(const TrainerView& trainer)
             group = cheat.Group;
     }
     ImGui::TextUnformatted(trainer.Title.empty() ? "Cheats" : trainer.Title.c_str());
+    if (!trainer.Version.empty())
+    {
+        ImGui::SameLine();
+        ImGui::TextUnformatted(trainer.Version.c_str());
+    }
     if (!trainer.Author.empty())
     {
         ImGui::SameLine();
@@ -391,6 +421,29 @@ static void DrawFiles(const std::vector<CheatFile>& files, const std::string& lo
         ImGui::PopID();
     }
     ImGui::EndCombo();
+}
+
+static void DrawOnline(const GameInfo& game)
+{
+    if (game.BuildId.empty())
+        return;
+    const OnlineView view = Online_Get();
+    const char* text = "Look for cheats on GitHub";
+    switch (view.State)
+    {
+    case OnlineState::None: case OnlineState::Failed: break;
+    case OnlineState::Busy: text = "Looking on GitHub..."; break;
+    case OnlineState::Missing: text = "GitHub has no cheats for this version"; break;
+    case OnlineState::Changed: text = "Update cheats from GitHub"; break;
+    case OnlineState::Same: text = "You have the cheats from GitHub"; break;
+    }
+    ImGui::BeginDisabled(view.State == OnlineState::Busy);
+    // what is on turns off with the new file
+    if (ImGui::Button((std::string(text) + "###github").c_str(), ImVec2(Width, ControlHeight)))
+        (view.State == OnlineState::Changed ? g_WantsUpdate : g_WantsLook) = true;
+    ImGui::EndDisabled();
+    if (view.State == OnlineState::Failed)
+        ImGui::TextDisabled("%s", view.Error.c_str());
 }
 
 static void OnOpenMenu() { g_WantsFiles = g_WantsStart = true; }
@@ -452,7 +505,7 @@ static void OnDrawMenu()
         else if (game.Error == TalError_None)
         {
             ImGui::TextUnformatted("No cheats for this version of the game");
-            ImGui::TextDisabled("Send them from the PC, or put .tnx files into %s on the SD card.", CheatFolder);
+            ImGui::TextDisabled("Get them from GitHub, send them from the PC, or put .tnx files into %s on the SD card.", CheatFolder);
             if (others > 0)
                 ImGui::TextDisabled(others == 1 ? "1 file there is for another game or version." : "%d files there are for other games or versions.", others);
         }
@@ -463,9 +516,13 @@ static void OnDrawMenu()
         if (is_ready)
             ImGui::SameLine(0, Gap);
         DrawClose(is_ready ? half : Width);
+        DrawOnline(game);
         if (!message.empty())
             ImGui::TextUnformatted(message.c_str());
-        if (bool is_automatic = g_IsAutomatic; ImGui::Checkbox("Helper in all games of nx2-flow", &is_automatic))
+        if (bool is_automatic = g_IsOnlineAutomatic; ImGui::Checkbox("Auto-get from GitHub", &is_automatic))
+            g_WantsOnline = is_automatic;
+        ImGui::SameLine(ImGui::GetStyle().WindowPadding.x + half + Gap);
+        if (bool is_automatic = g_IsAutomatic; ImGui::Checkbox("Helper in all games", &is_automatic))
             g_WantsAutomatic = is_automatic;
         if (game.Pid == 0 && ImGui::Button("Remove helper from all games", ImVec2(Width, ControlHeight)))
             g_WantsRemove = true;

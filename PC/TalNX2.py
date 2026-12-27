@@ -145,7 +145,7 @@ class Dialog(tk.Toplevel):
 
 
 class App(tk.Tk):
-    VERSION = "1.7.0"
+    VERSION = "1.8.0"
     problem = None  # the last thing that didn't work, for tools
 
     def __init__(self):
@@ -161,6 +161,9 @@ class App(tk.Tk):
         self.last_host, self.helper_tried = None, 0  # the console that it stays connected to, and a process
         self.is_busy = self.wants_cancel = False
         self.settings = {}
+        cheats = os.path.join(os.path.dirname(HERE), "Cheats")
+        if os.path.isdir(cheats):
+            core.tidy_cheat_files(cheats)
         try:
             with open(SETTINGS, encoding="utf-8") as f:
                 self.settings = json.load(f)
@@ -2273,8 +2276,9 @@ class TrainerTab(ttk.Frame):
             ttk.Button(bar, text=text, command=command).pack(side="left", padx=(0, 6))
         ttk.Button(bar, text="Send To Console", command=lambda: self.send(True)).pack(side="right")
         ttk.Button(bar, text="Test On Console", style="Main.TButton", command=lambda: self.send(False)).pack(side="right", padx=6)
+        self.version_text = tk.StringVar()
         self.title_text, self.author = tk.StringVar(), tk.StringVar()
-        for label, var, width in (("Title", self.title_text, 28), ("Author", self.author, 14)):
+        for label, var, width in (("Title", self.title_text, 26), ("Version", self.version_text, 7), ("Author", self.author, 12)):
             ttk.Label(bar, text=label).pack(side="left", padx=(12, 6))
             ttk.Entry(bar, textvariable=var, width=width).pack(side="left")
             var.trace_add("write", lambda *a: setattr(self, "is_changed", True))
@@ -2468,7 +2472,7 @@ class TrainerTab(ttk.Frame):
         build = app.client.info["build"]
         if saves and self.trainer.build and self.trainer.build != build:
             # another game or none is running, so this is only for later
-            path = "%s/%s.tnx" % (core.CHEAT_FOLDER, self.trainer.build)
+            path = "%s/%s" % (app.client.cheat_folder, self.trainer.file_name if app.client.version >= (1, 8) else self.trainer.build + ".tnx")
             return app.job("Sending the trainer...", lambda: app.client.write_file(path, text.encode()), lambda _: app.say("It's on the console, and is there when the version %s of the game runs" % self.trainer.build, GOOD))
         if self.trainer.build != build and not messagebox.askyesno("TalNX2", "This trainer was made for the version %s of the game, but %s is running.\n\nUse it anyway? "
                                                                    "Code that isn't the same is found by its pattern, or refused." % (self.trainer.build, build)):
@@ -2483,7 +2487,7 @@ class TrainerTab(ttk.Frame):
 
     def prepare(self):
         t, info = self.trainer, self.app.client.info if self.app.client else None
-        t.title, t.author = self.title_text.get(), self.author.get()
+        t.title, t.author, t.version = self.title_text.get(), self.author.get(), self.version_text.get()
         if info and info["build"] and not t.build:
             t.build, t.program = info["build"], "%016X" % info["program"]
 
@@ -2700,6 +2704,7 @@ class TrainerTab(ttk.Frame):
         self.shown, self.trainer, self.path = None, trainer, path
         self.title_text.set(trainer.title)
         self.author.set(trainer.author)
+        self.version_text.set(trainer.version)
         self.changed()
         self.is_changed = False
 
@@ -2739,10 +2744,13 @@ class TrainerTab(ttk.Frame):
         self.keep_details()
         self.sort_blocks()
         self.prepare()
-        build = self.trainer.build or "BUILDID"
-        path = filedialog.asksaveasfilename(initialfile=build, defaultextension=".tnx", filetypes=[("Trainer For The Console", "*.tnx"), ("Atmosphere Cheat Codes", "*.txt")])
+        name = self.trainer.file_name[:-4] if self.trainer.build else "%s_BUILDID" % (self.trainer.title or "Cheats")
+        path = filedialog.asksaveasfilename(initialfile=name, defaultextension=".tnx", filetypes=[("Trainer For The Console", "*.tnx"), ("Atmosphere Cheat Codes", "*.txt")])
         if not path:
             return
+        # cheat codes are only found with the build ID as the name
+        if os.path.basename(path).lower() == name.lower() + ".txt" and self.trainer.build:
+            path = os.path.join(os.path.dirname(path), self.trainer.build + ".txt")
         try:
             text, skipped = self.trainer.to_atmosphere() if path.lower().endswith(".txt") else (self.trainer.to_tnx(), [])
             with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -2750,7 +2758,7 @@ class TrainerTab(ttk.Frame):
         except (OSError, ValueError, RuntimeError) as error:
             return self.app.say(error, BAD)
         self.show()
-        self.app.say("Exported" + (". Without %s, codes can't have hooks" % ", ".join(skipped) if skipped else ""), WARN if skipped else GOOD)
+        self.app.say("Exported %s" % os.path.basename(path) + (". Without %s, codes can't have hooks" % ", ".join(skipped) if skipped else ""), WARN if skipped else GOOD)
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 **The helper** is a small module that runs in the game. The plugin puts it there by itself:
 
 - **NUP, with the Game loader of nx2-flow:** it goes into the open game by itself, without a restart. *Mods* and *Code mods* have to be on in the options of the game.
-- **LayeredFS:** the plugin adds it to all games in nx2-flow's folder before you open them, so there's nothing to restart. You can turn this off with *Helper in all games of nx2-flow*. It needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
+- **LayeredFS:** the plugin adds it to all games in nx2-flow's folder before you open them, so there's nothing to restart. You can turn this off with *Helper in all games*. It needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
 - **Only if the menu shows *Add helper to this game***, like in an installed game without a folder in nx2-flow, or one that was open before you installed the plugin: press it, then close the game and open it again. That's once for each game, and never a restart of the console.
 
 ## Make a cheat
@@ -64,7 +64,13 @@ In a hook, `original` is the replaced instruction, `return` goes back to the gam
 
 ## Use cheats without the PC
 
-Put `.tnx` files in `/talnx2/trainers` on the SD card, with any name. The menu shows the ones for the version of the game that is open. Everything starts off. There are some in [Cheats](Cheats). Each one only works with the build ID it was made for.
+**From GitHub:** when you open the menu in a game that you have no cheats for, the plugin looks in [Cheats](Cheats) and gets the file for the version that is open. If GitHub has another one than your SD card, the button says *Update cheats from GitHub*. It never replaces yours before you press it, and the old one stays with `.bak` at the end. It looks at the names on GitHub, and only loads the file it needs. The console needs to reach `api.github.com` and `raw.githubusercontent.com`. It connects to nothing else. Turn off *Auto-get from GitHub* if you don't want that.
+
+**Your own:** put `.tnx` files in `/talnx2/cheats` on the SD card. The menu shows the one for the version of the game that is open. Everything starts off. Each one only works with the build ID it was made for.
+
+**Names:** `Title_BuildID.tnx`, like `Mario Kart World_D00E4F399E411D06.tnx`. The plugin gives files with another name theirs. If there are several for the same version, the newest stays, and the others get `.bak` at the end.
+
+Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 
 ## Claude
 

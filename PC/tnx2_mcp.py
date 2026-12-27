@@ -287,9 +287,10 @@ def console_remove_controller(app):
 
 
 @tool
-def console_files(app, path: str = "/talnx2/trainers"):
-    """Lists a folder on the console's SD card."""
-    return client_of(app, False).files(path)
+def console_files(app, path: str = ""):
+    """Lists a folder on the console's SD card. Without a path, the one with the cheat files, /talnx2/cheats."""
+    client = client_of(app, False)
+    return client.files(path or client.cheat_folder)
 
 
 @tool
@@ -1052,8 +1053,8 @@ def trainer_show(app):
         live = state["cheats"][i] if same else None
         out.append({"index": i, "name": c.name, "group": c.group, "note": c.note, "parent": c.parent, "values": [v.__dict__ for v in c.values], "actions": c.actions,
                     "on": bool(live["on"]) if live else None, "works": bool(live["applied"]) if live else None, "error": (live["error"] or None) if live else None})
-    title, author = ui(app, lambda: (T.title_text.get(), T.author.get()))
-    return {"title": title, "author": author, "build": T.trainer.build, "file": T.path, "sent_to_console": same, "cheats": out,
+    title, author, version = ui(app, lambda: (T.title_text.get(), T.author.get(), T.version_text.get()))
+    return {"title": title, "author": author, "version": version, "build": T.trainer.build, "file": T.path, "sent_to_console": same, "cheats": out,
             "on_console": {"title": state.get("title"), "cheats": [c["name"] for c in state["cheats"]]}}
 
 
@@ -1113,14 +1114,17 @@ def trainer_remove(app, index: int):
 
 
 @tool
-def trainer_send(app, save: bool = False, title: str = ""):
+def trainer_send(app, save: bool = False, title: str = "", version: str = ""):
     """Sends the trainer to the console, with everything off.
-    save: Puts it on the SD card too. Then it's in the console's TalNX2 menu each time this version of the game runs, without the PC"""
+    save: Puts it on the SD card too. Then it's in the console's TalNX2 menu each time this version of the game runs, without the PC
+    version: Of the game, such as 1.8.0. Only for people to read, the build ID says which one it's for"""
     T, client = app.trainer, client_of(app)
 
     def run():
         if title:
             T.title_text.set(title)
+        if version:
+            T.version_text.set(version)
         T.prepare()
         if T.trainer.build != client.info["build"]:
             raise ToolError("The trainer is for the version %s, but %s is running" % (T.trainer.build, client.info["build"]))
@@ -1159,7 +1163,8 @@ def trainer_set_value(app, index: int, value_index: int, value: str):
 
 @tool
 def trainer_save(app, name: str = ""):
-    """Saves the trainer on the PC in the Cheats folder, as a project to go on with, and as a .tnx file for the console."""
+    """Saves the trainer on the PC in the Cheats folder, as a project to go on with, and as a .tnx file for the console and GitHub. That one is always called Title_BuildID.tnx."""
+    import tnx2_core as core
     T = app.trainer
 
     def run():
@@ -1167,12 +1172,14 @@ def trainer_save(app, name: str = ""):
         T.sort_blocks()
         T.prepare()
         base = os.path.join(folder("Cheats"), clean_name(name or T.trainer.title, T.trainer.build or "trainer"))
-        for end, text in ((".tnx", T.trainer.to_tnx()), (".tnxproj", T.trainer.to_json())):
-            with open(base + end, "w", encoding="utf-8", newline="\n") as f:
+        cheats = os.path.join(folder("Cheats"), T.trainer.file_name) if T.trainer.build else base + ".tnx"
+        for path, text in ((cheats, T.trainer.to_tnx()), (base + ".tnxproj", T.trainer.to_json())):
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         T.path, T.is_changed = base + ".tnxproj", False
         T.show()
-        return [base + ".tnxproj", base + ".tnx"]
+        core.tidy_cheat_files(folder("Cheats"))
+        return [base + ".tnxproj", cheats]
     return act(app, run)
 
 
