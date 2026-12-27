@@ -16,7 +16,7 @@ static constexpr u64 LoaderCode = 0x7000000000, LoaderData = 0x7000002000, MainC
 static constexpr u32 GoodHandle = 0x5501E8, SleepSvc = 0xD4000161;
 static u64 g_HeapSize = 0x400000, g_Target, g_Source, g_TargetSize;
 static MemoryInfo g_Regions[16];
-static int g_Count, g_Sends, g_Starts, g_Mode; // 1: no memory, 2: no mapping, 3: the module fails, 4: the thread is gone
+static int g_Count, g_Sends, g_Starts, g_Mode; // 1: no memory, 2: no mapping, 3: the module fails, 4: the thread is gone, 6: a very large game
 static u64 g_SleepNs;
 __attribute__((section(".data"))) extern const u8 FlowHelperData[0x3000 + 80 + 8] = {};
 extern const size_t FlowHelperSize = sizeof(FlowHelperData);
@@ -172,6 +172,7 @@ int main(int argc, char** argv)
     memset((void*)MainCode, 0x22, 0x4000 - 2976);
     Add(LoaderCode, 0x1000, MemType_CodeStatic, Perm_Rx); Add(LoaderData, 0x3000, MemType_CodeMutable, Perm_Rw);
     Add(MainCode, 0x4000, MemType_ModuleCodeStatic, Perm_Rx); Add(MainData, 0x4000, MemType_ModuleCodeMutable, Perm_Rw); Add(Heap, 1, MemType_Heap, Perm_Rw);
+    if (g_Mode == 6) Add(MainData + 0x4000, 0x10000000, MemType_Reserved + 0x20, Perm_Rw); // so that free memory is far away
     const u32 sleep[] = { 0xD4200000 | 0xB << 5, 0xD65F03C0 };
     memcpy((void*)(LoaderCode + 0x100), sleep, 8);
     static u8 before[0x9000]; memcpy(before, (void*)LoaderCode, 0x1000); memcpy(before + 0x1000, (void*)MainCode, 0x4000);
@@ -201,7 +202,8 @@ int main(int argc, char** argv)
     assert(memcmp(before, (void*)LoaderCode, 0x1000 - 100) == 0 && memcmp(before + 0x1000, (void*)MainCode, 0x4000 - 2976) == 0);
     assert(state[0] == 0 && state[1] == 0 && g_Starts <= 1);
     const u64 slept = g_SleepNs; usleep(50000); assert(g_Mode == 4 || g_SleepNs > slept);
-    const bool should_work = g_Mode == 0 || g_Mode == 5;
+    const bool should_work = g_Mode == 0 || g_Mode == 5 || g_Mode == 6;
+    if (g_Mode == 6) assert(g_Target > MainCode + 0x10000000);
     assert(error.empty() == should_work && (info.Error == 0) == should_work);
     puts("ok");
 }

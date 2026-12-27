@@ -464,7 +464,7 @@ static std::string Plan(u64 main, InjectPlan* out)
     MemoryInfo hook_regions[HookCount];
     for (const MemoryInfo& region : regions)
     {
-        // free memory close to the game's code, with some space around it
+        // free memory as close to the game's code as possible, with some space around it
         if (last_end != 0 && region.addr >= last_end + size + 0x400000)
             for (const u64 at : { (last_end + 0x1FFFFF + 0x100000) & ~0xFFFull, (region.addr - size - 0x200000) & ~0xFFFull })
                 if (const u64 distance = at > main ? at - main : main - at; at >= last_end + 0x100000 && at + size + 0x100000 <= region.addr && distance < best)
@@ -516,8 +516,10 @@ static std::string Plan(u64 main, InjectPlan* out)
         return "Can't find a function that sleeps";
     if (plan.State == 0)
         return "There is no free data";
-    if (plan.Target == 0 || best > 0x7000000)
-        return "There is no free memory close to the game";
+    // in very large games all of it is too far away for a jump from the game's code. the module then puts its code into the zeros
+    // around the game's own, see FindSpace in helper/code.cpp
+    if (plan.Target == 0)
+        return "There is no free memory for the module";
     if (plan.Code == 0)
         return "There is no space for the start code";
     int count = 0;
