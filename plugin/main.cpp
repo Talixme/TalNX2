@@ -16,8 +16,9 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.9.0";
-static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ShownRows = 5.2f;
+extern const char AppVersion[] = "1.9.1";
+static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ValueHeight = 36, WindowHeight = 640; // the list gets what the rest leaves
+static constexpr u64 LookAgainNs = 600000000000; // on github, when the menu opens again
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
 
 static std::atomic<bool> g_IsStarted, g_WantsStop, g_HasStopped;
@@ -25,7 +26,7 @@ static std::atomic<int> g_CheatCount; // that are on in the game
 static Mutex    g_Lock;
 static GameInfo g_Game;
 static bool     g_IsInstalled;
-static std::atomic<bool> g_WantsInstall, g_WantsRemove, g_WantsStart; // the last one is set when the menu opens
+static std::atomic<bool> g_WantsInstall, g_WantsRemove, g_WantsStart, g_WasOpened; // the last two are set when the menu opens
 static std::string g_Message;
 static std::vector<CheatFile> g_Files; // for this version of the game
 static int      g_OtherFiles;
@@ -118,8 +119,10 @@ static void WorkThread(void*)
     if (const Result rc = Server_Start(); R_FAILED(rc))
         Overlay_Log("can't start the server: 0x%x", rc);
     u64 pid = 0, asked_at = 0, saved_at = 0;
-    bool is_loaded = false, was_tried = false, has_looked = false, was_asked = false;
-    bool asks = true; // for a new version of the plugin
+    bool is_loaded = false, was_tried = false;
+    // on github, for cheats and a new version of the plugin
+    bool looks_cheats = false, looks_version = false, was_asked = false;
+    u64 cheats_at = 0, version_at = 0;
     Files_Tidy();
     g_IsOnlineAutomatic = Online_IsAutomatic();
     u64 prepared_at = 0;
@@ -150,7 +153,8 @@ static void WorkThread(void*)
             {
                 SaveLast();
                 pid = game.Pid;
-                is_loaded = was_tried = has_looked = false;
+                is_loaded = was_tried = looks_cheats = false;
+                cheats_at = 0;
                 Online_Reset();
                 g_WantsStart = false;
                 Trainer_Forget();
@@ -204,27 +208,33 @@ static void WorkThread(void*)
             Online_SetAutomatic(wanted != 0);
             g_IsOnlineAutomatic = wanted != 0;
         }
-        // by itself only once for each start of a game, and not before the menu is opened
-        if (const std::string build = g_Game.BuildId; !build.empty())
+        // by itself when the menu opens, but not each time
+        if (g_WasOpened.exchange(false) && g_IsOnlineAutomatic)
         {
-            const bool looks = !has_looked && g_WantsStart && g_IsOnlineAutomatic && !Server_GetState().Address.empty();
-            const bool updates = g_WantsUpdate.exchange(false), is_asked = g_WantsLook.exchange(false);
-            if (looks || updates || is_asked)
-            {
-                const bool is_started = Online_Start(build, updates);
-                has_looked |= is_started;
-                asks |= is_asked;
-                was_asked |= is_asked;
-                // it's busy with something else. the next time then
-                if (!is_started)
-                    (updates ? g_WantsUpdate : g_WantsLook) = updates || is_asked;
-            }
+            looks_cheats |= cheats_at == 0 || now > cheats_at + LookAgainNs;
+            looks_version |= version_at == 0 || now > version_at + LookAgainNs;
         }
-        // for a new version of the plugin only once, and with the button for cheats. those come first
+        if (g_WantsLook.exchange(false))
+            looks_cheats = looks_version = was_asked = true;
+        const bool is_online = !Server_GetState().Address.empty(), updates = g_WantsUpdate.exchange(false);
+        if (const std::string build = g_Game.BuildId; !build.empty() && ((looks_cheats && (is_online || was_asked)) || updates))
+        {
+            if (Online_Start(build, updates))
+            {
+                looks_cheats = was_asked = false;
+                cheats_at = now;
+            }
+            else if (updates) // it's busy with something else. the next time then
+                g_WantsUpdate = true;
+        }
+        // cheats come first
         if (g_WantsVersion.exchange(false) && !Online_StartUpdate(true))
             g_WantsVersion = true;
-        if (asks && ((g_WantsStart && g_IsOnlineAutomatic) || was_asked) && !Server_GetState().Address.empty() && Online_StartUpdate(false))
-            asks = was_asked = false;
+        if (looks_version && is_online && Online_StartUpdate(false))
+        {
+            looks_version = false;
+            version_at = now;
+        }
         if (std::string name; is_loaded && Online_TakeFile(&name))
         {
             FindFiles(Engine_GetInfo().BuildId);
@@ -347,10 +357,10 @@ static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float inden
 {
     const ImVec2 start = ImGui::GetCursorPos();
     ImGui::PushID(index);
-    ImGui::SetCursorPos(ImVec2(start.x + indent, start.y + (RowHeight - ControlHeight) / 2));
+    ImGui::SetCursorPos(ImVec2(start.x + indent, start.y));
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", value.Name.c_str());
-    ImGui::SetCursorPos(ImVec2(start.x + Width - ValueWidth, start.y + (RowHeight - ControlHeight) / 2));
+    ImGui::SetCursorPos(ImVec2(start.x + Width - ValueWidth, start.y));
     ImGui::SetNextItemWidth(ValueWidth);
     if (!value.Names.empty())
     {
@@ -388,7 +398,8 @@ static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float inden
             Trainer_SetValue(cheat, index, bits);
     }
     ImGui::PopID();
-    EndRow(start);
+    ImGui::SetCursorPos(ImVec2(start.x, start.y + ValueHeight));
+    ImGui::Dummy(ImVec2(0, 0));
 }
 
 // a tap next to it or b says no
@@ -445,14 +456,14 @@ static void DrawCheat(u32 index, const CheatView& cheat, int depth)
     ImGui::PopID();
 }
 
-static void DrawTrainer(const TrainerView& trainer, float shown_rows)
+static void DrawTrainer(const TrainerView& trainer)
 {
     // the list needs its height before it's drawn
-    int rows = 0;
+    float rows = 0;
     std::string group;
     for (const CheatView& cheat : trainer.Cheats)
     {
-        rows += 1 + cheat.Values.size() + (cheat.Parent < 0 && cheat.Group != group && !cheat.Group.empty());
+        rows += 1 + cheat.Values.size() * ValueHeight / RowHeight + (cheat.Parent < 0 && cheat.Group != group && !cheat.Group.empty());
         if (cheat.Parent < 0)
             group = cheat.Group;
     }
@@ -471,9 +482,14 @@ static void DrawTrainer(const TrainerView& trainer, float shown_rows)
     {
         if (ImGui::Button(((trainer.LastCount == 1 ? "Turn on the last cheat" : "Turn on the last " + std::to_string(trainer.LastCount) + " cheats") + "###last").c_str(), ImVec2(Width, ControlHeight)))
             Trainer_TurnOnLast();
-        shown_rows -= 0.8f;
     }
+    if (!trainer.Cheats.back().Values.empty())
+        rows += ((RowHeight - ControlHeight) / 2 - (ValueHeight - ControlHeight)) / RowHeight; // BeginList takes away what is below the button of a row
+    // what else is in the window changes, and the list gets the rest. from the picture before
+    static float list_height = 0;
+    const float others = ImGui::GetWindowHeight() - list_height, shown_rows = ImClamp((WindowHeight - others) / RowHeight, 3.0f, 12.0f);
     BeginList("cheats", Width + GetScrollbarSpace(rows, shown_rows), rows, shown_rows);
+    list_height = ImGui::GetWindowHeight();
     group.clear();
     for (u32 i = 0; i < trainer.Cheats.size(); i++)
     {
@@ -543,22 +559,22 @@ static void DrawOnline(const GameInfo& game)
         ImGui::TextDisabled("%s", view.Error.c_str());
 }
 
-// if there is something
-static bool DrawUpdate()
+static void DrawUpdate()
 {
     const UpdateView view = Online_GetUpdate();
     if (view.State == UpdateState::None || view.State == UpdateState::Same)
-        return false;
+        return;
+    if (view.State == UpdateState::Unknown)
+        return SmallHint(("Can't look for a new version of TalNX2: " + view.Error).c_str());
     const bool is_busy = view.State == UpdateState::Busy || view.State == UpdateState::Restarts;
     ImGui::BeginDisabled(is_busy);
     if (MainButton(((is_busy ? "Updating TalNX2..." : "Update TalNX2 to " + view.Version) + "###update").c_str(), ImVec2(Width, ControlHeight)))
         g_WantsVersion = true;
     ImGui::EndDisabled();
     SmallHint(view.State == UpdateState::Failed ? view.Error.c_str() : "The game stays open, but cheats turn off");
-    return true;
 }
 
-static void OnOpenMenu() { g_WantsFiles = g_WantsStart = true; }
+static void OnOpenMenu() { g_WantsFiles = g_WantsStart = g_WasOpened = true; }
 
 // next to the name in the list of plugins
 static const char* OnDescribe()
@@ -610,12 +626,12 @@ static void OnDrawMenu()
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Width);
         DrawStatus(game);
         DrawInstall(game);
-        const bool has_update = DrawUpdate();
+        DrawUpdate();
         const TrainerView trainer = Trainer_Get();
         if (game.Error == TalError_None)
             DrawFiles(files, loaded);
         if (!trainer.Cheats.empty())
-            DrawTrainer(trainer, ShownRows - (has_update ? 1 : 0));
+            DrawTrainer(trainer);
         else if (game.Error == TalError_None)
         {
             ImGui::TextUnformatted("No cheats for this version of the game");

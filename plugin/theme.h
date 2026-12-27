@@ -271,10 +271,10 @@ static inline void DrawListTop(float width)
 }
 
 // for rows of RowHeight. those that a search hides keep their space, so that the window doesn't move
-static inline void BeginList(const char* name, float width, int rows, float shown_rows, int hidden_rows = 0)
+static inline void BeginList(const char* name, float width, float rows, float shown_rows, int hidden_rows = 0)
 {
     // ends at the buttons of the last row, the window has its own space below them
-    const auto get_height = [](int count) { return count * RowHeight - (RowHeight - ControlHeight) / 2; };
+    const auto get_height = [](float count) { return count * RowHeight - (RowHeight - ControlHeight) / 2; };
     ImGui::SetNextWindowContentSize(ImVec2(0, get_height(rows)));
     ImGui::BeginChild(name, ImVec2(width, std::min(get_height(rows + hidden_rows), shown_rows * RowHeight)), ImGuiChildFlags_NavFlattened);
     // imgui scrolls up to the buttons of the first row, but not to its top

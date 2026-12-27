@@ -123,9 +123,9 @@ int main()
     Check(list != nullptr, "list");
     const float x = list->Pos.x, y = list->Pos.y;
     printf("list %g %g %g %g\n", x, y, list->Size.x, list->Size.y);
-    Tap(x + 100, y + RowHeight * 3.5f); Check(g_View.Cheats[1].IsOn, "second cheat is on");
-    Tap(x + Width - 20, y + RowHeight * 2.5f); Check(g_View.Cheats[0].Values[0].Bits == 101, "plus");
-    ImGui::SetScrollY(list, RowHeight * 2); Frames(4);
+    Tap(x + 100, y + RowHeight * 2.5f + ValueHeight); Check(g_View.Cheats[1].IsOn, "second cheat is on");
+    Tap(x + Width - 20, y + RowHeight * 2 + ControlHeight / 2); Check(g_View.Cheats[0].Values[0].Bits == 101, "plus");
+    Tap(x + Width - 20, y + RowHeight * 4 + ValueHeight + ControlHeight / 2); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus");
     Tap(x + Width - 20, y + RowHeight * 3.5f); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus"); ImGui::SetScrollY(list, 0); Frames(4);
     Frames(3, { .Buttons = HidNpadButton_Down }); Frames(3); Frames(2, { .Buttons = HidNpadButton_A }); Frames(3);
     Save("/tmp/tal/shots/c3.ppm");
@@ -142,7 +142,7 @@ int main()
     Frames(4);
     for (ImGuiWindow* w : ImGui::GetCurrentContext()->Windows)
         if (strstr(w->Name, "/cheats_") != nullptr) list = w;
-    Tap(list->Pos.x + Width - ValueWidth + 60, list->Pos.y + RowHeight * 1.5f);
+    Tap(list->Pos.x + Width - ValueWidth + 60, list->Pos.y + RowHeight + ControlHeight / 2);
     Check(ImGui::GetIO().WantTextInput, "the number is edited"); Save("/tmp/tal/shots/c9.ppm");
     g_Closed = 0; press(HidNpadButton_B); Check(g_Closed == 0, "b doesn't close the menu while a number is edited");
     for (int i = 0; i < 6 && ImGui::GetIO().WantTextInput; i++) press(HidNpadButton_Plus);
@@ -189,8 +189,17 @@ int main()
     Tap(100, top + RowHeight / 2);
     { ImGuiWindow* w = ImGui::GetCurrentContext()->OpenPopupStack[0].Window; Tap(w->Pos.x + w->Size.x - 60, w->Pos.y + w->Size.y - 24); }
     Check(g_View.Cheats[0].IsOn, "yes"); Tap(100, top + RowHeight / 2); Check(!g_View.Cheats[0].IsOn, "off without a question");
-    Tap(36 + Width - 100, top + RowHeight * 2.5f); Save("/tmp/tal/shots/n3.ppm");
+    Tap(36 + Width - 100, top + RowHeight * 2 + ControlHeight / 2); Save("/tmp/tal/shots/n3.ppm");
     { ImGuiWindow* w = ImGui::GetCurrentContext()->OpenPopupStack[0].Window; Tap(w->Pos.x + 40, w->Pos.y + 8 + ControlHeight * 2.7f + 12); }
     printf("chosen %d\n", (int)g_View.Cheats[1].Values[0].Bits); Check(g_View.Cheats[1].Values[0].Bits == 3, "a name"); Frames(4); Save("/tmp/tal/shots/n4.ppm");
+    // many with values, like in most files
+    for (int i = 2; i < 12; i++) { g_View.Cheats[i].Values.push_back({ "Multiplier x", TalType_F32, FromDouble(0, 1.5), 0.5, 5 }); g_View.Cheats[i].Name = "Run Speed"; }
+    g_View.LastCount = 0; Frames(4); Save("/tmp/tal/shots/v1.ppm"); printf("height %g\n", ImGui::FindWindowByName("###TalNX2")->Size.y); Check(ImGui::FindWindowByName("###TalNX2")->Size.y <= WindowHeight + 1, "the height");
+    for (ImGuiWindow* w : ImGui::GetCurrentContext()->Windows) if (strstr(w->Name, "/cheats_") != nullptr) list = w;
+    ImGui::SetScrollY(list, list->ScrollMax.y); Frames(4); Save("/tmp/tal/shots/v2.ppm");
+    g_New = { UpdateState::Unknown, "", "Can't find api.github.com. Is the console online?" }; Frames(4); Save("/tmp/tal/shots/v3.ppm");
+    const float before = ImGui::FindWindowByName("###TalNX2")->Size.y; Frames(5); Check(ImGui::FindWindowByName("###TalNX2")->Size.y == before, "it doesn't move");
+    g_View.Cheats.resize(3); g_New = {}; Frames(4); Save("/tmp/tal/shots/v4.ppm");
+    // looks again when it opens
     printf("sets %d\n", g_Set);
 }

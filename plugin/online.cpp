@@ -335,6 +335,16 @@ static void SetUpdate(UpdateState state, const std::string& version, const std::
     mutexUnlock(&g_Lock);
 }
 
+// before it knows the newest version
+static void SetError()
+{
+    const UpdateView before = Online_GetUpdate();
+    if (g_Work.Kind == Task::Update)
+        SetUpdate(UpdateState::Failed, before.Version, g_Work.Error);
+    else if (before.State != UpdateState::Newer && before.State != UpdateState::Failed) // that one is still there
+        SetUpdate(UpdateState::Unknown, "", g_Work.Error);
+}
+
 // the name of the newest release, like v1.8.1. it becomes a part of addresses
 static bool FindRelease(std::string* tag)
 {
@@ -377,10 +387,8 @@ static void UpdateThread()
     const bool installs = g_Work.Kind == Task::Update;
     if (!FindRelease(&tag))
     {
-        // not a problem if nobody asked
         Overlay_Log("can't look for a new version: %s", g_Work.Error.c_str());
-        SetUpdate(installs ? UpdateState::Failed : UpdateState::None, "", g_Work.Error);
-        return;
+        return SetError();
     }
     const std::string version = tag.substr(1);
     if (!Online_IsNewer(version, AppVersion))
@@ -421,7 +429,7 @@ static void WorkThread(void*)
     if (g_Work.Kind != Task::Cheats)
     {
         if (view.State == OnlineState::Failed)
-            SetUpdate(g_Work.Kind == Task::Update ? UpdateState::Failed : UpdateState::None, "", g_Work.Error);
+            SetError();
         g_Work.IsDone = true;
         return;
     }

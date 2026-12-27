@@ -32,7 +32,8 @@ void        Online_Reset();
 
 enum class UpdateState
 {
-    None, // didn't look yet, or couldn't
+    None, // didn't look yet
+    Unknown, // couldn't look, Error says why
     Same, // there is no newer one
     Newer,
     Busy, // installs it
@@ -43,7 +44,7 @@ enum class UpdateState
 struct UpdateView
 {
     UpdateState State = UpdateState::None;
-    std::string Version, Error; // the newest one, and why it Failed
+    std::string Version, Error; // the newest one, and what went wrong
 };
 
 // looks for the newest release in the same thread as the cheats, or installs it and starts the plugin again. false if

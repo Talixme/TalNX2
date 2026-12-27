@@ -189,7 +189,7 @@ class App(tk.Tk):
         self.server = mcp.Server(self, self.show_tool)
         self.save_settings()
         self.after(200, self.go_on)
-        self.after(1500, self.find_update)
+        self.after(1500, self.look_again)
 
     # ---- claude
 
@@ -493,6 +493,10 @@ class App(tk.Tk):
     def show_versions(self):
         plugin = self.client.info["version"] if self.client else ""
         self.versions.config(text="Program %s   Plugin %s" % (self.VERSION, plugin or "-"), foreground=WARN if plugin and plugin != self.VERSION else DIM)
+
+    def look_again(self):
+        self.find_update()
+        self.after(1800000, self.look_again)
 
     def find_update(self, is_asked=False):
         """Looks on GitHub for a new version of the program. Only says something if there is one, or if the user asked."""

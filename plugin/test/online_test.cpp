@@ -86,6 +86,14 @@ int main()
     };
     for (const char* bad : { "v1.9/../x", "1.9", "v", "vx", "v1.9?a", "v1.9.9999999999999999999" })
         g_FakeTag = bad, install(bad, UpdateState::Failed);
+    const auto find = [](UpdateState wanted, const char* what)
+    {
+        while (!Online_StartUpdate(false)) svcSleepThread(1000000);
+        svcSleepThread(100000000);
+        while (!Online_StartUpdate(false)) svcSleepThread(1000000);
+        svcSleepThread(100000000);
+        Check(Online_GetUpdate().State == wanted, what);
+    };
     g_FakeTag = "v0.9.9"; install("an older one", UpdateState::Same);
     g_FakeTag = "v99.0.0"; install("a release without files", UpdateState::Failed);
     g_FakeTag = "v1.8.0"; g_IsDamaged = true; install("damaged", UpdateState::Failed); g_IsDamaged = false;
@@ -94,6 +102,7 @@ int main()
     while (!Online_StartUpdate(false)) svcSleepThread(1000000);
     while (Online_GetUpdate().State != UpdateState::Newer) svcSleepThread(1000000);
     Check(Online_GetUpdate().Version == "1.8.0" && Read(plugin) == "old", "only says that there is one");
+    g_IsOffline = true; find(UpdateState::Newer, "still knows it when it's offline"); g_IsOffline = false;
     install("installs it", UpdateState::Failed); // Server_RestartPlugin came back
     Check(g_Restarts == 1 && Read(plugin).size() == 870816 && Online_GetHash(Read(plugin)) == "57fedbfbfdadf0ac839ed4cfe99f712ca77ec2f1", "the plugin of the release");
     g_FakeTag.clear();
@@ -115,6 +124,10 @@ int main()
     Check(Files_GetBuild(mario) == mario_build && Files_GetBuild("a_d00e4f399e411d06.TNX") == mario_build, "build of a name");
     for (const char* bad : { "", ".tnx", "D00E4F399E411D06.tnx", "_D00E4F399E411D06.tnx", "a_D00E4F399E411D0G.tnx", "a_D00E4F399E411D06.tnx.bak", "aD00E4F399E411D06.tnx", "Mario Kart World.tnx" })
         Check(Files_GetBuild(bad).empty(), bad);
+
+    g_FakeTag = "v0.9.9"; install("nothing new", UpdateState::Same);
+    g_IsOffline = true; find(UpdateState::Unknown, "says that it can't look"); Check(!Online_GetUpdate().Error.empty(), "and why"); g_IsOffline = false;
+    g_FakeTag = "v1.8.0"; find(UpdateState::Newer, "and finds it later"); g_FakeTag.clear();
 
     // files as they are on github now, or with the new names. it finds both
     OnlineView view = Look(mario_build.c_str());
