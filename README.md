@@ -27,7 +27,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 ## You need
 
 - kaiHEN from December 19, 2026 or later
-- `nx2-imgui.nso` 0.9 from [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases). It draws the menu
+- [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.10.0 or later. Its `nx2-imgui.nso` draws the menu. With 0.9, use TalNX2 1.6.3
 - Python 3.10 or later from [python.org](https://www.python.org), on the PC
 
 ## Install
@@ -37,7 +37,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 1. Download the zip from Releases and extract it. Keep `PC` and `SD` next to each other, *Update Plugin* needs both.
 2. Copy `SD/kaihen` to the root of the SD card. The plugin goes to `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Reload kaiHEN (kaiHEN Updater > Reload kaiHEN).
-4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP.
+4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP. Press B in it to close the menu.
 
 **PC**
 
@@ -78,7 +78,7 @@ With git and Docker:
 sh build.sh
 ```
 
-It gets nx2-imgui 0.9.1, builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
+It gets nx2-imgui 0.10.0, adds a function that closes the menu ([nx2-imgui.patch](plugin/nx2-imgui.patch)), builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
 
 ## Credits
 

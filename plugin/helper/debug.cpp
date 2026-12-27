@@ -517,6 +517,9 @@ u32 Watch_On(const u64* args, u64* rets)
     // its own data is needed for this
     if (address >= ((u64)&g_Watches & ~(PageSize - 1)) && address < (u64)(&g_Watches + 1))
         return TalError_BadArgument;
+    // the instruction that is stopped has to be read, and no command runs then
+    if (Code_IsMainHidden())
+        return TalError_CantWatch;
     if (const u32 error = AddEntry(rets); error != 0)
         return error;
     __atomic_store_n(&g_LastPoll, Now(), __ATOMIC_RELAXED);

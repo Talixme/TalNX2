@@ -213,6 +213,13 @@ static void WriteFor(const TalLink& link)
     alignas(8) static u8 data[WriteMax];
     auto& memory = g_Engine.Memory;
     struct { u32 State, Result; } done = { TalWrite_Done, 1 };
+    if (link.WriteState == TalWrite_ReadWanted)
+    {
+        done.Result = link.WriteSize != 0 && link.WriteSize <= WriteMax && memory.Read(link.WriteAddress, data, link.WriteSize) && memory.Write(link.WriteSource, data, link.WriteSize) ? 0 : 1;
+        memory.Write(g_Engine.Link + offsetof(TalLink, WriteResult), &done.Result, sizeof(done.Result));
+        memory.Write(g_Engine.Link + offsetof(TalLink, WriteState), &done.State, sizeof(done.State));
+        return;
+    }
     for (u64 at = 0; at < link.WriteSize;)
     {
         // each write has to stay in one region, and those of the console take 64 KB at most
@@ -241,7 +248,7 @@ static u32 Wait(u32 id, u64 timeout)
             return TalError_Lost;
         if (now.DoneId == id)
             return 0;
-        if (now.WriteState == TalWrite_Wanted)
+        if (now.WriteState == TalWrite_Wanted || now.WriteState == TalWrite_ReadWanted)
         {
             WriteFor(now);
             continue;

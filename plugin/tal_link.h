@@ -62,7 +62,8 @@ static constexpr u32 TalSizes[] = { 1, 2, 4, 8, 1, 2, 4, 8, 4, 8 };
 
 enum TalScan : u32 { TalScan_Heap = 1, TalScan_Data = 2, TalScan_Code = 4, TalScan_Constants = 8 };
 
-enum TalWrite : u32 { TalWrite_None, TalWrite_Wanted, TalWrite_Done };
+// the last one is the other way around, from the address to the source. for code that a game can only run, and not read
+enum TalWrite : u32 { TalWrite_None, TalWrite_Wanted, TalWrite_Done, TalWrite_ReadWanted };
 
 struct TalRegion { u64 Address, Size; u32 Type, Attributes, Permission, Reserved; };
 struct TalMatch { u64 Address, Value; };

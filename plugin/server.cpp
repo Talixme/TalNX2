@@ -151,8 +151,6 @@ static void Restart()
 {
 #ifndef TAL_HOST
     svcSleepThread(300000000);
-    // not in the middle of something in the game
-    Engine_Stop();
     Service ro, hen;
     Result rc = smGetService(&ro, "ldr:ro");
     if (R_SUCCEEDED(rc))
@@ -164,16 +162,22 @@ static void Restart()
     }
     if (R_SUCCEEDED(rc))
     {
-        // from a newer kaihen.h than that of the devkit: run an action, end and start it again at once
-        const struct { char Name[64]; u32 Action, Reserved; } in = { "talnx2", 5, 0 };
+        // from a newer kaihen.h than that of the devkit: run an action. the first one asks the plugin to end, see OnStop
+        struct { char Name[64]; u32 Action, Reserved; } in = { "talnx2", 3, 0 };
         rc = serviceDispatchIn(&hen, 100, in);
         // it closes if this ends too early
+        for (int i = 0; R_SUCCEEDED(rc) && i < 70; i++)
+            svcSleepThread(100000000);
+        // it didn't end by itself. at once, but not in the middle of something in the game
+        Engine_Stop();
+        in.Action = 5;
+        rc = serviceDispatchIn(&hen, 100, in);
         for (int i = 0; R_SUCCEEDED(rc) && i < 100; i++)
             svcSleepThread(100000000);
+        Engine_Continue();
         serviceClose(&hen);
     }
     Overlay_Log("can't restart the plugin: 0x%x", rc);
-    Engine_Continue();
 #endif
 }
 

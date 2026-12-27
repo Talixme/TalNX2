@@ -36,7 +36,7 @@ static u32 GetKind(const MemoryInfo& info)
 }
 
 // calls use(address, size) for each chunk of the wanted memory until it returns false or the time is up. returns where to go on
-template<typename F> static u64 Walk(u64 address, u64 end, u32 kinds, u64* searched, F&& use)
+template<typename F> static u64 Walk(u64 address, u64 end, u32 kinds, u64* searched, F&& use, bool with_hidden = false)
 {
     const u64 stop_at = Now() + MaxNs;
     while (address < end)
@@ -48,7 +48,8 @@ template<typename F> static u64 Walk(u64 address, u64 end, u32 kinds, u64* searc
             return end;
         u64 region_end = info.addr + info.size;
         const bool is_own = info.addr < g_OwnEnd && region_end > g_OwnStart;
-        if ((GetKind(info) & kinds) == 0 || is_own)
+        const bool is_hidden = with_hidden && (kinds & TalScan_Code) != 0 && Code_IsHidden(address, 4);
+        if ((!is_hidden && (GetKind(info) & kinds) == 0) || is_own)
         {
             address = region_end;
             continue;
@@ -169,6 +170,13 @@ static u32 FindPattern(const u64* args, u64* rets)
             return false;
         const u8* data = (const u8*)address;
         const u64 left = region_end - address;
+        if (Code_IsHidden(address, 4))
+        {
+            alignas(8) static u8 code[ChunkSize + 256];
+            if (!Code_Read(address, code, left < size + length ? left : size + length))
+                return true;
+            data = code;
+        }
         const u64 starts = left < length ? 0 : left - length + 1 < size ? left - length + 1 : size;
         for (u64 i = 0; i < starts; i++)
         {
@@ -183,7 +191,7 @@ static u32 FindPattern(const u64* args, u64* rets)
                 out[count++] = address + i;
         }
         return true;
-    });
+    }, true);
     rets[1] = count;
     return 0;
 }
@@ -237,7 +245,7 @@ static void Read(u64 address, u64 size, u64* rets)
         const u64 part = size - done < page_left ? size - done : page_left;
         if (FindMemory(at, part, &info))
             memcpy(g_Output + done, (const void*)at, part);
-        else
+        else if (!Code_IsHidden(at, part) || !Code_Read(at, g_Output + done, part))
         {
             memset(g_Output + done, 0, part);
             rets[1]++;
@@ -264,9 +272,10 @@ static void Store(u64 address, u64 value, u32 size)
 static u32 Write(u64 address, u64 size, u64* rets)
 {
     MemoryInfo info;
-    if (!FindMemory(address, size, &info))
+    const bool is_hidden = Code_IsHidden(address, size);
+    if (!is_hidden && !FindMemory(address, size, &info))
         return TalError_Unreadable;
-    if ((info.perm & Perm_W) == 0)
+    if (is_hidden || (info.perm & Perm_W) == 0)
         return Code_Write(address, g_Input, size, rets);
     if (size == 1 || size == 2 || size == 4 || size == 8)
     {
@@ -294,7 +303,7 @@ static u32 Query(u64 address, u64* rets)
             break;
         }
         if (info.type != MemType_Unmapped)
-            out[count++] = { info.addr, info.size, info.type, info.attr, info.perm, GetKind(info) };
+            out[count++] = { info.addr, info.size, info.type, info.attr, info.perm, Code_IsHidden(info.addr, 4) ? (u32)TalScan_Code : GetKind(info) };
         address = info.addr + info.size;
     }
     rets[0] = address;

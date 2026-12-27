@@ -57,12 +57,67 @@ void Code_Init(TalLink* link, Service ro, Result error)
     g_Code.Spaces[0] = { (u64)g_Space, TalTraceCount, (u64)g_Space + TalTraceCount * SlotSize, (u64)g_Space + SpaceSize };
 }
 
+// the plugin waits for the command that this is a part of, and sees this
+static bool AskPlugin(u32 state, u64 address, u64 source, u32 size, u32* result)
+{
+    TalLink& link = *g_Code.Link;
+    link.WriteAddress = address;
+    link.WriteSource = source;
+    link.WriteSize = size;
+    __atomic_store_n(&link.WriteState, state, __ATOMIC_RELEASE);
+    const u64 stop_at = Now() + 3000000000;
+    while (__atomic_load_n(&link.WriteState, __ATOMIC_ACQUIRE) != TalWrite_Done)
+    {
+        if (Now() > stop_at)
+        {
+            link.WriteState = TalWrite_None;
+            return false;
+        }
+        svcSleepThread(200000);
+    }
+    *result = link.WriteResult;
+    link.WriteState = TalWrite_None;
+    return true;
+}
+
+bool Code_IsHidden(u64 address, u64 size)
+{
+    MemoryInfo info;
+    u32 page;
+    return R_SUCCEEDED(svcQueryMemory(&info, &page, address)) && address - info.addr < info.size && size <= info.size - (address - info.addr) &&
+        (info.perm & Perm_Rx) == Perm_X && (info.type == MemType_CodeStatic || info.type == MemType_ModuleCodeStatic);
+}
+
+bool Code_Read(u64 address, void* out, u32 size)
+{
+    MemoryInfo info;
+    if (FindMemory(address, size, &info))
+    {
+        memcpy(out, (const void*)address, size);
+        return true;
+    }
+    u32 result;
+    return Code_IsHidden(address, size) && AskPlugin(TalWrite_ReadWanted, address, (u64)out, size, &result) && result == 0;
+}
+
+// how many bytes at the end are zeros, in the last page
+static u64 CountZeros(u64 first, u64 end)
+{
+    static u32 words[0x400];
+    const u64 start = end - first < sizeof(words) ? first : end - sizeof(words);
+    const u32 count = (end - start) / 4;
+    if (count == 0 || !Code_Read(start, words, count * 4))
+        return 0;
+    u32 zeros = 0;
+    while (zeros < count && words[count - 1 - zeros] == 0)
+        zeros++;
+    return zeros * 4ull;
+}
+
 // zeros that start in the last page before end
 static Space FindZeros(u64 first, u64 end)
 {
-    u64 start = end;
-    while (start > first && start > end - 0x1000 && *(const u32*)(start - 4) == 0)
-        start -= 4;
+    u64 start = end - CountZeros(first, end);
     start = (start + 16 + SlotSize - 1) / SlotSize * SlotSize;
     if (start + 3 * SlotSize > end)
         return {};
@@ -90,7 +145,7 @@ static void FindMain()
     }
     for (u64 address = 0; R_SUCCEEDED(svcQueryMemory(&region, &page, address)); address = region.addr + region.size)
     {
-        if (region.type == MemType_CodeStatic && region.perm == Perm_Rx && ++modules == 2)
+        if (region.type == MemType_CodeStatic && (region.perm & Perm_X) != 0 && ++modules == 2)
             break;
         if (region.addr + region.size <= address)
             return;
@@ -100,6 +155,12 @@ static void FindMain()
     g_Code.Main = region.addr;
     g_Code.MainSize = region.size;
     g_Code.Spaces[1] = FindZeros(region.addr, region.addr + region.size);
+}
+
+bool Code_IsMainHidden()
+{
+    FindMain();
+    return g_Code.Main != 0 && Code_IsHidden(g_Code.Main, 4);
 }
 
 static bool IsReachable(u64 from, u64 to)
@@ -205,28 +266,12 @@ static bool Move(u32 (&out)[3], u32 code, u64 from, u64 to, u64 next, u64* liter
     return MakeJump(&out[1], to + 4, next);
 }
 
-// the plugin waits for the command that this is a part of, and sees this
 static u32 WriteWithPlugin(u64 address, const void* data, u32 size, u64* detail)
 {
-    TalLink& link = *g_Code.Link;
-    link.WriteAddress = address;
-    link.WriteSource = (u64)data;
-    link.WriteSize = size;
-    __atomic_store_n(&link.WriteState, (u32)TalWrite_Wanted, __ATOMIC_RELEASE);
-    const u64 stop_at = Now() + 3000000000;
-    while (__atomic_load_n(&link.WriteState, __ATOMIC_ACQUIRE) != TalWrite_Done)
-    {
-        if (Now() > stop_at)
-        {
-            link.WriteState = TalWrite_None;
-            *detail = 0;
-            return TalError_CodeWrite;
-        }
-        svcSleepThread(200000);
-    }
-    *detail = link.WriteResult;
-    link.WriteState = TalWrite_None;
-    return R_FAILED(link.WriteResult) ? TalError_CodeWrite : TalError_None;
+    u32 result = 0;
+    const bool is_done = AskPlugin(TalWrite_Wanted, address, (u64)data, size, &result);
+    *detail = result;
+    return !is_done || R_FAILED(result) ? TalError_CodeWrite : TalError_None;
 }
 
 u32 Code_Write(u64 address, const void* data, u32 size, u64* detail)
@@ -247,6 +292,8 @@ u32 Code_Write(u64 address, const void* data, u32 size, u64* detail)
         done += part;
     }
     const Result rc = kaihenWriteCode(&g_Code.Ro, writes, count, data, size, nullptr);
+    if (R_FAILED(rc) && Code_IsHidden(address, 4) && WriteWithPlugin(address, data, size, detail) == 0)
+        return 0;
     *detail = rc;
     return R_FAILED(rc) ? TalError_CodeWrite : TalError_None;
 }
@@ -254,13 +301,16 @@ u32 Code_Write(u64 address, const void* data, u32 size, u64* detail)
 // a jump out between ldxr and stxr makes the store fail each time
 static bool IsInExclusive(u64 address)
 {
-    MemoryInfo info;
-    for (int i = 1; i <= 32; i++)
+    static constexpr int most = 32;
+    u32 words[most] = {};
+    // near the start of the code there are less of them
+    if (!Code_Read(address - sizeof(words), words, sizeof(words)))
+        for (int i = 1; i <= most && Code_Read(address - i * 4, &words[most - i], 4); i++) {}
+    for (int i = 1; i <= most; i++)
     {
-        const u64 at = address - i * 4;
-        if (!FindMemory(at, 4, &info))
+        const u32 code = words[most - i];
+        if (code == 0)
             return false;
-        const u32 code = *(const u32*)at;
         if (code == 0xD65F03C0) // ret
             return false;
         if ((code & 0x3F000000) == 0x08000000 && (code & 0x00A00000) == 0)
@@ -269,12 +319,12 @@ static bool IsInExclusive(u64 address)
     return false;
 }
 
-static u32 CheckHook(u64 address, u32 expected, u64* rets)
+static u32 CheckHook(u64 address, u32 expected, u64* rets, u32* original)
 {
     MemoryInfo info;
-    if (address % 4 != 0 || !FindMemory(address, 4, &info) || (info.perm & Perm_X) == 0)
+    if (address % 4 != 0 || (!Code_IsHidden(address, 4) && (!FindMemory(address, 4, &info) || (info.perm & Perm_X) == 0)) || !Code_Read(address, original, 4))
         return TalError_Unreadable;
-    const u32 code = *(const volatile u32*)address;
+    const u32 code = *original;
     for (const Cave& cave : g_Code.Caves)
         if (cave.IsOn && cave.Hook == address)
             return TalError_InUse;
@@ -307,7 +357,8 @@ u32 Cave_On(const u64* args, const u8* input, u64* rets)
     Cave& cave = g_Code.Caves[id];
     if (cave.IsOn)
         return TalError_InUse;
-    if (const u32 error = CheckHook(hook, args[2], rets); error != 0)
+    u32 original;
+    if (const u32 error = CheckHook(hook, args[2], rets, &original); error != 0)
         return error;
     u32 hash = 2166136261u;
     for (u64 i = 0; i < count * 4 + reloc_count * sizeof(TalReloc); i++)
@@ -322,7 +373,7 @@ u32 Cave_On(const u64* args, const u8* input, u64* rets)
     }
     else
         WaitForReuse(cave.OffAt);
-    cave.Original = *(const volatile u32*)hook;
+    cave.Original = original;
     memcpy(words, input, count * 4);
     for (u64 i = 0; i < reloc_count; i++)
     {
@@ -487,7 +538,8 @@ u32 Trace_On(u32 id, const TalTrace& trace, u64* rets)
     TalRecord& record = g_Records[id];
     if (record.IsOn)
         return TalError_InUse;
-    if (const u32 error = CheckHook(trace.Address, 0, rets); error != 0)
+    u32 original;
+    if (const u32 error = CheckHook(trace.Address, 0, rets, &original); error != 0)
         return error;
     const u64 slot = FindSlot(trace.Address, id);
     if (slot == 0)
@@ -500,7 +552,6 @@ u32 Trace_On(u32 id, const TalTrace& trace, u64* rets)
         svcSleepThread(1000000);
     }
     WaitForReuse(g_Code.SlotOffAt[id]);
-    const u32 original = *(const volatile u32*)trace.Address;
     // its data first, the game can come here right after the jump is written
     memset(&record, 0, sizeof(record));
     record.Trace = trace;
@@ -596,9 +647,7 @@ u64 Code_AddFarJump(u64 near, const void* code, u32 size, u64* rets, u32* error)
     *error = TalError_NoSpace;
     if (R_FAILED(svcQueryMemory(&region, &page, near)))
         return 0;
-    u64 start = region.addr + region.size;
-    while (start > near && start > region.addr + region.size - 0x1000 && *(const u32*)(start - 4) == 0)
-        start -= 4;
+    const u64 start = region.addr + region.size - CountZeros(near, region.addr + region.size);
     // at the end, the start of the zeros is for others
     const u64 at = (region.addr + region.size - size) & ~15ull;
     if (at < start + 16)

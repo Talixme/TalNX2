@@ -145,7 +145,7 @@ class Dialog(tk.Toplevel):
 
 
 class App(tk.Tk):
-    VERSION = "1.6.3"
+    VERSION = "1.7.0"
     problem = None  # the last thing that didn't work, for tools
 
     def __init__(self):

@@ -33,3 +33,7 @@ u64  Watch_Open(u64 address);
 void Watch_Close(u64 page);
 
 bool FindMemory(u64 address, u64 size, MemoryInfo* out);
+// code that can run but not be read, some games have only that. the plugin reads it, so this only works during a command
+bool Code_IsHidden(u64 address, u64 size);
+bool Code_Read(u64 address, void* out, u32 size);
+bool Code_IsMainHidden();

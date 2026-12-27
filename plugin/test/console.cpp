@@ -33,8 +33,8 @@ const u8 HelperData[0x100] = { 'N', 'S', 'O', '0' };
 const size_t HelperSize = sizeof(HelperData);
 const u8 FlowHelperData[0x100] = { 'N', 'X', 'H', '1' };
 const size_t FlowHelperSize = sizeof(FlowHelperData);
-extern const u8 InjectData[] = { 0 };
-extern const size_t InjectSize = sizeof(InjectData);
+extern const u8 InjectData[4] = {};
+extern const size_t InjectSize = 0;
 const char AppVersion[] = "test";
 
 static void AddRegion(u64 start, u64 size, u32 type, u32 perm) { g_Regions[g_Count++] = { start, (size + 0xFFF) & ~0xFFFull, type, 0, perm, 0, 0, 0 }; }
@@ -129,7 +129,7 @@ static Result WriteCode( const KaihenCodeWrite* writes, size_t count, const void
             __atomic_store_n((u32*)writes[i].address, *(const u32*)data, __ATOMIC_RELEASE);
         else
             memcpy((void*)writes[i].address, data, writes[i].size);
-        mprotect((void*)info.addr, info.size, PROT_READ | PROT_EXEC);
+        mprotect((void*)info.addr, info.size, (info.perm & Perm_R) != 0 ? PROT_READ | PROT_EXEC : PROT_EXEC);
         __builtin___clear_cache((char*)writes[i].address, (char*)writes[i].address + writes[i].size);
         data += writes[i].size;
     }
@@ -148,7 +148,20 @@ Result kaihenReadApplicationMemory(Service*, Handle, u64 address, void* out, siz
 {
     if (size > 0x400000 || !CanReach(address, size))
         return 1;
+    MemoryInfo info;
+    svcQueryMemory(&info, nullptr, address);
+    const bool is_hidden = info.perm == Perm_X;
+    if (is_hidden)
+    {
+        mutexLock(&g_CodeLock);
+        mprotect((void*)info.addr, info.size, PROT_READ | PROT_EXEC);
+    }
     memcpy(out, (const void*)address, size);
+    if (is_hidden)
+    {
+        mprotect((void*)info.addr, info.size, PROT_EXEC);
+        mutexUnlock(&g_CodeLock);
+    }
     return 0;
 }
 Result kaihenWriteApplicationMemory(Service*, Handle, u64 address, const void* data, size_t size)
@@ -435,7 +448,9 @@ int main(int argc, char** argv)
     const u32 code_type = g_IsFlow ? MemType_ModuleCodeStatic : MemType_CodeStatic, data_type = g_IsFlow ? MemType_ModuleCodeMutable : MemType_CodeMutable;
     const auto add_game = [&]
     {
-        AddRegion(Main - 0x1000 * g_IsFlow, code + 0x1000 * g_IsFlow, code_type, Perm_Rx);
+        AddRegion(Main - 0x1000 * g_IsFlow, code + 0x1000 * g_IsFlow, code_type, getenv("TAL_XOM") != nullptr ? Perm_X : Perm_Rx); // some games have code that only runs
+        if (getenv("TAL_XOM") != nullptr)
+            mprotect((void*)(Main - 0x1000 * g_IsFlow), code + 0x1000 * g_IsFlow, PROT_EXEC);
         AddRegion(In(game_constants), game_data - game_constants, code_type, Perm_R);
         AddRegion(In(game_data), 0x1000, data_type, Perm_Rw);
     };
@@ -489,7 +504,20 @@ int main(int argc, char** argv)
     pthread_create(&thread, &attributes, ModuleThread, nullptr);
     Server_Start();
     puts("ready");
+    // the same as main.cpp's TurnOffCheats
+    static bool stops;
+    signal(SIGUSR1, [](int) { stops = true; });
     while (true)
+    {
+        if (__atomic_exchange_n(&stops, false, __ATOMIC_ACQ_REL))
+        {
+            Trainer_Unload();
+            while (Trainer_Update()) {}
+            Command clear = { .Op = TalOp_Clear };
+            Engine_Run(clear);
+            puts("stopped");
+        }
         if (!Trainer_Update())
             usleep(20000);
+    }
 }

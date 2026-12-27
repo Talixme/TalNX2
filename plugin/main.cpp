@@ -14,10 +14,12 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.6.3";
+extern const char AppVersion[] = "1.7.0";
 static constexpr float Width = 640, ValueWidth = 300, ButtonWidth = 200, Indent = 28, ShownRows = 5.6f;
+static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
 
-static std::atomic<bool> g_IsStarted;
+static std::atomic<bool> g_IsStarted, g_WantsStop, g_HasStopped;
+static std::atomic<int> g_CheatCount; // that are on in the game
 static Mutex    g_Lock;
 static GameInfo g_Game;
 static bool     g_IsInstalled;
@@ -70,19 +72,41 @@ static void LoadFirstFile()
         LoadFile(g_Files[0].Name);
 }
 
+static void CountCheats()
+{
+    int count = 0;
+    for (const CheatView& cheat : Trainer_Get().Cheats)
+        count += cheat.IsApplied;
+    g_CheatCount = count;
+}
+
+// the game goes on without the plugin, and nothing could turn them off then
+static void TurnOffCheats()
+{
+    Trainer_Unload();
+    while (Trainer_Update()) {}
+    Command clear = { .Op = TalOp_Clear };
+    Engine_Run(clear);
+}
+
 // everything that talks to the game or the sd card, so that the menu never waits
 static void WorkThread(void*)
 {
     // opening the sd card while the console starts can hang it. the menu starts this earlier
-    for (int i = 0; i < 300 && !g_IsStarted; i++)
+    for (int i = 0; i < 300 && !g_IsStarted && !g_WantsStop; i++)
         svcSleepThread(LogSafeNs / 300);
+    if (g_WantsStop)
+    {
+        g_HasStopped = true;
+        return;
+    }
     g_IsStarted = true;
     if (const Result rc = Server_Start(); R_FAILED(rc))
         Overlay_Log("can't start the server: 0x%x", rc);
     u64 pid = 0, asked_at = 0;
     bool is_loaded = false, was_tried = false;
     u64 prepared_at = 0;
-    while (true)
+    while (!g_WantsStop)
     {
         const u64 now = armTicksToNs(armGetSystemTick());
         if (asked_at == 0 || now > asked_at + 2000000000)
@@ -196,9 +220,13 @@ static void WorkThread(void*)
             SetMessage(count < 0 ? "Can't remove it from all games" : "Removed from " + std::to_string(count) + " games");
             asked_at = 0;
         }
-        if (!Trainer_Update())
+        const bool has_more = Trainer_Update();
+        CountCheats();
+        if (!has_more)
             svcSleepThread(50000000);
     }
+    TurnOffCheats();
+    g_HasStopped = true;
 }
 
 // ---- the menu
@@ -365,9 +393,42 @@ static void DrawFiles(const std::vector<CheatFile>& files, const std::string& lo
     ImGui::EndCombo();
 }
 
-static void OpenMenu() { g_WantsFiles = g_WantsStart = true; }
+static void OnOpenMenu() { g_WantsFiles = g_WantsStart = true; }
 
-static void DrawMenu()
+// next to the name in the list of plugins
+static const char* OnDescribe()
+{
+    static char text[32];
+    const int count = g_CheatCount;
+    if (count > 0)
+        snprintf(text, sizeof(text), count == 1 ? "1 cheat on" : "%d cheats on", count);
+    else
+        snprintf(text, sizeof(text), "%s", Server_GetState().Client.empty() ? "" : "PC connected");
+    return text;
+}
+
+// a paused game doesn't answer, and then they stay on
+static void OnStop()
+{
+    g_WantsStop = true;
+    const u64 stop_at = armTicksToNs(armGetSystemTick()) + StopNs;
+    while (!g_HasStopped && armTicksToNs(armGetSystemTick()) < stop_at)
+        svcSleepThread(10000000);
+}
+
+// b cancels what is being edited first, and deletes on the keyboard. imgui already did that when this runs, so the last
+// picture counts
+static void DrawClose(float width)
+{
+    static bool was_busy;
+    const bool is_pressed = ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false) && !was_busy;
+    was_busy = ImGui::IsAnyItemActive() || ImGui::GetIO().WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+    static constexpr ImWchar icon = 0xE0E1; // b
+    if (IconButton("Close menu", width, icon) || is_pressed)
+        Overlay_CloseMenu();
+}
+
+static void OnDrawMenu()
 {
     g_IsStarted = true;
     mutexLock(&g_Lock);
@@ -395,8 +456,13 @@ static void DrawMenu()
             if (others > 0)
                 ImGui::TextDisabled(others == 1 ? "1 file there is for another game or version." : "%d files there are for other games or versions.", others);
         }
-        if (game.Error == TalError_None && ImGui::Button("Reload cheat files", ImVec2(Width, ControlHeight)))
+        const bool is_ready = game.Error == TalError_None;
+        const float half = (Width - Gap) / 2;
+        if (is_ready && ImGui::Button("Reload cheat files", ImVec2(half, ControlHeight)))
             g_WantsReload = true;
+        if (is_ready)
+            ImGui::SameLine(0, Gap);
+        DrawClose(is_ready ? half : Width);
         if (!message.empty())
             ImGui::TextUnformatted(message.c_str());
         if (bool is_automatic = g_IsAutomatic; ImGui::Checkbox("Helper in all games of nx2-flow", &is_automatic))
@@ -419,7 +485,14 @@ int main()
         return rc;
     OverlayInfo info = {};
     info.Name = "talnx2";
-    info.DrawMenu = DrawMenu;
-    info.OpenMenu = OpenMenu;
-    return Overlay_Run(info);
+    info.Title = "TalNX2";
+    info.OnDrawMenu = OnDrawMenu;
+    info.OnOpenMenu = OnOpenMenu;
+    info.OnStop = OnStop;
+    info.OnDescribe = OnDescribe;
+    const Result result = Overlay_Run(info);
+    if (R_FAILED(result))
+        return result;
+    // the server's threads still run, so this skips the destructors of what they use
+    svcExitProcess();
 }

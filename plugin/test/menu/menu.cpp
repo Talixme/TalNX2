@@ -1,5 +1,7 @@
 // draws the console's menu on the pc, and taps it
 #include "../../../../tests/check.h"
+#include <switch.h>
+[[noreturn]] void svcExitProcess();
 #define main RunPlugin
 #include "../../main.cpp"
 #undef main
@@ -10,6 +12,9 @@ static u64 g_Ns = 1000000000;
 u64 armGetSystemTick() { return g_Ns; }
 u64 armTicksToNs(u64 t) { return t; }
 void svcSleepThread(s64) {}
+[[noreturn]] void svcExitProcess() { abort(); }
+static int g_Closed;
+void Overlay_CloseMenu() { g_Closed++; }
 Result threadCreate(Thread*, ThreadFunc, void*, void*, size_t, int, int) { return 0; }
 Result threadStart(Thread*) { return 0; }
 void Overlay_Log(const char*, ...) {}
@@ -45,7 +50,7 @@ static void Frames(int n, const InputState& in = {})
     while (n-- > 0)
     {
         g_Ns += 50000000;
-        Ui_Draw(in, { .Width = 1280, .Height = 720 }, DrawMenu);
+        Ui_Draw(in, { .Width = 1280, .Height = 720 }, OnDrawMenu);
         const RasterScene scene = Raster_GetScene(ImGui::GetDrawData());
         static RasterContent before, after;
         before = {};
@@ -106,5 +111,19 @@ int main()
     Tap(300, 226); Save("/tmp/tal/shots/c6.ppm"); Tap(300, 345); Check(g_WantedFile == 1, "second file");
     g_View = {}; g_Files.clear(); g_OtherFiles = 2; Frames(4); Save("/tmp/tal/shots/c7.ppm");
     g_Game = {}; g_View = {}; Frames(4); Save("/tmp/tal/shots/c4.ppm");
+    const auto press = [](u64 button) { Frames(2, { .Buttons = button }); Frames(3); };
+    g_Closed = 0; press(HidNpadButton_A); Check(g_Closed <= 1, "a");
+    g_Closed = 0; press(HidNpadButton_B); Check(g_Closed == 1, "b closes the menu, once");
+    g_Game.Pid = 1; g_Game.Error = 0;
+    g_View.Cheats.push_back({ "Inf HP", "", "", "", -1, false, false, {} }); g_View.Cheats[0].Values.push_back({ "Minimum", TalType_S32, 100, 1, 999 });
+    Frames(4);
+    for (ImGuiWindow* w : ImGui::GetCurrentContext()->Windows)
+        if (strstr(w->Name, "/cheats_") != nullptr) list = w;
+    Tap(list->Pos.x + Width - ValueWidth + 60, list->Pos.y + 60 * 1.5f);
+    Check(ImGui::GetIO().WantTextInput, "the number is edited"); Save("/tmp/tal/shots/c9.ppm");
+    g_Closed = 0; press(HidNpadButton_B); Check(g_Closed == 0, "b doesn't close the menu while a number is edited");
+    for (int i = 0; i < 6 && ImGui::GetIO().WantTextInput; i++) press(HidNpadButton_Plus);
+    Check(!ImGui::GetIO().WantTextInput, "the number is done");
+    g_Closed = 0; press(HidNpadButton_B); Check(g_Closed == 1, "and closes it after that");
     printf("sets %d\n", g_Set);
 }
