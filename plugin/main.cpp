@@ -4,10 +4,10 @@
 #include "install.h"
 #include "log.h"
 #include "nx2-imgui/overlay.h"
-#include "nx2-imgui/theme.h"
 #include "online.h"
 #include "scan.h"
 #include "server.h"
+#include "theme.h"
 #include "trainer.h"
 #include <atomic>
 #include <math.h>
@@ -16,8 +16,8 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.8.0";
-static constexpr float Width = 640, ValueWidth = 300, ButtonWidth = 200, Indent = 28, ShownRows = 4.8f;
+extern const char AppVersion[] = "1.9.0";
+static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ShownRows = 5.2f;
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
 
 static std::atomic<bool> g_IsStarted, g_WantsStop, g_HasStopped;
@@ -31,10 +31,11 @@ static std::vector<CheatFile> g_Files; // for this version of the game
 static int      g_OtherFiles;
 static std::atomic<bool> g_IsAutomatic = true;
 static std::atomic<int> g_WantsAutomatic = -1; // 0 or 1 to change it
-static std::atomic<bool> g_IsOnlineAutomatic, g_WantsLook, g_WantsUpdate; // look for cheats on github, and take the ones there
+static std::atomic<bool> g_IsOnlineAutomatic, g_WantsLook, g_WantsUpdate, g_WantsVersion; // look for cheats on github, take the ones there, and the new version of the plugin
 static std::atomic<int> g_WantsOnline = -1; // 0 or 1 to change it
 static std::string g_FileName; // the one that is loaded
 static std::atomic<bool> g_WantsFiles, g_WantsReload;
+static u64 g_Title; // of g_Game, see Install_FindTitle
 static std::atomic<int> g_WantedFile = -1;
 
 static void SetMessage(const std::string& text)
@@ -76,6 +77,15 @@ static void LoadFirstFile()
         LoadFile(g_Files[0].Name);
 }
 
+static std::string GetLastPath(const std::string& build) { return "/talnx2/last/" + build + ".txt"; }
+
+// what is on and the values, for the next start of the game
+static void SaveLast()
+{
+    if (std::string build, text; Trainer_TakeLast(&build, &text))
+        Files_Save(GetLastPath(build), text, false);
+}
+
 static void CountCheats()
 {
     int count = 0;
@@ -107,8 +117,9 @@ static void WorkThread(void*)
     g_IsStarted = true;
     if (const Result rc = Server_Start(); R_FAILED(rc))
         Overlay_Log("can't start the server: 0x%x", rc);
-    u64 pid = 0, asked_at = 0;
-    bool is_loaded = false, was_tried = false, has_looked = false;
+    u64 pid = 0, asked_at = 0, saved_at = 0;
+    bool is_loaded = false, was_tried = false, has_looked = false, was_asked = false;
+    bool asks = true; // for a new version of the plugin
     Files_Tidy();
     g_IsOnlineAutomatic = Online_IsAutomatic();
     u64 prepared_at = 0;
@@ -119,9 +130,12 @@ static void WorkThread(void*)
         {
             asked_at = now;
             const GameInfo game = Engine_GetInfo();
+            std::string name;
+            const u64 title = Install_FindTitle(game, &name);
             const bool is_installed = !game.IsFromFlow && game.ProgramId != 0 && (game.Error == TalError_NoHelper || game.Error == TalError_OldHelper) && Install_IsAdded(game.ProgramId);
             mutexLock(&g_Lock);
             g_Game = game;
+            g_Title = title;
             g_IsInstalled = is_installed;
             mutexUnlock(&g_Lock);
             // a game that starts next has it then. nothing is changed while one runs, except at the first time
@@ -134,6 +148,7 @@ static void WorkThread(void*)
             }
             if (game.Pid != pid)
             {
+                SaveLast();
                 pid = game.Pid;
                 is_loaded = was_tried = has_looked = false;
                 Online_Reset();
@@ -154,6 +169,9 @@ static void WorkThread(void*)
                 // what an earlier start of the plugin left on. the file starts with everything off
                 Command clear = { .Op = TalOp_Clear };
                 Engine_Run(clear);
+                std::string last;
+                Files_Read(GetLastPath(game.BuildId), &last);
+                Trainer_SetLast(game.BuildId, last);
                 FindFiles(game.BuildId);
                 if (Trainer_Get().Cheats.empty())
                     LoadFirstFile();
@@ -192,8 +210,21 @@ static void WorkThread(void*)
             const bool looks = !has_looked && g_WantsStart && g_IsOnlineAutomatic && !Server_GetState().Address.empty();
             const bool updates = g_WantsUpdate.exchange(false), is_asked = g_WantsLook.exchange(false);
             if (looks || updates || is_asked)
-                has_looked |= Online_Start(build, updates);
+            {
+                const bool is_started = Online_Start(build, updates);
+                has_looked |= is_started;
+                asks |= is_asked;
+                was_asked |= is_asked;
+                // it's busy with something else. the next time then
+                if (!is_started)
+                    (updates ? g_WantsUpdate : g_WantsLook) = updates || is_asked;
+            }
         }
+        // for a new version of the plugin only once, and with the button for cheats. those come first
+        if (g_WantsVersion.exchange(false) && !Online_StartUpdate(true))
+            g_WantsVersion = true;
+        if (asks && ((g_WantsStart && g_IsOnlineAutomatic) || was_asked) && !Server_GetState().Address.empty() && Online_StartUpdate(false))
+            asks = was_asked = false;
         if (std::string name; is_loaded && Online_TakeFile(&name))
         {
             FindFiles(Engine_GetInfo().BuildId);
@@ -245,11 +276,17 @@ static void WorkThread(void*)
             SetMessage(count < 0 ? "Can't remove it from all games" : "Removed from " + std::to_string(count) + " games");
             asked_at = 0;
         }
+        if (now > saved_at + 2000000000)
+        {
+            saved_at = now;
+            SaveLast();
+        }
         const bool has_more = Trainer_Update();
         CountCheats();
         if (!has_more)
             svcSleepThread(50000000);
     }
+    SaveLast();
     TurnOffCheats();
     g_HasStopped = true;
 }
@@ -288,7 +325,7 @@ static void DrawStatus(const GameInfo& game)
     if (game.Pid == 0)
         snprintf(title, sizeof(title), "No game is running");
     else
-        snprintf(title, sizeof(title), "%016lX  %s", (unsigned long)game.ProgramId, game.BuildId.c_str());
+        snprintf(title, sizeof(title), "%016lX  %s", (unsigned long)g_Title, game.BuildId.c_str());
     const bool is_ready = game.Error == TalError_None;
     DrawRowText(ImGui::GetCursorScreenPos(), Width, 0, Width, is_ready ? GoodColor : game.Pid == 0 ? DimColor : BusyColor, title,
         game.Pid == 0 ? "" : is_ready ? "Helper is running" : GetErrorText(game.Error));
@@ -315,7 +352,27 @@ static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float inden
     ImGui::TextDisabled("%s", value.Name.c_str());
     ImGui::SetCursorPos(ImVec2(start.x + Width - ValueWidth, start.y + (RowHeight - ControlHeight) / 2));
     ImGui::SetNextItemWidth(ValueWidth);
-    if (value.Type >= TalType_F32)
+    if (!value.Names.empty())
+    {
+        std::string now = FormatValue(value.Type, value.Bits);
+        for (const ValueName& name : value.Names)
+            if (name.Bits == value.Bits)
+                now = name.Name;
+        // fits below or above it, the rest scrolls
+        if (ImGui::BeginCombo("##value", now.c_str(), ImGuiComboFlags_HeightRegular))
+        {
+            for (const ValueName& name : value.Names)
+            {
+                const bool is_chosen = name.Bits == value.Bits;
+                if (ImGui::Selectable(name.Name.c_str(), is_chosen, 0, ImVec2(0, ControlHeight)))
+                    Trainer_SetValue(cheat, index, name.Bits);
+                if (is_chosen)
+                    ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+    }
+    else if (value.Type >= TalType_F32)
     {
         double number = ToDouble(value.Type, value.Bits);
         const double step = value.Max - value.Min > 0 && value.Max - value.Min <= 5 ? 0.1 : 1;
@@ -334,27 +391,61 @@ static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float inden
     EndRow(start);
 }
 
+// a tap next to it or b says no
+static void DrawSaveQuestion(u32 index, const CheatView& cheat)
+{
+    const ImVec2 screen = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(ImFloor(screen.x / 2), ImFloor(screen.y / 2)), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(Gap, 6)); // a list has none
+    if (ImGui::BeginPopup("save", ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        const float width = 400;
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+        ImGui::TextUnformatted(cheat.Name.c_str());
+        ImGui::TextColored(ImColor(BusyColor), "This changes your save for good. Turning it off doesn't undo it. Make a copy of your save first.");
+        if (ImGui::Button("Cancel", ImVec2((width - Gap) / 2, ControlHeight)))
+            ImGui::CloseCurrentPopup();
+        ImGui::SetItemDefaultFocus();
+        ImGui::SameLine(0, Gap);
+        if (MainButton("Turn on", ImVec2((width - Gap) / 2, ControlHeight)))
+        {
+            Trainer_SetOn(index, true);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar();
+}
+
 static void DrawCheat(u32 index, const CheatView& cheat, int depth)
 {
     const ImVec2 start = ImGui::GetCursorPos(), screen = ImGui::GetCursorScreenPos();
     const float indent = depth * Indent;
     ImGui::PushID(index);
     if (RowButton(ImVec2(Width, RowHeight), true))
-        Trainer_SetOn(index, !cheat.IsOn);
+    {
+        if (cheat.ChangesSave && !cheat.IsOn)
+            ImGui::OpenPopup("save");
+        else
+            Trainer_SetOn(index, !cheat.IsOn);
+    }
     DragList();
+    DrawSaveQuestion(index, cheat);
     const bool has_error = !cheat.Error.empty();
-    DrawRowText(screen, Width, indent, Width - ControlHeight - Gap, has_error ? ErrorColor : DimColor, cheat.Name.c_str(), has_error ? cheat.Error.c_str() : cheat.Note.c_str());
+    const std::string note = cheat.ChangesSave ? "Changes your save" + (cheat.Note.empty() ? "" : ". " + cheat.Note) : cheat.Note;
+    DrawRowText(screen, Width, indent, Width - ControlHeight - Gap, has_error ? ErrorColor : cheat.ChangesSave ? BusyColor : DimColor, cheat.Name.c_str(), has_error ? cheat.Error.c_str() : note.c_str());
     const ImVec2 box(screen.x + Width - ControlHeight, screen.y + (RowHeight - ControlHeight) / 2);
     ImGui::RenderFrame(box, ImVec2(box.x + ControlHeight, box.y + ControlHeight), ImGui::GetColorU32(cheat.IsOn ? ImGuiCol_CheckboxSelectedBg : ImGuiCol_FrameBg), true, ImGui::GetStyle().FrameRounding);
     if (cheat.IsOn)
-        ImGui::RenderCheckMark(ImGui::GetWindowDrawList(), ImVec2(box.x + 10, box.y + 10), ImGui::GetColorU32(ImGuiCol_CheckMark), ControlHeight - 20);
+        ImGui::RenderCheckMark(ImGui::GetWindowDrawList(), ImVec2(box.x + 8, box.y + 8), ImGui::GetColorU32(ImGuiCol_CheckMark), ControlHeight - 16);
     EndRow(start);
     for (u32 i = 0; i < cheat.Values.size(); i++)
         DrawValue(index, i, cheat.Values[i], indent + Indent);
     ImGui::PopID();
 }
 
-static void DrawTrainer(const TrainerView& trainer)
+static void DrawTrainer(const TrainerView& trainer, float shown_rows)
 {
     // the list needs its height before it's drawn
     int rows = 0;
@@ -376,7 +467,13 @@ static void DrawTrainer(const TrainerView& trainer)
         ImGui::SameLine();
         ImGui::TextDisabled("by %s", trainer.Author.c_str());
     }
-    BeginList("cheats", Width + GetScrollbarSpace(rows, ShownRows), rows, ShownRows);
+    if (trainer.LastCount > 0)
+    {
+        if (ImGui::Button(((trainer.LastCount == 1 ? "Turn on the last cheat" : "Turn on the last " + std::to_string(trainer.LastCount) + " cheats") + "###last").c_str(), ImVec2(Width, ControlHeight)))
+            Trainer_TurnOnLast();
+        shown_rows -= 0.8f;
+    }
+    BeginList("cheats", Width + GetScrollbarSpace(rows, shown_rows), rows, shown_rows);
     group.clear();
     for (u32 i = 0; i < trainer.Cheats.size(); i++)
     {
@@ -387,7 +484,7 @@ static void DrawTrainer(const TrainerView& trainer)
             if (!group.empty())
             {
                 const ImVec2 start = ImGui::GetCursorPos();
-                ImGui::SetCursorPosY(start.y + RowHeight - ImGui::GetFontSize() - 8);
+                ImGui::SetCursorPosY(start.y + RowHeight - ImGui::GetFontSize() - 6);
                 ImGui::TextColored(ImColor(BusyColor), "%s", group.c_str());
                 EndRow(start);
             }
@@ -446,6 +543,21 @@ static void DrawOnline(const GameInfo& game)
         ImGui::TextDisabled("%s", view.Error.c_str());
 }
 
+// if there is something
+static bool DrawUpdate()
+{
+    const UpdateView view = Online_GetUpdate();
+    if (view.State == UpdateState::None || view.State == UpdateState::Same)
+        return false;
+    const bool is_busy = view.State == UpdateState::Busy || view.State == UpdateState::Restarts;
+    ImGui::BeginDisabled(is_busy);
+    if (MainButton(((is_busy ? "Updating TalNX2..." : "Update TalNX2 to " + view.Version) + "###update").c_str(), ImVec2(Width, ControlHeight)))
+        g_WantsVersion = true;
+    ImGui::EndDisabled();
+    SmallHint(view.State == UpdateState::Failed ? view.Error.c_str() : "The game stays open, but cheats turn off");
+    return true;
+}
+
 static void OnOpenMenu() { g_WantsFiles = g_WantsStart = true; }
 
 // next to the name in the list of plugins
@@ -456,7 +568,7 @@ static const char* OnDescribe()
     if (count > 0)
         snprintf(text, sizeof(text), count == 1 ? "1 cheat on" : "%d cheats on", count);
     else
-        snprintf(text, sizeof(text), "%s", Server_GetState().Client.empty() ? "" : "PC connected");
+        snprintf(text, sizeof(text), "%s", Server_GetState().Client.empty() ? AppVersion : "PC connected");
     return text;
 }
 
@@ -491,17 +603,19 @@ static void OnDrawMenu()
     const int others = g_OtherFiles;
     mutexUnlock(&g_Lock);
     PushTheme();
+    ImGui::PushFont(nullptr, NormalText);
     ImGui::SetNextWindowPos(ImVec2(24, 24), ImGuiCond_Once);
-    if (BeginWindow("TalNX2"))
+    if (BeginWindow((std::string("TalNX2 ") + AppVersion + "###TalNX2").c_str()))
     {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Width);
         DrawStatus(game);
         DrawInstall(game);
+        const bool has_update = DrawUpdate();
         const TrainerView trainer = Trainer_Get();
         if (game.Error == TalError_None)
             DrawFiles(files, loaded);
         if (!trainer.Cheats.empty())
-            DrawTrainer(trainer);
+            DrawTrainer(trainer, ShownRows - (has_update ? 1 : 0));
         else if (game.Error == TalError_None)
         {
             ImGui::TextUnformatted("No cheats for this version of the game");
@@ -529,6 +643,7 @@ static void OnDrawMenu()
         ImGui::PopTextWrapPos();
     }
     ImGui::End();
+    ImGui::PopFont();
     PopTheme();
 }
 

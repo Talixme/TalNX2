@@ -35,13 +35,21 @@ static std::string TakeScreenshot(u32* size)
         return Fail("The console doesn't let plugins take pictures", rc);
     u64 written = 0;
     // the first one is what screenshots of the user show
-    for (const ViLayerStack stack : { ViLayerStack_Screenshot, ViLayerStack_Default, ViLayerStack_LastFrame })
+    std::string errors;
+    for (const ViLayerStack stack : { ViLayerStack_Screenshot, ViLayerStack_Default, ViLayerStack_LastFrame, ViLayerStack_ApplicationForDebug, ViLayerStack_Lcd, ViLayerStack_Recording })
     {
         rc = capsscCaptureJpegScreenShot(&written, g_Picture, sizeof(g_Picture), stack, 1000000000);
         if (R_SUCCEEDED(rc) && written != 0)
             break;
+        char text[32];
+        snprintf(text, sizeof(text), " %d:0x%x", (int)stack, rc);
+        errors += text;
     }
     capsscExit();
+    if (R_SUCCEEDED(rc) && written == 0)
+        return "Can't take a picture of this screen," + errors;
+    if (R_FAILED(rc))
+        return "This game doesn't let the console take pictures," + errors;
     if (R_FAILED(rc) || written == 0 || written > sizeof(g_Picture))
         return Fail("Can't take a picture of this screen", rc);
     *size = written;

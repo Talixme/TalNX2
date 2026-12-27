@@ -1,17 +1,24 @@
 #include "online.h"
 #include "files.h"
 #include "http.h"
+#include "install.h"
 #include "nx2-imgui/overlay.h"
+#include "server.h"
 #include <algorithm>
 #include <ctype.h>
 #include <memory>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <vector>
 
 static constexpr char ListUrl[] = "https://api.github.com/repos/Talixme/TalNX2/git/trees/main:Cheats";
 static constexpr char FileUrl[] = "https://raw.githubusercontent.com/Talixme/TalNX2/main/Cheats/";
+static constexpr char ReleaseUrl[] = "https://api.github.com/repos/Talixme/TalNX2/releases/latest";
+static constexpr char PluginListUrl[] = "https://api.github.com/repos/Talixme/TalNX2/git/trees/"; // and the tag, and the folder
+static constexpr char PluginUrl[] = "https://raw.githubusercontent.com/Talixme/TalNX2/";
+static constexpr char PluginPath[] = "/kaihen/plugins/talnx2/talnx2.nso";
 static constexpr char KnownPath[] = "/talnx2/github.txt"; // the version of files whose name doesn't have it, so that they aren't loaded again
 static constexpr char ManualFlag[] = "sdmc:/talnx2/no-github.flag";
 static constexpr size_t MaxFileSize = 0x100000, MaxKnownSize = 0x10000, MaxFiles = 10000;
@@ -26,8 +33,11 @@ struct KnownFile
     std::string Hash, Build;
 };
 
+enum class Task { Cheats, FindUpdate, Update };
+
 static Mutex      g_Lock;
 static OnlineView g_View;
+static UpdateView g_Update;
 static std::string g_NewFile;
 static u32        g_Generation; // results of an older one don't count
 
@@ -37,6 +47,7 @@ static struct
     Thread            Handle;
     bool              IsStarted;
     std::atomic<bool> IsDone;
+    Task              Kind;
     std::string       Build, Error;
     bool              Updates;
     u32               Generation;
@@ -48,20 +59,25 @@ static HttpDownload* g_Download; // with the lock
 // sha1 of the size and the data, like git names a file
 std::string Online_GetHash(const std::string& data)
 {
-    std::string text = "blob " + std::to_string(data.size()) + '\0' + data;
-    const u64 bits = text.size() * 8;
-    text += (char)0x80;
-    while (text.size() % 64 != 56)
-        text += '\0';
-    for (int i = 7; i >= 0; i--)
-        text += (char)(bits >> 8 * i);
+    const std::string head = "blob " + std::to_string(data.size()) + '\0';
+    const size_t size = head.size() + data.size(), padded = (size + 9 + 63) / 64 * 64;
+    const u64 bits = size * 8;
+    // without a copy, the plugin itself is large
+    const auto get = [&](size_t at) -> u32
+    {
+        if (at < head.size())
+            return (u8)head[at];
+        if (at < size)
+            return (u8)data[at - head.size()];
+        return at == size ? 0x80 : at >= padded - 8 ? (u8)(bits >> 8 * (padded - 1 - at)) : 0;
+    };
     u32 hash[5] = { 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 };
     const auto rotate = [](u32 value, int count) { return value << count | value >> (32 - count); };
-    for (size_t at = 0; at < text.size(); at += 64)
+    for (size_t at = 0; at < padded; at += 64)
     {
         u32 words[80];
         for (int i = 0; i < 80; i++)
-            words[i] = i < 16 ? (u32)(u8)text[at + i * 4] << 24 | (u32)(u8)text[at + i * 4 + 1] << 16 | (u32)(u8)text[at + i * 4 + 2] << 8 | (u8)text[at + i * 4 + 3]
+            words[i] = i < 16 ? get(at + i * 4) << 24 | get(at + i * 4 + 1) << 16 | get(at + i * 4 + 2) << 8 | get(at + i * 4 + 3)
                               : rotate(words[i - 3] ^ words[i - 8] ^ words[i - 14] ^ words[i - 16], 1);
         u32 a = hash[0], b = hash[1], c = hash[2], d = hash[3], e = hash[4];
         for (int i = 0; i < 80; i++)
@@ -147,8 +163,8 @@ static bool Load(const std::string& url, std::string* out)
     const auto download = std::make_unique<HttpDownload>();
     download->Url = url;
     mutexLock(&g_Lock);
-    const bool is_wanted = g_Generation == g_Work.Generation;
-    if (is_wanted)
+    const bool is_wanted = g_Work.Kind != Task::Cheats || g_Generation == g_Work.Generation;
+    if (is_wanted && g_Work.Kind == Task::Cheats) // another game only stops those
         g_Download = download.get();
     mutexUnlock(&g_Lock);
     const bool ok = is_wanted && Http_Get(download.get());
@@ -297,6 +313,93 @@ static bool Work(OnlineView* view)
     return true;
 }
 
+static std::vector<int> GetNumbers(const std::string& version)
+{
+    std::vector<int> numbers;
+    for (size_t at = 0; at < version.size() && numbers.size() < 4; at++)
+        if (isdigit((u8)version[at]))
+        {
+            numbers.push_back(atoi(version.c_str() + at));
+            at = std::min(version.find('.', at), version.size() - 1);
+        }
+    numbers.resize(4);
+    return numbers;
+}
+
+bool Online_IsNewer(const std::string& version, const std::string& than) { return GetNumbers(version) > GetNumbers(than); }
+
+static void SetUpdate(UpdateState state, const std::string& version, const std::string& error = "")
+{
+    mutexLock(&g_Lock);
+    g_Update = { state, version, error };
+    mutexUnlock(&g_Lock);
+}
+
+// the name of the newest release, like v1.8.1. it becomes a part of addresses
+static bool FindRelease(std::string* tag)
+{
+    std::string json;
+    if (!Load(ReleaseUrl, &json))
+        return false;
+    size_t at = 0;
+    *tag = GetText(json, "tag_name", &at);
+    if (tag->size() < 2 || tag->size() > 20 || (*tag)[0] != 'v' || !isdigit((u8)(*tag)[1]) || tag->find_first_not_of("0123456789.", 1) != std::string::npos)
+        return Fail("GitHub sent an answer that isn't valid");
+    return true;
+}
+
+static bool LoadPlugin(const std::string& tag, std::string* out)
+{
+    std::string json;
+    if (!Load(PluginListUrl + tag + ":SD/kaihen/plugins/talnx2", &json))
+        return false;
+    std::string hash;
+    for (size_t at = 0; hash.empty();)
+    {
+        const std::string name = GetText(json, "path", &at);
+        if (at == std::string::npos)
+            break;
+        if (size_t hash_at = at; name == "talnx2.nso")
+            hash = GetText(json, "sha", &hash_at);
+    }
+    if (!IsHash(hash))
+        return Fail("This version has no plugin on GitHub");
+    if (!Load(PluginUrl + tag + "/SD" + PluginPath, out))
+        return false;
+    if (out->compare(0, 4, "NSO0") != 0 || Online_GetHash(*out) != hash)
+        return Fail("The plugin didn't arrive as it is on GitHub. Try again");
+    return true;
+}
+
+static void UpdateThread()
+{
+    std::string tag, plugin;
+    const bool installs = g_Work.Kind == Task::Update;
+    if (!FindRelease(&tag))
+    {
+        // not a problem if nobody asked
+        Overlay_Log("can't look for a new version: %s", g_Work.Error.c_str());
+        SetUpdate(installs ? UpdateState::Failed : UpdateState::None, "", g_Work.Error);
+        return;
+    }
+    const std::string version = tag.substr(1);
+    if (!Online_IsNewer(version, AppVersion))
+        return SetUpdate(UpdateState::Same, version);
+    if (!installs)
+        return SetUpdate(UpdateState::Newer, version);
+    if (!Overlay_OpenSdCard())
+        Fail("Can't open the SD card");
+    else if (LoadPlugin(tag, &plugin))
+        g_Work.Error = Files_Save(PluginPath, plugin, false);
+    if (!g_Work.Error.empty())
+        return SetUpdate(UpdateState::Failed, version, g_Work.Error);
+    SetUpdate(UpdateState::Restarts, version);
+    Overlay_Log("starts version %s", version.c_str());
+    Server_RestartPlugin();
+    // it only comes back if that didn't work
+    SetUpdate(UpdateState::Failed, version, "The new version is on the SD card. Press Reload kaiHEN to start it");
+}
+
 static void WorkThread(void*)
 {
     OnlineView view = { .Build = g_Work.Build };
@@ -309,9 +412,18 @@ static void WorkThread(void*)
     }
     else
     {
-        if (!Work(&view))
+        if (g_Work.Kind != Task::Cheats)
+            UpdateThread();
+        else if (!Work(&view))
             view.State = OnlineState::Failed;
         sslExit();
+    }
+    if (g_Work.Kind != Task::Cheats)
+    {
+        if (view.State == OnlineState::Failed)
+            SetUpdate(g_Work.Kind == Task::Update ? UpdateState::Failed : UpdateState::None, "", g_Work.Error);
+        g_Work.IsDone = true;
+        return;
     }
     view.Error = g_Work.Error;
     mutexLock(&g_Lock);
@@ -323,7 +435,8 @@ static void WorkThread(void*)
 
 // ---- for the others
 
-bool Online_Start(const std::string& build, bool updates)
+// false if it's still busy with something
+static bool IsFree()
 {
     if (g_Work.IsStarted)
     {
@@ -333,14 +446,14 @@ bool Online_Start(const std::string& build, bool updates)
         threadClose(&g_Work.Handle);
         g_Work.IsStarted = false;
     }
-    g_Work.Build = build;
-    g_Work.Updates = updates;
+    return true;
+}
+
+static bool StartThread(Task kind)
+{
+    g_Work.Kind = kind;
     g_Work.Error.clear();
     g_Work.IsDone = false;
-    mutexLock(&g_Lock);
-    g_Work.Generation = ++g_Generation;
-    g_View = { .State = OnlineState::Busy, .Build = build };
-    mutexUnlock(&g_Lock);
     Result rc = threadCreate(&g_Work.Handle, WorkThread, nullptr, nullptr, 0x20000, 0x2C, -2);
     if (R_SUCCEEDED(rc))
     {
@@ -348,8 +461,40 @@ bool Online_Start(const std::string& build, bool updates)
         if (R_FAILED(rc))
             threadClose(&g_Work.Handle);
     }
-    g_Work.IsStarted = R_SUCCEEDED(rc);
-    if (R_FAILED(rc))
+    return g_Work.IsStarted = R_SUCCEEDED(rc);
+}
+
+bool Online_StartUpdate(bool installs)
+{
+    if (!IsFree())
+        return false;
+    const std::string version = Online_GetUpdate().Version;
+    if (installs)
+        SetUpdate(UpdateState::Busy, version);
+    if (!StartThread(installs ? Task::Update : Task::FindUpdate) && installs)
+        SetUpdate(UpdateState::Failed, version, "There isn't enough memory");
+    return true;
+}
+
+UpdateView Online_GetUpdate()
+{
+    mutexLock(&g_Lock);
+    const UpdateView view = g_Update;
+    mutexUnlock(&g_Lock);
+    return view;
+}
+
+bool Online_Start(const std::string& build, bool updates)
+{
+    if (!IsFree())
+        return false;
+    g_Work.Build = build;
+    g_Work.Updates = updates;
+    mutexLock(&g_Lock);
+    g_Work.Generation = ++g_Generation;
+    g_View = { .State = OnlineState::Busy, .Build = build };
+    mutexUnlock(&g_Lock);
+    if (!StartThread(Task::Cheats))
     {
         mutexLock(&g_Lock);
         g_View = { .State = OnlineState::Failed, .Build = build, .Error = "There isn't enough memory" };

@@ -38,7 +38,7 @@ OP_LOAD, OP_TRAINER, OP_SET_ON, OP_SET_VALUE, OP_CLOSE = 110, 111, 112, 113, 114
 OP_LIST_FILES, OP_READ_FILE, OP_WRITE_FILE, OP_DELETE_FILE, OP_SCREENSHOT, OP_PRESS, OP_REMOVE_PAD = 120, 121, 122, 123, 130, 131, 132
 OP_SCAN_START, OP_SCAN_NEXT, OP_SCAN_WORK, OP_SCAN_GO, OP_SCAN_CANCEL, OP_SCAN_END, OP_SCAN_READ = range(140, 147)
 OP_GET_NAME = 133
-PLUGIN_VERSION = (1, 6, 2)
+VERSION = "1.9.0"  # of the program, and of the plugin that comes with it
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
 CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
@@ -109,6 +109,10 @@ def parse_value(type_, text):
 
 def format_value(type_, value):
     return "%.6g" % value if type_[0] == "f" else str(int(value))
+
+
+def parse_version(text):
+    return tuple(int(n) for n in re.findall(r"\d+", text)[:3])
 
 
 class Client:
@@ -405,7 +409,7 @@ class Client:
 
     @property
     def version(self):
-        return tuple(int(n) for n in re.findall(r"\d+", self.info.get("version", "0"))[:3])
+        return parse_version(self.info.get("version", "0"))
 
     def restart_plugin(self):
         """With the file that is on the sd card now. The connection ends."""
@@ -457,6 +461,8 @@ class Client:
 
     def game_name(self):
         """From nx2-flow if it started this game, because the title that it runs in has another name. Otherwise from the console."""
+        if self.info.get("name"):  # nx2-flow started it with LayeredFS, in the place of another title
+            return self.info["name"]
         title, build = "%016x" % self.info["program"], self.info["build"]
         try:
             _, data = self.call(OP_READ_FILE, 0, 0x20000, payload=("/nx2-flow/%s/log.txt" % title).encode())
@@ -1441,6 +1447,15 @@ class Value:
     default: float = 0
     min: float = 0
     max: float = 0
+    names: str = ""  # to choose from in the menu, like 1:Super;2:Fire. empty for any number
+
+    @property
+    def choices(self):
+        """{name: number}"""
+        return {name: number for number, name in parse_names(self.type, self.names)}
+
+
+SAVE_NOTE = "CHANGES YOUR SAVE FOREVER"  # the plugin finds it in notes, asks before, and shows it in another color
 
 
 @dataclass
@@ -1454,6 +1469,37 @@ class Cheat:
     # {"kind": "patch", "offset", "pattern", "delta", "off": hex, "on": hex, "asm"}
     # {"kind": "cave", "offset", "pattern", "delta", "original", "asm"}
     # {"kind": "freeze" or "once", "base", "offsets", "type", "value": text or "@Name"}
+
+    @property
+    def changes_save(self):
+        return self.note.startswith(SAVE_NOTE)
+
+    @changes_save.setter
+    def changes_save(self, on):
+        rest = self.note[len(SAVE_NOTE):].lstrip(". ") if self.changes_save else self.note
+        self.note = (SAVE_NOTE + ". " + rest).strip(". ") if on else rest
+
+    @property
+    def short_note(self):
+        """Without what the menu shows in another way. Like ReadNote in the plugin."""
+        note = self.note[len(SAVE_NOTE):].lstrip(". ") if self.changes_save else self.note
+        for value in self.values:
+            for number, name in parse_names(value.type, value.names)[:1]:
+                at = re.search(r"(^| )" + re.escape("%s %s" % (format_value(value.type, number), name)), note)
+                if at:
+                    note = note[:at.start()] + " " + (note[at.start():].split(". ", 1) + [""])[1]
+        return note.strip()
+
+
+def parse_names(type_, text):
+    """[(number, name)] of 1:Super;2:Fire"""
+    out = []
+    for part in filter(None, (p.strip() for p in str(text).split(";"))):
+        number, colon, name = part.partition(":")
+        if not colon or not name.strip():
+            raise ValueError("Names are like 1:Super;2:Fire")
+        out.append((parse_value(type_, number.strip()), name.strip()))
+    return out
 
 
 def cheat_file_name(title, build):
@@ -1552,6 +1598,8 @@ class Trainer:
                 if ";" in v.name:
                     raise ValueError("%s: a value's name can't have a ;" % cheat.name)
                 lines.append("value=%s;%s;%s;%s;%s" % (clean(v.name), v.type, number(v.default), number(v.min), number(v.max)))
+                if v.names:
+                    lines.append("names=" + ";".join("%s:%s" % (number(n), clean(name)) for n, name in parse_names(v.type, v.names)))
             types = {v.name: v.type for v in cheat.values}
             for action in cheat.actions:
                 try:

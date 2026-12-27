@@ -24,6 +24,13 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 - Save your game first. *Watch* and *Break On Write/Access* have closed a game on a real console.
 - Only for Switch 2 games.
 
+## Update
+
+The title of the menu and of the window shows the version. From 1.9, both can update from [Releases](https://github.com/Talixme/TalNX2/releases):
+
+- **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin and starts it. The game stays open, but cheats turn off. It only looks with *Auto-get from GitHub* on, or when you press the GitHub button.
+- **PC:** *Update To* shows up at the bottom. The program gets the zip, checks it and opens again. Your cheats and settings stay, and the old files go into `Old`. Click the versions next to it to look again. After that, *Update Plugin* puts the same version on the console.
+
 ## You need
 
 - kaiHEN from December 19, 2026 or later
@@ -71,6 +78,13 @@ In a hook, `original` is the replaced instruction, `return` goes back to the gam
 **Names:** `Title_BuildID.tnx`, like `Mario Kart World_D00E4F399E411D06.tnx`. The plugin gives files with another name theirs. If there are several for the same version, the newest stays, and the others get `.bak` at the end.
 
 Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
+
+**In the menu**
+
+- What changes your save for good is orange, and the menu asks before it turns on.
+- The console remembers the values you changed and what was on, for each version of a game. After a new start everything is off, and *Turn on the last cheats* brings it back. That leaves out what changes your save.
+
+**Share them:** *Publish* in the Trainer tab makes a folder with the `.tnx` file, an archive and the text for a post. For numbers that stand for something, write names in the value, like `1:Super;2:Fire`, and the menu shows a list. Tick *Changes the save forever* where that's the case.
 
 ## Claude
 

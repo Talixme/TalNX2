@@ -122,6 +122,7 @@ name=Set Time Of Day
 group=World
 note=1 Noon, 2 Evening, 3 Midnight, 4 Morning, 5 Dawn. The Clock Stops There, 0 Makes It Normal Again
 value=Time;u8;1;0;5
+names=1:Noon;2:Evening;3:Midnight;4:Morning;5:Dawn;0:Normal
 once=36E3E78;4B0D07;u8;@0
 once=36E3E78;4B0D06;u8;1
 

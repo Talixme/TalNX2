@@ -1,0 +1,133 @@
+// what is remembered between starts of a game, names for values, and which game runs with layeredfs. needs a folder called sdmc:
+#include "../../../tests/check.h"
+#include "../engine.h"
+#include "../install.h"
+#include "../trainer.h"
+#include <fcntl.h>
+#include <fstream>
+#include <math.h>
+#include <string.h>
+#include <sys/stat.h>
+
+const u8 HelperData[0x100] = {}, FlowHelperData[0x100] = {};
+const size_t HelperSize = 0x100, FlowHelperSize = 0x100;
+void Overlay_Log(const char*, ...) {}
+bool Overlay_OpenSdCard() { return true; }
+bool Overlay_ReplaceFile(const char*, const char*, const void*, size_t) { return true; }
+GameInfo Engine_GetInfo() { GameInfo info = {}; info.Pid = 1; info.Main = 0x1000; return info; }
+u32 Engine_Run(Command& command) { command.Rets[0] = 1; return 0; }
+u32 Engine_ReadDirect(u64, void*, u32, u64*) { return 1; }
+std::string Engine_Inject(u64, u64) { return ""; }
+const char* GetErrorText(u32) { return "error"; }
+
+static const std::string Build = "EC47E6F8846D2A7B";
+static std::string File(const std::string& more = "", const std::string& build = Build)
+{
+    return "tnx=1\ntitle=Game\nbuild=" + build + "\n"
+        "[cheat]\nname=Inf HP\nvalue=HP;s32;100;1;999\nfreeze=10;;s32;@0\n"
+        "[cheat]\nname=Coins\nnote=CHANGES YOUR SAVE FOREVER. Sets Them Once\nvalue=Coins;s32;5;0;999\nonce=20;;s32;@0\n"
+        "[cheat]\nname=Weapons\nfreeze=30;;s32;1\n"
+        "[cheat]\nname=Ammo\nparent=2\nfreeze=40;;s32;1\n"
+        "[cheat]\nname=Power-Up\nnote=Any One Gives You This. 1 Super, 2 Fire, 3 Elephant\nvalue=Power-Up;s32;3;1;9\nnames=1:Super;2:Fire;3:Elephant\nfreeze=50;;s32;@0\n" + more;
+}
+static void Work() { while (Trainer_Update()) {} }
+static std::string On()
+{
+    std::string text;
+    for (const CheatView& cheat : Trainer_Get().Cheats)
+        text += cheat.IsOn && cheat.IsApplied ? '1' : cheat.IsOn || cheat.IsApplied ? '?' : '0';
+    return text;
+}
+static s32 Value(int cheat) { return Trainer_Get().Cheats[cheat].Values[0].Bits; }
+static void Write(const std::string& path, const std::string& text, int age)
+{
+    for (size_t at = path.find('/'); at != std::string::npos; at = path.find('/', at + 1))
+        mkdir(path.substr(0, at).c_str(), 0777);
+    std::ofstream(path, std::ios::binary) << text;
+    timespec times[2] = { { time(nullptr) - age, 0 }, { time(nullptr) - age, 0 } };
+    utimensat(AT_FDCWD, path.c_str(), times, 0);
+}
+
+int main()
+{
+    std::string build, text;
+    Check(Trainer_Load(File()).empty(), "loads");
+    TrainerView view = Trainer_Get();
+    Check(view.Cheats[1].ChangesSave && view.Cheats[1].Note == "Sets Them Once" && !view.Cheats[0].ChangesSave, "changes the save");
+    Check(view.Cheats[4].Values[0].Names.size() == 3 && view.Cheats[4].Values[0].Names[1].Name == "Fire" && view.Cheats[4].Values[0].Names[1].Bits == 2, "names");
+    Check(view.Cheats[4].Note == "Any One Gives You This.", view.Cheats[4].Note.c_str());
+    for (const char* bad : { "names=1", "names=x:y", "names=1:", "names=" })
+        Check(!Trainer_Load(File("[cheat]\nname=x\nvalue=V;s32;1;0;0\n" + std::string(bad) + "\n")).empty(), bad);
+    Check(!Trainer_Load(File("[cheat]\nname=x\nnames=1:a\n")).empty(), "names without a value");
+    Check(Trainer_Load(File("[cheat]\nname=x\nfuture=1\n")).empty(), "what a newer version adds");
+    Check(Trainer_Load(File()).empty() && On() == "00000" && Trainer_Get().LastCount == 0 && !Trainer_TakeLast(&build, &text), "everything starts off");
+
+    for (const int i : { 0, 1, 2, 3 })
+        Trainer_SetOn(i, true);
+    Trainer_SetValue(0, 0, 500);
+    Trainer_SetValue(4, 0, 2);
+    Work();
+    Check(On() == "11110" && Trainer_TakeLast(&build, &text) && build == Build && !Trainer_TakeLast(&build, &text), "says once that something is new");
+    printf("%s", text.c_str());
+    // sent again from the pc, with one more cheat and other limits
+    Check(Trainer_Load(File("[cheat]\nname=New\nfreeze=60;;s32;1\n")).empty(), "again");
+    Work();
+    Check(On() == "101100" && Value(0) == 500 && Value(4) == 2 && Trainer_Get().LastCount == 0, "what was on comes back on, but not what changes the save");
+    std::string smaller = File();
+    smaller.replace(smaller.find("100;1;999"), 9, "100;1;200");
+    Check(Trainer_Load(smaller).empty() && Value(0) == 100, "a value outside of the new limits");
+    Trainer_Unload();
+    Check(Trainer_Load(File()).empty() && Trainer_Get().Cheats[0].IsOn, "the reload button");
+
+    // the game starts again
+    Trainer_TakeLast(&build, &text);
+    const auto start = [&](bool is_new_plugin)
+    {
+        Trainer_Forget();
+        Trainer_Unload();
+        if (is_new_plugin)
+            Trainer_SetLast("0000000000000000", "");
+        Trainer_SetLast(Build, text);
+        Check(Trainer_Load(File()).empty(), "loads after a start");
+        Work();
+    };
+    for (const bool is_new_plugin : { false, true })
+    {
+        start(is_new_plugin);
+        Check(On() == "00000" && Value(0) == 500 && Value(4) == 2 && Trainer_Get().LastCount == 3, "off, with the values and the button");
+    }
+    Trainer_SetOn(4, true); Trainer_SetOn(4, false); Trainer_SetOn(2, true);
+    Check(Trainer_Get().LastCount == 2 && Trainer_TakeLast(&build, &text), "one was turned on by hand");
+    start(true);
+    Check(Trainer_Get().LastCount == 3, "the others aren't forgotten");
+    Trainer_TurnOnLast(); Work();
+    Check(On() == "10110" && Trainer_Get().LastCount == 0, "turns them on, but not what changes the save");
+    for (const int i : { 0, 2, 3 })
+        Trainer_SetOn(i, false);
+    Work(); Trainer_TakeLast(&build, &text); start(true);
+    Check(Trainer_Get().LastCount == 0, "nothing was on");
+    Trainer_SetOn(0, true); Work();
+    Check(Trainer_Load(File("", "1111111111111111")).empty() && !Trainer_Get().Cheats[0].IsOn && Value(0) == 100, "nothing goes to another game");
+    Trainer_SetLast("2222222222222222", "on\nvalue\t=\nvalue\tx\n\n=\non\tInf HP\t\nvalue\tInf HP\t\tHP=zz\n");
+    Check(Trainer_Load(File("", "2222222222222222")).empty() && Trainer_Get().LastCount == 1, "a damaged file");
+
+    // the logs are like those of nx2-flow 0.9.2
+    GameInfo game = {};
+    std::string name;
+    game.Pid = 5; game.ProgramId = 0x0400486024dec000; game.BuildId = "D00E4F399E411D06";
+    const auto log = [](const char* title, const char* id) { return std::string(title) + " (" + id + "), a native game, by kaiHEN's LayeredFS (nx2-flow 0.9.2)\nthe donor: 0400486024dec000, The Legend of Zelda: Ocarina of Time (runs as 0400486024dec000)\nthe game's code and files are in sdmc:/kaihen/contents/0400486024dec000\n"; };
+    Write("sdmc:/nx2-flow/0400a3a01ee4c000/layered-log.txt", log("Pok\u00e9mon Pokopia", "0400a3a01ee4c000"), 500);
+    Write("sdmc:/nx2-flow/0400c3f00006e000/layered-log.txt", log("Mario Kart World", "0400c3f00006e000"), 100);
+    Write("sdmc:/nx2-flow/0400000000001000/layered-log.txt", "Other (0400000000001000), a native game\nin sdmc:/kaihen/contents/0400000000002000\n", 10);
+    Check(Install_FindTitle(game, &name) == game.ProgramId && name.empty(), "a game in its own place");
+    std::string nso(0x100, 0);
+    memcpy(nso.data(), "NSO0", 4); memcpy(&nso[0x40], "\xD0\x0E\x4F\x39\x9E\x41\x1D\x06", 8);
+    Write("sdmc:/kaihen/contents/0400486024dec000/exefs/main", nso, 100);
+    game.Pid = 6;
+    Check(Install_FindTitle(game, &name) == 0x0400c3f00006e000 && name == "Mario Kart World", "mario kart world in the place of ocarina of time");
+    game.Pid = 7; game.BuildId = "33FA6C2C23848282";
+    Check(Install_FindTitle(game, &name) == game.ProgramId && name.empty(), "ocarina of time itself");
+    game.Pid = 8; game.BuildId = "D00E4F399E411D06"; game.IsFromFlow = true;
+    Check(Install_FindTitle(game, &name) == game.ProgramId, "the game loader knows it already");
+    puts("ok");
+}

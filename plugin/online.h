@@ -1,4 +1,5 @@
-// cheats from github: finds the file for the version of the game that is open, and puts it on the sd card
+// cheats from github: finds the file for the version of the game that is open, and puts it on the sd card.
+// and new versions of this plugin
 #pragma once
 #include <string>
 #include <switch.h>
@@ -28,6 +29,29 @@ OnlineView  Online_Get();
 bool        Online_TakeFile(std::string* name);
 // forgets what it found. what still runs ends soon
 void        Online_Reset();
+
+enum class UpdateState
+{
+    None, // didn't look yet, or couldn't
+    Same, // there is no newer one
+    Newer,
+    Busy, // installs it
+    Restarts,
+    Failed,
+};
+
+struct UpdateView
+{
+    UpdateState State = UpdateState::None;
+    std::string Version, Error; // the newest one, and why it Failed
+};
+
+// looks for the newest release in the same thread as the cheats, or installs it and starts the plugin again. false if
+// that thread is still busy
+bool        Online_StartUpdate(bool installs);
+UpdateView  Online_GetUpdate();
+// for tests: if a version like 1.10.0 is newer than another
+bool        Online_IsNewer(const std::string& version, const std::string& than);
 // if it looks by itself
 bool        Online_IsAutomatic();
 void        Online_SetAutomatic(bool is_on);

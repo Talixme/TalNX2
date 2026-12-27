@@ -1,7 +1,9 @@
 // looks for cheats on the real github, with curl instead of the console's network. needs a folder called sdmc: to work in
 #include "../../../tests/check.h"
 #include "../files.h"
+#include "../install.h"
 #include "../online.h"
+#include "../server.h"
 #include "http.h"
 #include <dirent.h>
 #include <fcntl.h>
@@ -15,12 +17,18 @@
 
 static std::vector<std::string> g_Loaded;
 static std::string g_FakeList; // instead of github's
-static bool g_IsOffline;
+static bool g_IsOffline, g_IsDamaged;
+static std::string g_FakeTag; // of the newest release. files come from the one before
+extern const char AppVersion[] = "1.0.0";
+static int g_Restarts;
+void Server_RestartPlugin() { g_Restarts++; }
 bool Http_Get(HttpDownload* download)
 {
     g_Loaded.push_back(download->Url);
     if (g_IsOffline)
         return download->Error = "Can't find api.github.com. Is the console online?", false;
+    if (!g_FakeTag.empty() && download->Url.find("releases/latest") != std::string::npos)
+        return download->Body = "{\"tag_name\": \"" + g_FakeTag + "\"}", true;
     if (!g_FakeList.empty() && download->Url.find("api.github.com") != std::string::npos)
         return download->Body = g_FakeList, true;
     FILE* f = popen(("curl -sfS -m 30 '" + download->Url + "'").c_str(), "r");
@@ -28,6 +36,8 @@ bool Http_Get(HttpDownload* download)
     for (size_t size; (size = fread(part, 1, sizeof(part), f)) > 0;)
         download->Body.append(part, size);
     const bool ok = pclose(f) == 0;
+    if (g_IsDamaged && download->Body.size() > 500000)
+        download->Body[400000] ^= 1;
     if (!ok)
         download->Error = "curl failed";
     return ok;
@@ -58,6 +68,39 @@ static OnlineView Look(const char* build, bool updates = false)
 
 int main()
 {
+    // the plugin itself. release 1.8.0 and its file are real
+    mkdir("sdmc:/kaihen", 0777); mkdir("sdmc:/kaihen/plugins", 0777); mkdir("sdmc:/kaihen/plugins/talnx2", 0777); mkdir("sdmc:/talnx2", 0777);
+    const std::string plugin = "/kaihen/plugins/talnx2/talnx2.nso";
+    Check(Online_IsNewer("1.8.1", "1.8.0") && Online_IsNewer("1.10.0", "1.9.9") && Online_IsNewer("2.0", "1.9.9") && !Online_IsNewer("1.8.0", "1.8.0") && !Online_IsNewer("1.8", "1.8.0") && !Online_IsNewer("1.7.9", "1.8.0"), "versions");
+    Write(plugin, "old");
+    const auto install = [](const char* what, UpdateState wanted)
+    {
+        while (!Online_StartUpdate(true))
+            svcSleepThread(1000000);
+        while (Online_GetUpdate().State == UpdateState::Busy)
+            svcSleepThread(1000000);
+        svcSleepThread(50000000);
+        const UpdateView view = Online_GetUpdate();
+        printf("%s: %d %s \"%s\"\n", what, (int)view.State, view.Version.c_str(), view.Error.c_str());
+        Check(view.State == wanted, what);
+    };
+    for (const char* bad : { "v1.9/../x", "1.9", "v", "vx", "v1.9?a", "v1.9.9999999999999999999" })
+        g_FakeTag = bad, install(bad, UpdateState::Failed);
+    g_FakeTag = "v0.9.9"; install("an older one", UpdateState::Same);
+    g_FakeTag = "v99.0.0"; install("a release without files", UpdateState::Failed);
+    g_FakeTag = "v1.8.0"; g_IsDamaged = true; install("damaged", UpdateState::Failed); g_IsDamaged = false;
+    g_IsOffline = true; install("offline update", UpdateState::Failed); g_IsOffline = false;
+    Check(Read(plugin) == "old" && g_Restarts == 0, "nothing changed until now");
+    while (!Online_StartUpdate(false)) svcSleepThread(1000000);
+    while (Online_GetUpdate().State != UpdateState::Newer) svcSleepThread(1000000);
+    Check(Online_GetUpdate().Version == "1.8.0" && Read(plugin) == "old", "only says that there is one");
+    install("installs it", UpdateState::Failed); // Server_RestartPlugin came back
+    Check(g_Restarts == 1 && Read(plugin).size() == 870816 && Online_GetHash(Read(plugin)) == "57fedbfbfdadf0ac839ed4cfe99f712ca77ec2f1", "the plugin of the release");
+    g_FakeTag.clear();
+    while (!Online_StartUpdate(false)) svcSleepThread(1000000);
+    svcSleepThread(3000000000);
+    printf("the real newest: %d %s\n", (int)Online_GetUpdate().State, Online_GetUpdate().Version.c_str());
+
     std::string name;
     const std::string folder = "/talnx2/cheats/", mario = "Mario Kart World_D00E4F399E411D06.tnx", mario_build = "D00E4F399E411D06";
     Check(Online_GetHash("") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "git's hash of an empty file");

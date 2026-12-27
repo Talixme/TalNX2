@@ -177,6 +177,73 @@ static std::string FindFlowGame(FlowGame* out)
     return out->Home.empty() ? "Can't find this game in /nx2-flow. Is it a Switch 2 game?" : "";
 }
 
+static std::string FindLayeredGame(u64 program_id, const std::string& build, u64* title)
+{
+    if (!Overlay_OpenSdCard())
+        return "";
+    char id[20];
+    snprintf(id, sizeof(id), "%016lx", (unsigned long)program_id);
+    // the game's code is in the folder of the other title, so it has the same build id. a newer nx2-flow puts it back when it opens
+    u8 header[HeaderSize] = {};
+    FILE* f = fopen((std::string(Contents) + '/' + id + "/exefs/main").c_str(), "rb");
+    if (f == nullptr)
+        return "";
+    const bool ok = fread(header, 1, sizeof(header), f) == sizeof(header) && memcmp(header, "NSO0", 4) == 0;
+    fclose(f);
+    std::string found;
+    for (int i = 0; ok && i < 8; i++)
+    {
+        char digits[4];
+        snprintf(digits, sizeof(digits), "%02X", header[IdOffset + i]);
+        found += digits;
+    }
+    if (strcasecmp(found.c_str(), build.c_str()) != 0)
+        return "";
+    // several games can have been there. the last one still is
+    std::string name;
+    time_t newest = 0;
+    DIR* folder = opendir(FlowFolder);
+    while (const dirent* entry = folder != nullptr ? readdir(folder) : nullptr)
+    {
+        const std::string path = std::string(FlowFolder) + '/' + entry->d_name + "/layered-log.txt";
+        struct stat info;
+        if (strlen(entry->d_name) != 16 || stat(path.c_str(), &info) != 0 || info.st_mtime < newest)
+            continue;
+        // like: Mario Kart World (0400c3f00006e000), a native game
+        const std::string text = ReadText(path, 0x4000), end = std::string(" (") + entry->d_name + ")";
+        const size_t at = text.find(end);
+        if (text.find(std::string("/kaihen/contents/") + id) == std::string::npos || at == std::string::npos || at >= text.find('\n'))
+            continue;
+        newest = info.st_mtime;
+        name = text.substr(0, at);
+        *title = strtoull(entry->d_name, nullptr, 16);
+    }
+    if (folder != nullptr)
+        closedir(folder);
+    return name;
+}
+
+u64 Install_FindTitle(const GameInfo& game, std::string* name)
+{
+    static Mutex lock;
+    static u64 pid, title;
+    static std::string build, found;
+    if (game.Pid == 0 || game.IsFromFlow || game.BuildId.empty())
+        return game.ProgramId;
+    mutexLock(&lock);
+    if (pid != game.Pid || build != game.BuildId)
+    {
+        pid = game.Pid;
+        build = game.BuildId;
+        title = game.ProgramId;
+        found = FindLayeredGame(game.ProgramId, build, &title);
+    }
+    const u64 result = title;
+    *name = found;
+    mutexUnlock(&lock);
+    return result;
+}
+
 std::string Install_StartInFlow(u64* title)
 {
     FlowGame game;

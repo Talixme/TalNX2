@@ -102,7 +102,9 @@ static std::string GetNumber(const char* name, u64 value) { return '"' + std::st
 static std::string Hello()
 {
     const GameInfo game = Engine_GetInfo();
-    std::string text = "{\"version\":" + Quote(AppVersion) + ',' + GetNumber("pid", game.Pid) + ',' + GetNumber("program", game.ProgramId) + ',' +
+    std::string name;
+    const u64 title = Install_FindTitle(game, &name);
+    std::string text = "{\"version\":" + Quote(AppVersion) + ',' + GetNumber("pid", game.Pid) + ',' + GetNumber("program", title) + ",\"name\":" + Quote(name) + ',' +
         GetNumber("error", game.Error) + ",\"message\":" + Quote(GetErrorText(game.Error)) + ',' + GetNumber("result", game.Result) + ',' + GetNumber("scan", 1) + ',' + GetNumber("flow", game.IsFromFlow) + ",\"build\":" + Quote(game.BuildId) + ',' +
         GetNumber("installed", game.ProgramId != 0 && Install_IsAdded(game.ProgramId)) + ",\"modules\":[";
     for (const ModuleInfo& module : game.Modules)
@@ -117,7 +119,7 @@ static std::string GetTrainer()
     std::string text = '{' + GetNumber("generation", view.Generation) + ",\"title\":" + Quote(view.Title) + ",\"build\":" + Quote(view.BuildId) + ",\"cheats\":[";
     for (const CheatView& cheat : view.Cheats)
     {
-        text += std::string(&cheat == &view.Cheats[0] ? "" : ",") + "{\"name\":" + Quote(cheat.Name) + ',' + GetNumber("on", cheat.IsOn) + ',' +
+        text += std::string(&cheat == &view.Cheats[0] ? "" : ",") + "{\"name\":" + Quote(cheat.Name) + ',' + GetNumber("on", cheat.IsOn) + ',' + GetNumber("changes_save", cheat.ChangesSave) + ',' +
             GetNumber("applied", cheat.IsApplied) + ",\"error\":" + Quote(cheat.Error) + ",\"values\":[";
         for (const CheatValue& value : cheat.Values)
             text += std::string(&value == &cheat.Values[0] ? "" : ",") + std::to_string(value.Bits);
@@ -140,7 +142,7 @@ static std::string LoadTrainer(const std::string& file, bool saves)
 }
 
 // kaihen ends this process, and starts the file on the sd card
-static void Restart()
+void Server_RestartPlugin()
 {
 #ifndef TAL_HOST
     svcSleepThread(300000000);
@@ -246,7 +248,7 @@ static bool Answer(int socket, const Request& request)
         // the answer comes first
         reply.Error = 0;
         Send(socket, &reply, sizeof(reply));
-        Restart();
+        Server_RestartPlugin();
         return false;
     case ServerOp_LoadTrainer:
         error = LoadTrainer(text, request.Args[0] != 0);

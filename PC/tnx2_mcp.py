@@ -1011,6 +1011,15 @@ def code_trace(app, address: str, seconds: float = 1.5):
 
 # ---- trainers
 
+def names_of(value):
+    import tnx2_core as core
+    names = value.get("names") or ""
+    if isinstance(names, dict):
+        names = ";".join("%s:%s" % n for n in names.items())
+    core.parse_names(value.get("type", "s32"), names)
+    return names
+
+
 def make_cheat(app, data):
     """From the short form that trainer_add takes."""
     import tnx2_core as core
@@ -1019,7 +1028,7 @@ def make_cheat(app, data):
     for v in data.get("values") or []:
         if v.get("type", "s32") not in core.SIZES:
             raise ToolError("There is no type %s" % v.get("type"))
-        values.append(core.Value(str(v["name"]), v.get("type", "s32"), v.get("default", 0), v.get("min", 0), v.get("max", 0)))
+        values.append(core.Value(str(v["name"]), v.get("type", "s32"), v.get("default", 0), v.get("min", 0), v.get("max", 0), names_of(v)))
     actions = []
     for a in data.get("actions") or []:
         kind = a.get("kind")
@@ -1061,7 +1070,7 @@ def trainer_show(app):
 @tool
 def trainer_add(app, cheats: list):
     """Adds cheats to the trainer in the window. Then use trainer_send, and trainer_switch to try them.
-    cheats: Each is {"name", "group", "note", "parent", "values", "actions"}. parent is the index of a cheat whose switch has to be on too, or -1. values is a list of {"name", "type", "default", "min", "max"} that the menu shows under the switch. actions is a list of
+    cheats: Each is {"name", "group", "note", "parent", "values", "actions"}. parent is the index of a cheat whose switch has to be on too, or -1. values is a list of {"name", "type", "default", "min", "max"} that the menu shows under the switch, and with "names": {"1": "Super", "2": "Fire"} it shows a list to choose from. Start the note with "CHANGES YOUR SAVE FOREVER. " if the cheat does that, then the menu asks before it turns on. actions is a list of
     {"kind": "patch", "address": "main+1234", "asm": "mov w0, #1; ret"}, or {"kind": "cave", "address", "asm"} for own code at a hook, or {"kind": "freeze" or "once", "address": "main+...", "offsets": ["18", "3C"], "type": "s32", "value": "999" or "@Value Name"}.
     In a cave, lines are separated by new lines, original is the replaced instruction, return goes back, ldr w8, {Value Name} loads a value, and bl main+0x1234 calls the game"""
     code_of(app)
@@ -1115,7 +1124,7 @@ def trainer_remove(app, index: int):
 
 @tool
 def trainer_send(app, save: bool = False, title: str = "", version: str = ""):
-    """Sends the trainer to the console, with everything off.
+    """Sends the trainer to the console. What was on in this game turns on again, and changed values stay. What changes the save starts off.
     save: Puts it on the SD card too. Then it's in the console's TalNX2 menu each time this version of the game runs, without the PC
     version: Of the game, such as 1.8.0. Only for people to read, the build ID says which one it's for"""
     T, client = app.trainer, client_of(app)

@@ -83,6 +83,7 @@ std::string Files_Save(const std::string& path, const std::string& text, bool ke
     static Mutex lock;
     mutexLock(&lock);
     const std::string temporary = OnCard("/talnx2/save.tmp"), target = OnCard(path);
+    mkdir(target.substr(0, target.rfind('/')).c_str(), 0777);
     bool ok = false;
     if (FILE* f = fopen(temporary.c_str(), "wb"); f != nullptr)
     {

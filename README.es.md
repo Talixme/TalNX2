@@ -24,6 +24,13 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 - Guarda la partida antes. *Watch* y *Break On Write/Access* han cerrado un juego en una consola real.
 - Solo para juegos de Switch 2.
 
+## Actualizar
+
+El título del menú y el de la ventana muestran la versión. Desde la 1.9, los dos se pueden actualizar desde [Releases](https://github.com/Talixme/TalNX2/releases):
+
+- **Consola:** al abrir el menú sale un botón azul si hay una versión nueva. Descarga el plugin y lo arranca. El juego sigue abierto, pero los cheats se apagan. Solo lo mira con *Auto-get from GitHub* encendido, o cuando pulsas el botón de GitHub.
+- **PC:** abajo sale *Update To*. El programa descarga el zip, lo comprueba y se vuelve a abrir. Tus cheats y ajustes se quedan, y los archivos anteriores van a `Old`. Haz clic en las versiones de al lado para volver a mirar. Después, *Update Plugin* pone esa misma versión en la consola.
+
 ## Necesitas
 
 - kaiHEN del 19 de diciembre de 2026 o posterior
@@ -71,6 +78,13 @@ En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, 
 **Nombres:** `Título_BuildID.tnx`, como `Mario Kart World_D00E4F399E411D06.tnx`. El plugin renombra los que se llamen de otra forma. Si hay varios para la misma versión, se queda el más nuevo y los demás pasan a `.bak`.
 
 Antes de la 1.8 la carpeta era `/talnx2/trainers`. El plugin mueve lo que haya ahí.
+
+**En el menú**
+
+- Lo que cambia tu partida para siempre sale en naranja, y el menú pregunta antes de encenderlo.
+- La consola recuerda los valores que cambiaste y lo que estaba encendido, para cada versión de un juego. Al volver a abrir el juego todo está apagado, y *Turn on the last cheats* lo enciende otra vez. No incluye lo que cambia la partida.
+
+**Compartirlos:** *Publish*, en la pestaña Trainer, hace una carpeta con el archivo `.tnx`, un comprimido y el texto para un tema. Si los números significan algo, escribe nombres en el valor, como `1:Super;2:Fire`, y el menú muestra una lista. Marca *Changes the save forever* cuando sea así.
 
 ## Claude
 

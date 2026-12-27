@@ -13,6 +13,8 @@ try:
     import numpy as np
     import tnx2_mcp as mcp
     import tnx2_core as core
+    import tnx2_publish as publish
+    import tnx2_update as update
     from tnx2_core import Cancelled, Cheat, Client, Code, ConsoleSearch, Search, TalError, Trainer, Value
 except ImportError as error:
     root = tk.Tk()
@@ -145,16 +147,16 @@ class Dialog(tk.Toplevel):
 
 
 class App(tk.Tk):
-    VERSION = "1.8.0"
+    VERSION = core.VERSION
     problem = None  # the last thing that didn't work, for tools
 
     def __init__(self):
         super().__init__()
         style()
-        self.title("TalNX2 - Switch 2 Cheat Tool")
+        self.title("TalNX2 %s - Switch 2 Cheat Tool" % self.VERSION)
         self.configure(bg=BG)
         self.geometry("1240x820")
-        self.minsize(1000, 640)
+        self.minsize(1160, 640)
         self.client = self.code = None
         self.pid = 0
         self.jobs = queue.Queue()     # what background threads want the window to do
@@ -187,6 +189,7 @@ class App(tk.Tk):
         self.server = mcp.Server(self, self.show_tool)
         self.save_settings()
         self.after(200, self.go_on)
+        self.after(1500, self.find_update)
 
     # ---- claude
 
@@ -283,6 +286,12 @@ class App(tk.Tk):
         self.status.pack(side="left", fill="x", expand=True)
         self.cancel = ttk.Button(bottom, text="Cancel", command=self.stop, state="disabled")
         self.cancel.pack(side="right")
+        self.versions = ttk.Label(bottom, style="Dim.TLabel", cursor="hand2")
+        self.versions.pack(side="right", padx=14)
+        self.versions.bind("<Button-1>", lambda e: self.find_update(True))
+        self.update_button = ttk.Button(bottom, style="Main.TButton", command=self.update_program)  # shown when there is a new version
+        self.new_version = None
+        self.show_versions()
         self.progress = ttk.Progressbar(bottom, length=240, maximum=1000)
         self.progress.pack(side="right", padx=10)
         self.claude = ttk.Label(bottom, text="\u25cf Claude Not Connected", style="Dim.TLabel")
@@ -411,8 +420,11 @@ class App(tk.Tk):
         self.show_game(client.info)
         if client.info["error"]:
             self.say(core.ERRORS.get(client.info["error"], client.info["message"]), WARN)
-        if client.version < core.PLUGIN_VERSION:
-            self.say("The console has version %s of the plugin. Press Update Plugin" % client.info["version"], WARN)
+        self.show_versions()
+        if client.version < core.parse_version(self.VERSION):
+            self.say("The console has version %s of the plugin, and this is %s. Press Update Plugin" % (client.info["version"], self.VERSION), WARN)
+        elif client.version > core.parse_version(self.VERSION):
+            self.say("The console has version %s of the plugin, and this is %s. Get the new program from GitHub" % (client.info["version"], self.VERSION), WARN)
 
     def reconnect(self, host):
         """After the network or the plugin was away. In the background."""
@@ -476,6 +488,64 @@ class App(tk.Tk):
         self.client = None
         self.connect_button.config(text="Connect", style="Main.TButton")
         self.game.config(text="Not connected", foreground=DIM)
+        self.show_versions()
+
+    def show_versions(self):
+        plugin = self.client.info["version"] if self.client else ""
+        self.versions.config(text="Program %s   Plugin %s" % (self.VERSION, plugin or "-"), foreground=WARN if plugin and plugin != self.VERSION else DIM)
+
+    def find_update(self, is_asked=False):
+        """Looks on GitHub for a new version of the program. Only says something if there is one, or if the user asked."""
+        def run():
+            try:
+                found, problem = update.find(), None
+            except RuntimeError as error:
+                found, problem = None, str(error)
+            self.jobs.put(lambda: show(found, problem))
+
+        def show(found, problem):
+            if found and found["is_new"]:
+                self.new_version = found
+                self.update_button.config(text="Update To %s" % found["version"])
+                self.update_button.pack(side="right")
+            if is_asked and not self.is_busy:
+                self.say(problem or ("Version %s is on GitHub" % found["version"] if found["is_new"] else "You have the newest version"), WARN if problem else GOOD)
+        threading.Thread(target=run, daemon=True).start()
+
+    def update_program(self):
+        found = self.new_version
+        if self.is_busy or not messagebox.askokcancel("TalNX2", "Update from %s to %s?\n\nThe program closes and opens again. Your cheats, settings and the trainer you are working on stay. "
+                                                      "The files of this version go into Old\\%s." % (self.VERSION, found["version"], self.VERSION)):
+            return
+
+        def report(part):
+            if self.is_cancelled():
+                raise Cancelled
+            self.report(part)
+
+        def work():
+            if update.update(found, os.path.dirname(HERE), report):
+                import subprocess
+                options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+                if subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(HERE, "requirements.txt")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options).returncode:
+                    raise RuntimeError("The new version is here, but needs more packages. Close the program and open Start.bat")
+        self.job("Getting version %s..." % found["version"], work, lambda result: self.restart(), needs_client=False)
+
+    def get_author(self):
+        """The name for new trainers: the last one that was written here, or that of the newest project."""
+        if "author" not in self.settings:
+            folder, newest = os.path.join(os.path.dirname(HERE), "Cheats"), ""
+            try:
+                paths = [os.path.join(folder, name) for name in os.listdir(folder) if name.endswith(".tnxproj")]
+                with open(max(paths, key=os.path.getmtime), encoding="utf-8") as f:
+                    newest = str(json.load(f).get("author", ""))
+            except (OSError, ValueError, AttributeError):
+                pass
+            self.settings["author"] = newest
+        return self.settings["author"]
+
+    def set_author(self, name):
+        self.settings["author"] = name.strip()
 
     def show_game(self, info):
         if info["pid"] != self.pid:
@@ -2272,15 +2342,18 @@ class TrainerTab(ttk.Frame):
         self.state = {}
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=(0, 8))
-        for text, command in (("New", self.new), ("Open", self.open), ("Save", self.save), ("Export...", self.export)):
+        for text, command in (("New", self.new), ("Open", self.open), ("Save", self.save), ("Export...", self.export), ("Publish...", self.publish)):
             ttk.Button(bar, text=text, command=command).pack(side="left", padx=(0, 6))
         ttk.Button(bar, text="Send To Console", command=lambda: self.send(True)).pack(side="right")
         ttk.Button(bar, text="Test On Console", style="Main.TButton", command=lambda: self.send(False)).pack(side="right", padx=6)
         self.version_text = tk.StringVar()
-        self.title_text, self.author = tk.StringVar(), tk.StringVar()
-        for label, var, width in (("Title", self.title_text, 26), ("Version", self.version_text, 7), ("Author", self.author, 12)):
+        self.title_text, self.author = tk.StringVar(), tk.StringVar(value=app.get_author())
+        for label, var, width in (("Title", self.title_text, 22), ("Version", self.version_text, 7), ("Author", self.author, 12)):
             ttk.Label(bar, text=label).pack(side="left", padx=(12, 6))
-            ttk.Entry(bar, textvariable=var, width=width).pack(side="left")
+            entry = ttk.Entry(bar, textvariable=var, width=width)
+            entry.pack(side="left")
+            if var is self.author:
+                entry.bind("<KeyRelease>", lambda e: app.set_author(self.author.get()))
             var.trace_add("write", lambda *a: setattr(self, "is_changed", True))
         self.is_changed = False
 
@@ -2314,6 +2387,8 @@ class TrainerTab(ttk.Frame):
             entry.bind("<FocusOut>", lambda e: self.keep_details())
             entry.bind("<Return>", lambda e: self.keep_details())
         form.columnconfigure(1, weight=1)
+        self.changes_save = tk.BooleanVar()
+        ttk.Checkbutton(form, text="Changes the save forever (the menu asks first)", variable=self.changes_save, command=self.set_changes_save).grid(row=len(self.vars), column=1, sticky="w", pady=2)
         self.values = self.make_list(right, "Values (Shown Under The Switch)", [("name", "Name", 130), ("type", "Type", 50), ("default", "Default", 90), ("limits", "Limits", 120)],
                                      (("Add", self.add_value), ("Edit", self.edit_value), ("Delete", self.delete_value)), self.edit_value)
         self.actions = self.make_list(right, "What It Does", [("kind", "Kind", 70), ("where", "Where", 170), ("what", "", 220)],
@@ -2347,7 +2422,7 @@ class TrainerTab(ttk.Frame):
                              values=("-" if state is None else "ON" if state["applied"] else "..." if state["on"] else "OFF", text))
             for j, value in enumerate(cheat.values):
                 bits = state["values"][j] if state and j < len(state["values"]) else core.pack_value(value.type, value.default)
-                self.view.insert(str(i), "end", iid="%d/%d" % (i, j), text="  " + value.name, values=("", core.format_value(value.type, core.unpack_value(value.type, bits))), tags=("value",))
+                self.view.insert(str(i), "end", iid="%d/%d" % (i, j), text="  " + value.name, values=("", self.get_value_text(value, core.unpack_value(value.type, bits))), tags=("value",))
         if chosen is not None and self.view.exists(str(chosen)):
             self.view.selection_set(str(chosen))
         self.show_details()
@@ -2489,7 +2564,9 @@ class TrainerTab(ttk.Frame):
         t, info = self.trainer, self.app.client.info if self.app.client else None
         t.title, t.author, t.version = self.title_text.get(), self.author.get(), self.version_text.get()
         if info and info["build"] and not t.build:
-            t.build, t.program = info["build"], "%016X" % info["program"]
+            t.build = info["build"]
+        if info and info["program"] and t.build and t.build == info["build"]:
+            t.program = "%016X" % info["program"]
 
     def show_state(self, state):
         if self.sent is None or [c["name"] for c in state["cheats"]] != [re.sub(r"[\r\n]+", " ", n).strip() for n in self.sent]:
@@ -2503,8 +2580,7 @@ class TrainerTab(ttk.Frame):
             self.view.item(str(i), tags=self.get_tags(cheat), values=("ON" if cheat["applied"] else "..." if cheat["on"] else "OFF", cheat["error"] or mine.note or mine.group))
             for j, bits in enumerate(cheat["values"]):
                 if self.view.exists("%d/%d" % (i, j)):
-                    type_ = mine.values[j].type
-                    self.view.set("%d/%d" % (i, j), "info", core.format_value(type_, core.unpack_value(type_, bits)))
+                    self.view.set("%d/%d" % (i, j), "info", self.get_value_text(mine.values[j], core.unpack_value(mine.values[j].type, bits)))
 
     def double_click(self, event):
         item = self.view.identify_row(event.y)
@@ -2521,6 +2597,8 @@ class TrainerTab(ttk.Frame):
         if self.sent is None:
             return self.app.say("Press Test On Console first", WARN)
         on = not self.state.get(i, {"on": 0})["on"]
+        if on and self.trainer.cheats[i].changes_save and not messagebox.askokcancel("TalNX2", "%s changes your save for good. Turning it off doesn't undo it. Make a copy of your save first.\n\nTurn it on?" % self.trainer.cheats[i].name):
+            return
         if self.app.quick(lambda: self.app.client.set_on(i, on)) and on:
             parent = self.trainer.cheats[i].parent
             if parent >= 0 and not self.state.get(parent, {"on": 0})["on"]:
@@ -2529,7 +2607,10 @@ class TrainerTab(ttk.Frame):
     def change_live_value(self, i, j):
         value = self.trainer.cheats[i].values[j]
         now = core.unpack_value(value.type, self.state[i]["values"][j]) if i in self.state else value.default
-        result = Dialog(self.app, value.name, [("value", "New Value", core.format_value(value.type, now), None)], check=lambda r: (core.parse_value(value.type, r["value"]),)).result
+        choices = value.choices
+        chosen = next((name for name, number in choices.items() if number == now), "") if choices else core.format_value(value.type, now)
+        result = Dialog(self.app, value.name, [("value", "New Value", chosen, list(choices) or None)],
+                        check=lambda r: (choices[r["value"]] if r["value"] in choices else core.parse_value(value.type, r["value"]),)).result
         if not result:
             return
         if self.sent is not None:
@@ -2547,10 +2628,11 @@ class TrainerTab(ttk.Frame):
         cheat = self.shown or Cheat("")
         for key, var in self.vars.items():
             var.set(getattr(cheat, key))
+        self.changes_save.set(cheat.changes_save)
         self.values.delete(*self.values.get_children())
         for j, v in enumerate(cheat.values):
             limits = "%s - %s" % (core.format_value(v.type, v.min), core.format_value(v.type, v.max)) if v.min < v.max else "None"
-            self.values.insert("", "end", iid=str(j), values=(v.name, v.type, core.format_value(v.type, v.default), limits))
+            self.values.insert("", "end", iid=str(j), values=(v.name, v.type, self.get_value_text(v, v.default), limits))
         self.actions.delete(*self.actions.get_children())
         for j, a in enumerate(cheat.actions):
             if a["kind"] in ("patch", "cave"):
@@ -2573,15 +2655,30 @@ class TrainerTab(ttk.Frame):
         self.shown = None
         self.changed()
 
+    def set_changes_save(self):
+        self.keep_details()
+        cheat = self.cheat()
+        if cheat:
+            cheat.changes_save = self.changes_save.get()
+            self.shown = None
+            self.changed()
+
+    @staticmethod
+    def get_value_text(value, number):
+        name = next((name for n, name in core.parse_names(value.type, value.names) if n == number), None)
+        text = core.format_value(value.type, number)
+        return "%s (%s)" % (name, text) if name else text
+
     def ask_value(self, value):
         def check(r):
             type_ = TYPE_OF[r["type"]]
             if not r["name"] or re.search("[;{}@]", r["name"]):
                 raise ValueError("The name can't be empty, or have ; { } @")
-            return Value(r["name"], type_, core.parse_value(type_, r["default"]), core.parse_value(type_, r["min"] or "0"), core.parse_value(type_, r["max"] or "0"))
+            return Value(r["name"], type_, core.parse_value(type_, r["default"]), core.parse_value(type_, r["min"] or "0"), core.parse_value(type_, r["max"] or "0"),
+                         ";".join("%s:%s" % (core.format_value(type_, n), name) for n, name in core.parse_names(type_, r["names"])))
         return Dialog(self.app, "Value", [("name", "Name", value.name, None), ("type", "Type", TYPE_NAMES[value.type], list(TYPE_OF)), ("default", "Default", core.format_value(value.type, value.default), None),
-                                          ("min", "Lowest", core.format_value(value.type, value.min), None), ("max", "Highest", core.format_value(value.type, value.max), None)],
-                      hint="There are no limits if the lowest and highest are the same", check=check).result
+                                          ("min", "Lowest", core.format_value(value.type, value.min), None), ("max", "Highest", core.format_value(value.type, value.max), None), ("names", "Names", value.names, None)],
+                      hint="There are no limits if the lowest and highest are the same. With names, like 1:Super;2:Fire, the menu shows a list to choose from", check=check).result
 
     def add_value(self):
         cheat = self.cheat()
@@ -2703,7 +2800,7 @@ class TrainerTab(ttk.Frame):
     def set_trainer(self, trainer, path):
         self.shown, self.trainer, self.path = None, trainer, path
         self.title_text.set(trainer.title)
-        self.author.set(trainer.author)
+        self.author.set(trainer.author or ("" if trainer.cheats else self.app.get_author()))
         self.version_text.set(trainer.version)
         self.changed()
         self.is_changed = False
@@ -2739,6 +2836,26 @@ class TrainerTab(ttk.Frame):
         self.path, self.is_changed = path, False
         self.app.say("Saved %s" % path, GOOD)
         return True
+
+    def publish(self):
+        """The files and the text to share it."""
+        self.keep_details()
+        try:
+            self.sort_blocks()
+            self.prepare()
+            folder, title, message, missing = publish.publish(self.trainer, os.path.join(os.path.dirname(HERE), "Cheats"), os.path.join(os.path.dirname(HERE), "Publish"))
+        except (OSError, ValueError, RuntimeError) as error:
+            return self.app.say(error, BAD)
+        self.show()
+        self.app.clipboard_clear()
+        self.app.clipboard_append(message)
+        self.app.say("The files are in %s" % folder, WARN if missing else GOOD)
+        if os.name == "nt":
+            os.startfile(folder)
+        if messagebox.askyesno("TalNX2", "The files are in the folder that opened. The message for GBAtemp is copied, and it's in Post.txt with its title.\n\n%s"
+                               "Only publish what you have tried in the game.\n\nOpen GitHub too, to upload the .tnx file?" % ("The title of the post still needs %s.\n\n" % " and ".join(missing) if missing else "")):
+            import webbrowser
+            webbrowser.open(publish.UPLOAD_URL)
 
     def export(self):
         self.keep_details()

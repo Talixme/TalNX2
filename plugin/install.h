@@ -10,6 +10,9 @@ extern const size_t FlowHelperSize;
 extern const char AppVersion[];
 extern const char StartingText[]; // from the next one, while the game still loads
 
+// nx2-flow can start a game with LayeredFS in the place of another title, and then the console only knows that one. this is the
+// real one, and its name if nx2-flow has it. loads files the first time for each start of a game
+u64  Install_FindTitle(const struct GameInfo& game, std::string* name);
 bool Install_IsAdded(u64 program_id);
 std::string Install_StartInFlow(u64* title); // into the game that runs right now, without a restart. the next functions need one
 std::string Install_AddToFlow(u64* title); // the game that nx2-flow's game loader runs right now

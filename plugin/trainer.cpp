@@ -1,10 +1,13 @@
 #include "trainer.h"
 #include "engine.h"
+#include <algorithm>
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+static constexpr char SaveNote[] = "CHANGES YOUR SAVE FOREVER";
 static constexpr u32 FirstFreeze = 128, FirstCave = 64;
 
 struct Site
@@ -186,7 +189,44 @@ static bool ParseValue(const std::string& text, CheatValue* out)
         out->Bits = FromDouble(out->Type, value);
     else
         return false;
+    out->Default = out->Bits;
     return true;
+}
+
+// 1:Super;2:Fire
+static bool ParseNames(const std::string& text, CheatValue* value)
+{
+    for (const std::string& part : Split(text, ';'))
+    {
+        const size_t colon = part.find(':');
+        double number;
+        if (colon == std::string::npos || colon + 1 == part.size() || !ParseNumber(part.substr(0, colon), &number))
+            return false;
+        value->Names.push_back({ FromDouble(value->Type, number), part.substr(colon + 1) });
+    }
+    return true;
+}
+
+// notes are for all versions of this plugin. those before 1.9 only had them to warn, and to say what the numbers are
+static void ReadNote(CheatView* cheat)
+{
+    std::string& note = cheat->Note;
+    if (note.compare(0, sizeof(SaveNote) - 1, SaveNote) == 0)
+    {
+        cheat->ChangesSave = true;
+        const size_t rest = note.find_first_not_of(". ", sizeof(SaveNote) - 1);
+        note = rest == std::string::npos ? "" : note.substr(rest);
+    }
+    for (const CheatValue& value : cheat->Values)
+        if (!value.Names.empty())
+            if (const size_t at = note.find(FormatValue(value.Type, value.Names[0].Bits) + ' ' + value.Names[0].Name); at != std::string::npos && (at == 0 || note[at - 1] == ' '))
+            {
+                // up to the next sentence
+                const size_t end = note.find(". ", at);
+                note = note.substr(0, at) + (end == std::string::npos ? "" : note.substr(end + 2));
+            }
+    while (!note.empty() && note.back() == ' ')
+        note.pop_back();
 }
 
 static bool ParsePatch(const std::string& text, Action* out)
@@ -345,9 +385,13 @@ static std::string Parse(const std::string& text, TrainerView* view, std::vector
             ok = ParseValue(value, &parsed);
             cheat.View.Values.push_back(parsed);
         }
+        else if (key == "names")
+            ok = !cheat.View.Values.empty() && ParseNames(value, &cheat.View.Values.back());
         if (!ok)
             return where + "wrong " + key;
     }
+    for (Cheat& cheat : *cheats)
+        ReadNote(&cheat.View);
     return is_known ? "" : "This isn't a trainer of this version";
 }
 
@@ -576,6 +620,150 @@ TrainerView Trainer_Get()
     return view;
 }
 
+// ---- what was on the last time
+
+static struct
+{
+    std::string              Build;
+    std::vector<std::string> On;                              // names of cheats
+    std::vector<std::pair<std::string, u64>> Values;          // the name of the cheat and value, only if it isn't the default
+    std::vector<std::string> Running;                         // on in the game that is open now
+    std::vector<std::string> Offered;                         // on in an earlier start, and not touched in this one
+    bool                     IsNew;
+} g_Last;
+
+// two switches inside of others can have the same name. tabs aren't in names
+static std::string GetKey(size_t index)
+{
+    std::string key;
+    for (int at = index; at >= 0; at = g_Trainer.Cheats[at].View.Parent)
+        key = g_Trainer.Cheats[at].View.Name + '\t' + key;
+    return key;
+}
+
+static bool Contains(const std::vector<std::string>& list, const std::string& text) { return std::find(list.begin(), list.end(), text) != list.end(); }
+
+static bool IsSameBuild(const std::string& a, const std::string& b) { return !a.empty() && strcasecmp(a.c_str(), b.c_str()) == 0; }
+
+static void CountLast()
+{
+    u32 count = 0;
+    for (size_t i = 0; IsSameBuild(g_Last.Build, g_Trainer.View.BuildId) && i < g_Trainer.Cheats.size(); i++)
+        count += !g_Trainer.Cheats[i].View.IsOn && !g_Trainer.Cheats[i].View.ChangesSave && Contains(g_Last.Offered, GetKey(i));
+    g_Trainer.View.LastCount = count;
+}
+
+// after each change of the user
+static void Remember()
+{
+    if (g_Trainer.View.BuildId.empty())
+        return;
+    // cheats of another file for the same game stay in it
+    const bool is_same = IsSameBuild(g_Last.Build, g_Trainer.View.BuildId);
+    std::vector<std::string> on;
+    std::vector<std::pair<std::string, u64>> values;
+    std::vector<std::string> keys;
+    for (size_t i = 0; i < g_Trainer.Cheats.size(); i++)
+    {
+        keys.push_back(GetKey(i));
+        if (g_Trainer.Cheats[i].View.IsOn)
+            on.push_back(GetKey(i));
+        for (const CheatValue& value : g_Trainer.Cheats[i].View.Values)
+        {
+            keys.push_back(GetKey(i) + '\t' + value.Name);
+            if (value.Bits != value.Default)
+                values.push_back({ keys.back(), value.Bits });
+        }
+    }
+    g_Last.Running = on;
+    for (const std::string& key : g_Last.On)
+        if (is_same && !Contains(on, key) && (!Contains(keys, key) || Contains(g_Last.Offered, key)))
+            on.push_back(key);
+    for (const auto& value : g_Last.Values)
+        if (is_same && !Contains(keys, value.first))
+            values.push_back(value);
+    g_Last.Build = g_Trainer.View.BuildId;
+    g_Last.On = on;
+    g_Last.Values = values;
+    g_Last.IsNew = true;
+}
+
+// for a file that was just loaded
+static void UseLast()
+{
+    if (!IsSameBuild(g_Last.Build, g_Trainer.View.BuildId))
+        return;
+    for (size_t i = 0; i < g_Trainer.Cheats.size(); i++)
+    {
+        CheatView& cheat = g_Trainer.Cheats[i].View;
+        cheat.IsOn = !cheat.ChangesSave && Contains(g_Last.Running, GetKey(i));
+        for (CheatValue& value : cheat.Values)
+            for (const auto& [key, bits] : g_Last.Values)
+                if (key == GetKey(i) + '\t' + value.Name)
+                {
+                    // the file can have other limits now
+                    const double number = ToDouble(value.Type, bits);
+                    if (value.Min >= value.Max || (number >= value.Min && number <= value.Max))
+                        value.Bits = bits;
+                }
+    }
+    CountLast();
+}
+
+void Trainer_SetLast(const std::string& build, const std::string& text)
+{
+    const Locked locked;
+    if (IsSameBuild(g_Last.Build, build))
+        return;
+    g_Last = { .Build = build };
+    for (const std::string& line : Split(text, '\n'))
+    {
+        const size_t end = line.rfind('=');
+        if (line.compare(0, 3, "on\t") == 0)
+            g_Last.On.push_back(line.substr(3));
+        else if (line.compare(0, 6, "value\t") == 0 && end != std::string::npos)
+            g_Last.Values.push_back({ line.substr(6, end - 6), strtoull(line.c_str() + end + 1, nullptr, 16) });
+    }
+    g_Last.Offered = g_Last.On;
+    CountLast();
+}
+
+bool Trainer_TakeLast(std::string* build, std::string* text)
+{
+    const Locked locked;
+    if (!g_Last.IsNew)
+        return false;
+    g_Last.IsNew = false;
+    *build = g_Last.Build;
+    text->clear();
+    for (const std::string& key : g_Last.On)
+        *text += "on\t" + key + '\n';
+    for (const auto& [key, bits] : g_Last.Values)
+    {
+        char number[24];
+        snprintf(number, sizeof(number), "=%llx\n", (unsigned long long)bits);
+        *text += "value\t" + key + number;
+    }
+    return true;
+}
+
+void Trainer_TurnOnLast()
+{
+    const Locked locked;
+    if (!IsSameBuild(g_Last.Build, g_Trainer.View.BuildId))
+        return;
+    for (size_t i = 0; i < g_Trainer.Cheats.size(); i++)
+        if (Cheat& cheat = g_Trainer.Cheats[i]; !cheat.View.IsOn && !cheat.View.ChangesSave && Contains(g_Last.Offered, GetKey(i)))
+        {
+            cheat.View.IsOn = true;
+            cheat.View.Error.clear();
+            cheat.ChangeId++;
+        }
+    g_Last.Offered.clear();
+    Remember();
+    CountLast();
+}
+
 static std::vector<Cheat> g_Leaving; // of the file before. only the thread of Trainer_Update and g_Lock's owner use it
 
 std::string Trainer_Load(const std::string& text)
@@ -592,6 +780,7 @@ std::string Trainer_Load(const std::string& text)
     view.Generation = g_Trainer.View.Generation + 1;
     g_Trainer.View = view;
     g_Trainer.Cheats = std::move(cheats);
+    UseLast();
     return "";
 }
 
@@ -611,6 +800,8 @@ void Trainer_Forget()
 {
     const Locked locked;
     g_Leaving.clear();
+    g_Last.Running.clear();
+    g_Last.Offered = g_Last.On;
     for (Cheat& cheat : g_Trainer.Cheats)
     {
         cheat.View.IsOn = cheat.View.IsApplied = cheat.HasNewValue = false;
@@ -629,6 +820,9 @@ bool Trainer_SetOn(u32 index, bool on)
     cheat.View.IsOn = on;
     cheat.View.Error.clear();
     cheat.ChangeId++;
+    std::erase(g_Last.Offered, GetKey(index));
+    Remember();
+    CountLast();
     return true;
 }
 
@@ -645,6 +839,7 @@ bool Trainer_SetValue(u32 index, u32 value, u64 bits)
     v.Bits = bits;
     cheat.HasNewValue = true;
     cheat.ChangeId++;
+    Remember();
     return true;
 }
 
