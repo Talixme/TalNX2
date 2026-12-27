@@ -103,9 +103,9 @@ int main()
         snprintf(text, sizeof(text), "{\"path\": \"Game %d_%016X.tnx\", \"mode\": \"100644\", \"type\": \"blob\", \"sha\": \"%s\", \"size\": 1},", i, i + 1, hash.c_str());
         g_FakeList += text;
     }
-    g_FakeList += "{\"path\": \"Mario Kart World.tnx\", \"sha\": \"" + hash + "\"}]}";
+    g_FakeList += "]}";
     u64 start = armGetSystemTick();
-    Check(Look("0000000000001389").State == OnlineState::Missing && g_Loaded.size() <= 2, "5000 names");
+    Check(Look("0000000000001389").State == OnlineState::Missing && g_Loaded.size() == 1, "5000 names");
     Check(Look("0000000000001000").State == OnlineState::Failed, "a name with the wrong build");
     printf("%lu ms\n", (unsigned long)((armGetSystemTick() - start) / 1000000));
 
