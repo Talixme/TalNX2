@@ -1,0 +1,3921 @@
+Item IDs for the cheat Give Item. Pokemon Pokopia 3.0.0
+
+6  cave mushrooms
+7  seaweed
+8  tomato
+14  bean
+20  wheat
+21  potato
+22  simple salad
+23  seaweed salad
+24  shredded salad
+25  crushed-berry salad
+26  crouton salad
+27  simple soup
+28  mushroom soup
+29  electrifying soup
+30  healthy soup
+31  flavorful soup
+32  simple bread
+33  carrot bread
+34  recycled bread
+35  fluffy bread
+36  bread bowl
+37  simple hamburger steak
+38  tomato hamburger steak
+39  potato hamburger steak
+40  bitter hamburger steak
+41  vibrant hamburger steak
+42  cushy wall
+43  Common Candy
+44  painting (landscape)
+45  painting (portrait)
+46  painting (still life)
+47  muddy pure-white soil
+48  iron-scaffold plank
+49  googly specs
+50  seashore-flower seeds
+51  cute-flower seeds
+52  palm seeds
+53  square-plant seeds
+55  tomato seeds
+56  bean seeds
+57  sunglasses
+58  ribbon
+59  wheat seeds
+60  potato seeds
+61  Pecha Berry
+63  Chesto Berry
+64  Rawst Berry
+65  Aspear Berry
+67  Lum Berry
+68  bow tie
+70  Pecha seeds
+72  Chesto seeds
+73  Rawst seeds
+74  Aspear seeds
+76  Lum seeds
+77  Soda Pop
+78  Moomoo Milk coffee
+79  Roserade Tea
+80  Chili Sauce
+81  jabot
+82  orange flower crown
+83  head leaf
+84  Pikachu headband
+85  Sylveon ribbon
+88  Team Rocket hat
+89  Pokémon Center hat
+90  party popper
+91  Fresh Water
+92  Star Piece
+93  diploma
+94  party curry
+95  leaf den kit
+96  leaf hut kit
+97  sightseer hat
+99  Wasteland Pokémon Center kit
+100  Rainbow Feather
+101  vine rope
+102  sea glass fragments
+105  brick
+106  copper ore
+107  iron ore
+108  glass
+109  nonburnable garbage
+110  twine
+111  fluff
+112  squishy clay
+113  gold ore
+114  copper ingot
+115  iron ingot
+116  gold ingot
+117  crystal fragment
+118  concrete
+119  Tinkagear
+120  Pokémetal
+121  rare Pokémetal
+122  Silver Feather
+123  Pokémetal fragment
+124  Stardust
+125  rare Pokémetal fragment
+126  paper
+127  familiar bag
+128  healing wings
+129  strange strings
+130  armor fragment
+131  someone’s journal #3
+132  someone’s journal #4
+134  Team R Grunt’s journal #1
+135  Team R Grunt’s journal #2
+136  Team R Grunt’s journal #3
+137  Team R Grunt’s journal #4
+138  Team R Grunt’s journal #5
+139  Team R Grunt’s journal #6
+140  Team R Grunt’s journal #7
+141  Team R Grunt’s journal #8
+142  Hacker’s confessions #1
+143  Hacker’s confessions #2
+144  Hacker’s confessions #3
+145  Hacker’s confessions #4
+146  Hacker’s confessions #5
+147  Hacker’s confessions #6
+148  Professor’s diary #1
+149  ripe bean plant
+150  ripe tomato plant
+151  black wings
+152  ripe potato plant
+154  bonnet
+156  stylish-hedge seeds
+157  stylish-hedge seeds
+158  stylish-hedge seeds
+159  stylish-hedge seeds
+160  stylish-hedge seeds
+161  wildflower seeds
+162  wildflower seeds
+163  wildflower seeds
+164  wildflower seeds
+165  wildflower seeds
+166  beautiful-flower seeds
+167  beautiful-flower seeds
+168  beautiful-flower seeds
+169  beautiful-flower seeds
+170  beautiful-flower seeds
+171  adorable-hedge seeds
+172  adorable-hedge seeds
+173  adorable-hedge seeds
+174  adorable-hedge seeds
+175  adorable-hedge seeds
+176  cute-flower seeds
+177  cute-flower seeds
+178  cute-flower seeds
+179  cute-flower seeds
+180  seashore-flower seeds
+181  seashore-flower seeds
+182  seashore-flower seeds
+183  seashore-flower seeds
+184  healthy-hedge seeds
+185  healthy-hedge seeds
+186  healthy-hedge seeds
+187  healthy-hedge seeds
+188  healthy-hedge seeds
+189  pointy-tree seeds
+195  elegant-flower seeds
+196  elegant-flower seeds
+197  elegant-flower seeds
+198  elegant-flower seeds
+199  elegant-flower seeds
+200  damp-hedge seeds
+201  damp-hedge seeds
+202  damp-hedge seeds
+203  damp-hedge seeds
+204  damp-hedge seeds
+205  mountain-flower seeds
+206  mountain-flower seeds
+207  mountain-flower seeds
+208  mountain-flower seeds
+209  mountain-flower seeds
+210  skyland-flower seeds
+211  skyland-flower seeds
+212  skyland-flower seeds
+213  skyland-flower seeds
+214  skyland-flower seeds
+215  robust-flower seeds
+216  robust-flower seeds
+217  robust-flower seeds
+218  robust-flower seeds
+219  robust-flower seeds
+220  dry Chesto tree
+221  red paint
+222  blue paint
+223  green paint
+224  yellow paint
+225  pink paint
+226  cyan paint
+227  white paint
+228  black paint
+229  paint balloon (white)
+230  paint balloon (red)
+231  paint balloon (yellow)
+232  paint balloon (green)
+233  paint balloon (rose)
+234  paint balloon (pink)
+235  paint balloon (orange)
+236  paint balloon (purple)
+237  paint balloon (brown)
+238  paint balloon (beige)
+239  paint balloon (black)
+240  paint balloon (lime)
+241  paint balloon (plum)
+242  paint balloon (navy)
+243  paint balloon (blue)
+244  paint balloon (cyan)
+245  paint balloon (gray)
+246  paint balloon (aquamarine)
+247  dry Pecha tree
+248  dry Aspear tree
+249  dry Rawst tree
+250  eerie candle
+251  dry Lum tree
+282  dry wildflowers
+283  dry wildflowers
+284  dry wildflowers
+285  dry wildflowers
+286  dry adorable hedge
+287  dry adorable hedge
+288  dry adorable hedge
+289  dry adorable hedge
+290  seashell
+291  decorative plant shelf
+292  mushroom streetlight
+293  decorative bookshelf
+294  pink hut kit
+295  gray hut kit
+296  yellow hut kit
+297  gray circle flooring
+300  picnic blanket
+301  Hoppip water bottle
+302  flower cushion
+303  lunch box
+304  flower table
+305  juice trio
+306  flowery table setting
+307  flower backpack
+309  flower garland
+310  dandy flowers
+311  cotton spores
+313  jewel wall decoration
+314  camping chair
+315  sleeping bag
+316  camping cooking pot
+317  oil lantern
+318  treasure
+319  map and compass
+320  adventure kit
+321  digital camera
+322  red crystal cluster
+323  red crystal fragment
+324  cotton spores
+325  dandy flower seeds
+326  Pokémon Center rebuilding kit
+327  Pokémon Center rebuilding kit
+328  Pokémon Center rebuilding kit
+329  Pokémon Center rebuilding kit
+330  Leppa tree sapling
+331  small Leppa tree
+332  Pecha tree sapling
+333  small Pecha tree
+334  Chesto tree sapling
+336  small Chesto tree
+337  Rawst tree sapling
+338  small Rawst tree
+339  Aspear tree sapling
+340  small Aspear tree
+341  Lum tree sapling
+342  small Lum tree
+343  pointy tree sapling
+344  small pointy tree
+345  palm tree sapling
+346  small palm tree
+347  tomato sprout
+348  blooming tomato plant
+349  bean sprout
+350  blooming bean plant
+351  wheat sprout
+352  small wheat plant
+353  potato sprout
+354  blooming potato plant
+355  square plant sprout
+356  adorable hedge sapling
+357  adorable hedge sapling
+358  adorable hedge sapling
+359  adorable hedge sapling
+360  adorable hedge sapling
+361  healthy hedge sapling
+362  healthy hedge sapling
+363  healthy hedge sapling
+364  healthy hedge sapling
+365  healthy hedge sapling
+366  damp hedge sapling
+367  damp hedge sapling
+368  damp hedge sapling
+369  damp hedge sapling
+370  damp hedge sapling
+371  stylish hedge sapling
+372  stylish hedge sapling
+373  stylish hedge sapling
+374  stylish hedge sapling
+375  stylish hedge sapling
+377  orange meteor lamp
+378  yellow meteor lamp
+379  green meteor lamp
+380  blue meteor lamp
+381  Professor’s diary #2
+382  Professor’s diary #3
+383  Professor’s diary #4
+384  Professor’s diary #5
+385  Professor’s diary #6
+386  Poké Life Dev Diary #1
+387  Poké Life Dev Diary #2
+388  Poké Life Dev Diary #3
+389  Poké Life Dev Diary #4
+390  Poké Life Dev Diary #5
+391  Chef’s diary
+392  indigo meteor lamp
+393  violet meteor lamp
+394  Leppa salad
+395  seaweed soup
+396  Leppa bread
+397  mushroom hamburger steak
+399  necktie
+400  party platter
+401  house partition (big)
+402  dry tomato plant
+403  dry bean plant
+404  stone
+405  dry potato plant
+406  dry Leppa tree
+407  lumber
+408  dry Chesto tree
+409  dry Pecha tree
+410  dry Rawst tree
+411  dry Aspear tree
+412  dry Lum tree
+413  crown
+414  tiara
+415  top hat
+416  carved coarse rock
+417  carved light-brown rock
+418  carved yellow rock
+419  carved red rock
+421  professor’s headpiece
+422  star wall decoration
+423  Jirachi lamp
+424  star mat
+425  cloud table
+426  starry-sky bed
+427  star-shaped dresser
+428  star closet
+429  moon clock
+430  telescope
+431  cloud cannon
+432  wish note
+433  shining wish note
+434  Prism Scale
+435  shiny pearl
+436  grubby pearl
+437  Prism Scale
+438  buried pearl
+439  seabed flowers
+440  small coral
+441  colorful corals
+442  tall coral
+443  swim ring
+444  big swim ring
+445  sand bed
+446  floating lantern
+447  beach volleyball set
+448  cooler
+449  lampion
+450  decorative cloth
+451  ornate door
+452  ornate window
+453  flat scale roof
+454  sloped scale roof
+455  scale hipped roof
+456  scale roof valley
+457  scale awning
+458  marine sofa
+459  marine table
+460  marine chair
+461  marine dresser
+462  marine chest
+463  marine closet
+464  ornate bed
+465  ornate chair
+466  ornate table
+467  ornate stand
+468  ornate partition
+469  ornate decorative shelf
+470  scale roof decoration
+471  Pokémon Center rebuilding kit
+472  Basin Pokémon Center kit
+473  clock tower kit
+474  seabed flowers
+475  seabed flowers
+476  seabed flowers
+477  seabed flowers
+478  small coral
+479  small coral
+480  tall coral
+481  seabed flower seeds
+482  seabed flower seeds
+483  seabed flower seeds
+484  seabed flower seeds
+485  seabed flower seeds
+490  mossflower
+491  chef’s special hat
+494  Dolloped-Up hairpiece
+495  farm soil
+496  watermelon sprout
+497  blooming watermelon plant
+498  ripe watermelon plant
+499  seabed tall grass
+500  seafloor algae
+501  star-spotted rock
+502  glossy tiling
+503  damaged glossy tiling
+504  chimney rocks
+505  lush seaweed
+506  twisty waterweed
+507  sandpile
+508  worn treasure chest
+509  watermelon sprout
+510  blooming watermelon plant
+511  ripe watermelon plant
+512  sea grape stalk
+513  sea grape stalk
+514  ocean temple kit
+515  Sharpedo submarine
+516  submarine kit
+517  bubble machine
+518  watermelon seeds
+519  sea grapes
+520  watermelon
+521  watermelon slice
+522  pearl streetlight
+523  lampion
+524  appley blender
+525  cooking utensils
+526  Dipplin mixing bowl
+527  kitchen scale
+528  blender
+529  toolbox
+530  sleek steps
+531  floating logs
+532  pumpkin candy
+533  watermelon smoothie
+534  apple pie
+535  glass pane
+536  glass pane (horizontal)
+537  window pane (horizontal)
+538  Pikachu sofa
+539  pearl streetlight
+540  Starmie doll
+541  seashell seat
+542  sparkling jewelry
+543  big treasure chest
+544  sand toys
+545  seabed shoots
+546  white driftwood
+547  sea moss
+548  mossy ocean boulder
+549  carved blue rock
+550  pumpkin lantern
+551  pumpkin lantern tower
+552  Trevenant streetlight
+553  ghost smoke projector
+554  helmet with headlamp
+555  candy bucket
+556  huge table
+557  Cofagrigus locker
+558  fun balloons
+559  eerie statue
+560  harvest basket
+561  pointed wooden fencing
+562  seashell fencing
+563  flat wavy roof
+564  sloped wavy roof
+565  leaf
+566  wavy hipped roof
+567  wavy roof valley
+568  fancy wavy roof decoration
+569  wavy roof decoration
+570  white gift box
+571  red gift box
+572  snowflake party cooking pot
+573  decorated tree
+574  sleigh
+575  festive awning
+576  stocking
+577  presents
+578  ornamental Stantler
+579  festive wall decoration
+580  Delibird clock
+581  jukebox
+582  special platter
+583  countdown fireworks launcher
+584  Ditto sign
+585  turntable
+586  sampler
+587  tiny stage
+589  ceiling spotlight
+590  bubble blaster
+591  fire blaster
+592  confetti blaster
+593  Ditto balloon
+594  supermarket sign
+595  gift shop sign
+596  restaurant sign
+597  café sign
+598  wall-mounted tools
+599  arched fencing
+600  music box
+601  windup Inkay
+602  portal pod
+603  netting
+604  hanging sign
+605  wireless power-transmitter post
+606  Vulpix headband
+608  wireless power-transmitter switch post
+609  ocean door
+610  Primarina statue
+611  Gyarados fountain
+612  twisty pillar (upper)
+613  twisty pillar (middle)
+614  twisty pillar (lower)
+615  pathway light (line)
+616  vending machine
+617  pathway light (corner)
+618  pathway light (single)
+619  interior door
+620  submarine door
+621  hatch
+622  submarine window
+623  Cursola light
+624  Chimecho wind chime
+625  Wig-Wug rug
+626  recycling bin
+627  ocean pals rug
+628  bike poster
+629  security poster
+630  battle poster
+631  surprise poster
+632  Thunder Wave poster
+633  beach poster
+634  fighting poster
+635  safari poster
+636  sandstone
+637  sunset poster
+638  wild poster
+639  raging sea poster
+640  roaring flame poster
+641  wall-mounted counter
+642  counter stool
+643  cake display case
+644  pastry display
+645  hanging menu board
+646  chocolate fountain
+647  pancakes
+648  Buneary parfait
+649  café latte
+650  coffee machine
+651  chain lamp
+652  wall plant
+653  shop shelf
+654  shop fridge
+655  cushion bed
+656  wavy-pattern planter
+657  teaware set
+658  decorative plates
+659  bottled ship
+660  harp
+661  dangling streetlight
+662  Swampert squad rug
+663  wooden beam
+664  wooden support
+665  iron support
+666  window pane (sloped)
+667  glass pane (sloped)
+668  shop display case
+669  decorative shop shelf
+670  Running Shoes
+671  servers
+672  wall clock
+673  stone sign
+674  slim information board
+675  arrow sign (left)
+676  book stack
+677  iron frame
+678  standing frame
+679  wooden fencing
+680  Basin Pokémon Center
+681  Dewgong clock tower
+682  cycle shop sign
+683  party cake
+684  arrow sign (right)
+685  party cake
+686  decorated Sweet Heart
+687  vibrant glossy tiling
+688  gradient wall (upper)
+689  gradient wall (lower)
+690  colorful fish-scale tiling
+691  stately flooring
+692  stately wall (upper/lower)
+693  stately wall (middle)
+694  lacquered wall
+695  wooden path
+696  ornate wall
+697  metal wall
+698  mossy ocean soil
+699  buoyant block
+700  rectangle tiling
+701  digital wall
+702  stone-accent wall
+703  Alolan Vulpix headband
+704  Squirtle bag
+705  blue rock
+706  blue cave rock
+707  two-tone wall
+708  Syrupy Apple
+709  Syrupy Apple seeds
+710  Syrupy Apple tree
+711  small Syrupy Apple tree
+712  small Syrupy Apple tree
+713  Syrupy Apple tree sapling
+714  Syrupy Apple tree sapling
+715  Syrupy Apple tree stump
+716  imperial cottage
+717  imperial house
+721  buoyant block
+722  wish note
+723  large lost sunken relic
+724  stylish wall
+725  antique wall
+726  light antique wall
+727  Pokémon Center wall
+728  stylish brick wall
+729  wooden pillar
+730  stone pillar
+731  pop art wall
+732  confectionery wall
+733  guest-room wall
+737  cushy wall
+738  stately wall
+740  gradient wall
+741  ornate wall
+742  glossy tiling
+743  vibrant glossy tiling
+744  colorful fish-scale tiling
+745  stately flooring
+746  rectangle tiling
+747  digital wall
+748  Habitat Hint #1
+749  Habitat Hint #1
+750  Habitat Hint #1
+751  Habitat Hint #1
+752  elegant flowers
+753  elegant flowers
+754  elegant flowers
+755  elegant flowers
+756  skyland flowers
+757  skyland flowers
+758  skyland flowers
+759  skyland flowers
+760  robust flowers
+761  robust flowers
+762  robust flowers
+763  robust flowers
+764  workbench
+765  skyland flowers
+766  seashore flowers
+767  seashore flowers
+768  seashore flowers
+769  seashore flowers
+770  mountain flowers
+771  mountain flowers
+772  mountain flowers
+773  mountain flowers
+774  robust flowers
+775  beautiful flowers
+776  elegant flowers
+777  wildflowers
+778  stylish hedge
+779  Habitat Hint #1
+780  Chesto tree
+781  Pecha tree
+782  Rawst tree
+783  Aspear tree
+784  Lum tree
+785  stylish hedge
+786  stylish hedge
+787  stylish hedge
+788  stylish hedge
+789  wildflowers
+790  beautiful flowers
+791  beautiful flowers
+792  beautiful flowers
+793  beautiful flowers
+794  Habitat Hint #1
+796  seawater
+797  dry tomato plant
+798  dry wheat plant
+799  dry bean plant
+800  dry potato plant
+801  Trapinch bag
+802  Tauros headband
+803  Red hat
+804  preschooler hat
+805  head towel
+807  blooming tomato plant
+808  ripe tomato plant
+809  blooming bean plant
+810  ripe bean plant
+811  blooming potato plant
+812  ripe potato plant
+813  tomato sprout
+814  wheat sprout
+815  bean sprout
+816  potato sprout
+817  small wheat plant
+818  ripe wheat
+819  glowing mushrooms
+820  confectionery house kit
+821  sea grape smoothie
+822  Leppa smoothie
+823  red-hot smoothie
+824  refreshing soda smoothie
+825  coffee parfait smoothie
+826  watermelon bread
+827  popping soup
+828  popping salad
+829  explosive hamburger steak
+830  overlapping waves print
+831  squiggly print
+832  chic anchor print
+833  colorful anchor print
+834  clustered corals print
+835  colorful corals print
+836  dynamic Ditto print
+837  fanned-out Ditto print
+838  aqua cottage kit
+839  laboratory kit
+840  supermarket kit
+841  imperial cottage kit
+842  imperial house kit
+843  house partition (medium)
+844  house partition (small)
+845  house partition (medium)
+846  house partition (small)
+847  portal pod
+848  dynamic Ditto print
+849  dynamic Ditto print
+856  fashion boutique kit
+857  seashell fencing
+858  marine table
+859  marine chair
+860  marine dresser
+861  marine chest
+862  marine closet
+863  glossy tiling
+864  vibrant glossy tiling
+865  mysterious mask
+866  three-strand cap
+867  Ditto eye mask
+868  scientist glasses
+869  decorative vacation glasses
+870  Poké Ball bib
+871  Leppa tree sapling
+873  Pecha tree sapling
+874  Chesto tree sapling
+875  Rawst tree sapling
+876  Aspear tree sapling
+878  palm tree sapling
+879  small Leppa tree
+881  small Pecha tree
+882  small Chesto tree
+883  small Rawst tree
+884  small Aspear tree
+886  square plant sprout
+887  adorable hedge sapling
+888  healthy hedge sapling
+889  damp hedge sapling
+890  stylish hedge sapling
+891  pointy tree sapling
+892  Lum tree sapling
+893  small Lum tree
+894  adorable hedge sapling
+895  adorable hedge sapling
+896  adorable hedge sapling
+897  adorable hedge sapling
+898  healthy hedge sapling
+899  healthy hedge sapling
+900  healthy hedge sapling
+901  healthy hedge sapling
+902  damp hedge sapling
+903  damp hedge sapling
+904  damp hedge sapling
+905  damp hedge sapling
+906  stylish hedge sapling
+907  stylish hedge sapling
+908  stylish hedge sapling
+909  stylish hedge sapling
+910  dry healthy hedge
+911  dry healthy hedge
+912  dry healthy hedge
+913  dry healthy hedge
+914  dry healthy hedge
+915  dry damp hedge
+916  dry damp hedge
+917  dry damp hedge
+918  dry damp hedge
+919  dry damp hedge
+920  dry stylish hedge
+921  dry stylish hedge
+922  dry stylish hedge
+923  dry stylish hedge
+924  dry stylish hedge
+925  name tag
+926  colorful fish-scale tiling
+927  rectangle tiling
+928  metal wall
+929  digital wall
+930  two-tone wall
+931  gradient wall (upper)
+932  gradient wall (lower)
+933  stately flooring
+934  stately wall (upper/lower)
+935  stately wall (middle)
+936  lacquered wall
+937  ornate wall
+938  stone-accent wall
+939  ornate bed
+940  ornate chair
+941  ornate table
+942  ornate stand
+943  ornate partition
+944  ornate decorative shelf
+945  pointed wooden fencing
+946  arched fencing
+947  wooden support
+948  iron support
+949  wooden beam
+950  netting
+951  polka-dot print
+952  vertical-stripe print
+953  horizontal-stripe print
+954  gingham print
+955  tartan print
+956  argyle print
+957  berry print
+958  Poké Ball print
+959  stylish Poké Ball print
+960  bubble print
+961  houndstooth print
+962  vine print
+963  swirl print
+964  winter print
+965  zig-zag print
+966  leaf print
+967  flower print
+968  star print
+969  curry print
+970  Ditto transform print
+971  decorative cloth
+972  iron frame
+973  twisty pillar (upper)
+974  twisty pillar (middle)
+975  twisty pillar (lower)
+976  pathway light (line)
+977  pathway light (corner)
+978  pathway light (single)
+979  floating logs
+980  sleek steps
+981  ocean door
+982  interior door
+983  ornate door
+984  submarine door
+985  hatch
+986  submarine window
+987  ornate window
+988  window pane (horizontal)
+989  glass pane
+990  barren seashell soil
+991  barren striped soil
+992  barren pure-white soil
+993  dry seashore grass
+994  dry alpine grass
+995  dry sky-high grass
+996  glass pane (horizontal)
+997  window pane (sloped)
+998  glass pane (sloped)
+999  party glasses
+1000  Gimmighoul wallet
+1001  ordinary soil
+1002  field grass
+1004  farm soil
+1005  clay
+1006  wet farm soil
+1007  white rock
+1009  black rock
+1010  ordinary sand
+1012  snorkel mask
+1013  red rock
+1014  crescent headpiece
+1015  substitute-doll bag
+1016  medal
+1017  hot-spring water
+1018  ID card with lanyard
+1019  volcanic ash
+1021  barren ordinary soil
+1022  muddy seashell soil
+1023  gold deposit
+1024  lava rock
+1025  light brown rock
+1026  red cliff rock
+1027  black cliff rock
+1028  fake glasses
+1029  stylish wall (lower)
+1030  stylish wall (middle)
+1031  stylish wall (upper)
+1032  mysterious stone
+1033  dry clay
+1034  hay pile
+1035  gravel
+1036  striped soil
+1037  alpine grass
+1038  pure-white soil
+1039  sky-high grass
+1040  red spotted cliff rock
+1041  black spotted cliff rock
+1042  wooden wall
+1043  rusted wall
+1044  stylish stone flooring
+1045  Team Rocket bag
+1046  wooden flooring
+1047  farm soil
+1048  farm soil
+1049  farm soil
+1050  soft carpeting
+1051  neon flooring
+1052  arched tiling
+1053  cube light
+1054  marked road (horizontal)
+1055  square tiling
+1056  dark marble flooring
+1057  cyber flooring
+1058  simple flooring
+1059  hardwood flooring
+1060  fish-scale tiling
+1061  cobblestone wall
+1062  tatami mat
+1063  familiar hat #1
+1064  damaged mosaic tiling
+1065  damaged stone flooring
+1066  damaged square tiling
+1067  damaged asphalt road
+1069  broken-tiling wall
+1070  painted wall
+1076  stone tiling
+1077  copper deposit
+1078  volcanic rock
+1079  reddish-brown cave rock
+1080  dry field grass
+1083  bumpy beach sand
+1086  cracked sandstone
+1088  seashell soil
+1089  seashore grass
+1090  limestone
+1091  iron deposit
+1092  yellow rock
+1093  mossy soil
+1094  glowing stone
+1096  ice
+1100  plaster wall
+1101  wooden pillar (upper)
+1102  wooden pillar (middle)
+1103  wooden pillar (lower)
+1104  stone brick wall
+1105  brick wall
+1106  diagonal wooden flooring
+1107  stylish brick wall (upper)
+1108  stylish brick wall (middle)
+1109  stylish brick wall (lower)
+1110  damaged wooden flooring
+1111  damaged arched tiling
+1112  modern carpeting
+1113  cloth wall
+1114  shop flooring
+1115  iron-plate flooring
+1116  rusted iron-plate flooring
+1117  brick flooring
+1118  stylish tiling
+1119  stone flooring
+1120  lined-stone flooring
+1121  marble
+1122  asphalt road
+1123  mosaic tiling
+1124  concrete wall
+1126  damaged stone tiling
+1127  iron tiling
+1128  stone pillar (upper)
+1129  stone pillar (middle)
+1130  stone pillar (lower)
+1131  levee
+1132  cave rock
+1133  ocean rock
+1135  modern wall
+1136  fluffy flooring
+1137  extravagant carpeting
+1138  striped wall
+1139  antique wall (upper)
+1140  antique wall (middle)
+1141  antique wall (lower)
+1147  rough wall
+1148  iron plating
+1149  Pokémon Center wall (upper)
+1150  Pokémon Center wall (middle)
+1151  Pokémon Center wall (lower)
+1152  crisscross wooden flooring
+1153  Pokémon Center wall (trim)
+1154  light marble flooring
+1155  confectionery wall (upper)
+1156  confectionery wall (middle)
+1157  confectionery wall (lower)
+1158  Poké Ball wall
+1160  light antique wall (upper)
+1161  light antique wall (middle)
+1162  light antique wall (lower)
+1163  starry-sky wall
+1164  woven carpeting
+1165  guest-room wall
+1166  foundation
+1167  Pokémetal deposit
+1168  gold wall
+1169  stylish gold wall
+1170  patterned aged-stone wall
+1171  aged-stone wall
+1172  aged-stone flooring
+1173  muddy sand
+1174  muddy tiling
+1175  skyland sandstone
+1176  warning wall
+1177  crystal wall
+1178  skyland cliff rock
+1179  skyland spotted cliff rock
+1180  skyland sand
+1181  hexagonal flooring
+1182  scrap cube
+1183  familiar hat #2
+1184  puffy-tree pillar
+1185  grass flooring
+1186  felt mat
+1187  light wooden wall
+1188  iron wall
+1189  stylish iron wall
+1190  bronze wall
+1191  stylish bronze wall
+1192  triangle-design flooring
+1193  pop art wall (upper)
+1194  pop art wall (middle)
+1195  pop art wall (lower)
+1196  simple square tiling
+1197  copper deposit
+1198  copper deposit
+1199  copper deposit
+1201  tall grass
+1202  dry tall grass
+1203  vines
+1204  dry vines
+1205  cave mushrooms
+1206  glowing mushrooms
+1207  green shoots
+1208  dry green shoots
+1209  square plant
+1210  adorable hedge
+1211  dry adorable hedge
+1212  seaweed
+1214  seashore flowers
+1215  cute flowers
+1216  seashell
+1217  sea glass fragments
+1218  checkered ribbon
+1219  fresh carrot stem
+1220  driftwood
+1221  duckweed
+1222  flowering duckweed
+1224  striped ribbon
+1225  dotted bow tie
+1226  checkered jabot
+1228  blue flower crown
+1229  pointy tree
+1230  small pointy tree
+1231  pointy tree stump
+1232  dry pointy tree
+1233  red flower crown
+1234  purple flower crown
+1235  large palm tree
+1236  small palm tree
+1237  palm tree stump
+1238  Leppa tree
+1240  Leppa tree stump
+1241  flower crown
+1242  dry Leppa tree
+1243  yellow-green shoots
+1244  verdant shoots
+1245  blue-green shoots
+1246  checkered bonnet
+1247  striped necktie
+1249  marked road (vertical)
+1250  worn lumber
+1252  Chesto tree stump
+1253  Pecha tree stump
+1254  Rawst tree stump
+1255  Aspear tree stump
+1256  Lum tree stump
+1257  sign
+1258  Gold Teeth
+1259  mysterious statue
+1261  water basin
+1262  Horsea fountain
+1263  Castform weather charm
+1265  striped top hat
+1270  Clefairy doll
+1271  pinwheels
+1272  log seesaw
+1273  Wobbuffet eye mask
+1274  toy blocks
+1275  Ditto bib
+1276  double streetlight
+1278  torch
+1280  campfire
+1282  Seedot lamp
+1285  worn wooden crate
+1289  moss
+1290  log table
+1291  mossy stone
+1292  mossy boulder
+1293  molten rock
+1294  stalagmites
+1295  stalactites
+1296  crystal cluster
+1297  Heat Rock
+1298  Icy Rock
+1299  Smooth Rock
+1300  Damp Rock
+1301  cutting board
+1302  bread oven
+1303  cooking pot
+1304  frying pan
+1306  dry yellow tall grass
+1307  dry red tall grass
+1308  dry pink tall grass
+1309  dry yellow-green shoots
+1310  dry verdant shoots
+1311  dry blue-green shoots
+1316  golden crown
+1317  golden tiara
+1320  strength rock
+1321  large wooden door
+1322  stone
+1323  large boulder
+1324  plain table
+1325  cash register
+1326  plain bed
+1327  plain stool
+1328  plain chair
+1329  plain sofa
+1330  plain lamp
+1331  plain chest
+1332  plain stand
+1333  plain closet
+1334  straw bed
+1335  straw stool
+1336  straw table
+1337  wooden bed
+1338  wooden stool
+1339  wooden bench
+1340  wooden table
+1341  resort hammock
+1342  resort stool
+1343  resort chair
+1344  resort sofa
+1345  resort table
+1346  resort light
+1347  stone table
+1349  iron bed
+1350  iron chair
+1351  iron bench
+1352  iron table
+1353  lantern
+1354  iron rack
+1355  luxury bed
+1356  luxury chair
+1357  luxury sofa
+1358  luxury table
+1359  luxury lamp
+1360  luxury dresser
+1361  office chair
+1362  office table
+1363  office cabinet
+1364  office shelf
+1365  office locker
+1366  office desk
+1367  mushroom lamp
+1368  wooden gate
+1369  wooden ladder
+1370  picnic basket
+1371  counter
+1372  metal drum
+1373  garbage bin
+1374  menu board
+1375  walkway
+1377  furnace
+1378  waterwheel
+1379  windmill
+1380  string lights
+1381  spotlight
+1382  sprinkler
+1383  fan
+1384  harbor pole
+1385  iron column
+1386  iron beam
+1388  garbage bags
+1390  sandbox
+1391  glossy awning
+1392  beach parasol
+1393  beach chair
+1394  grubby rags
+1395  nonburnable garbage
+1396  utility pole
+1397  charging station
+1398  stone steps
+1399  spectator chair
+1400  wall torch
+1401  mysterious pedestal
+1402  gravestone
+1403  punching bag
+1404  hatch window
+1405  wooden steps
+1406  brick roof decoration
+1407  flat brick roof
+1408  dormered brick roof
+1409  sloped brick roof
+1410  planter
+1413  plate
+1414  bridge planks
+1415  wood fragments
+1416  canoe
+1417  sticky web
+1419  sturdy stick
+1420  brick hipped roof
+1421  brick roof valley
+1423  sturdy stick
+1425  wooden crate
+1434  small stage
+1435  first aid kit
+1438  mailbox
+1439  professor’s treasure trove
+1440  Ditto flag
+1442  Lost & Found
+1443  3D printer
+1444  healing machine
+1446  smelting furnace
+1457  lift platform
+1458  concrete mixer
+1459  metallic smelting furnace
+1460  community box
+1461  handcar
+1463  railway track
+1466  crossing gate
+1469  elevator platform
+1471  security camera
+1472  underground hatch
+1473  Game Boy system
+1474  Repel
+1475  bike
+1476  brick steps
+1481  sideways log
+1482  small log
+1483  upright log
+1486  temple recipe set
+1487  pathway light recipe set
+1488  scale roof recipe set
+1489  wooden siding (panel)
+1490  wooden siding (corner)
+1491  wavy roof recipe set
+1492  glass recipe set
+1493  wall-mounted flowers
+1494  twisty pillar recipe set
+1496  stylish wallpaper recipe set
+1500  antique chair
+1501  antique table
+1506  Ditto doll
+1507  bookcase
+1508  substitute doll
+1510  antique bed
+1511  antique sofa
+1512  antique chandelier
+1513  antique chest
+1514  antique dresser
+1515  antique closet
+1516  antique clock
+1517  stone bench
+1518  iron steps
+1519  stepping stones
+1520  stone fencing
+1521  chic streetlight
+1522  iron door
+1523  iron ladder
+1524  grate fencing
+1525  grate flooring
+1526  sandbags
+1527  rope
+1528  exhibition stand
+1529  small vase
+1530  tall potted plant
+1531  flat-leaf plant
+1532  twisted potted plant
+1533  berry chair
+1534  berry clock
+1535  berry table
+1536  berry bed
+1537  berry wall decoration
+1538  berry hanging lamp
+1539  berry table lamp
+1540  berry case
+1541  perch
+1542  wreath
+1543  pitcher-plant pot
+1544  glass window
+1545  iron stand
+1546  Poké Ball chest
+1547  Poké Ball table
+1548  Poké Ball sofa
+1549  Poké Ball bed
+1550  Poké Ball light
+1551  gaming bed
+1552  gaming chair
+1553  gaming fridge
+1554  gaming light
+1557  vine wall decoration
+1558  cart
+1559  ship’s wheel
+1560  party bunting
+1561  arrow sign
+1562  wooden partition
+1564  Pikachu doll
+1565  Eevee doll
+1566  mug
+1567  side table
+1569  weather vane
+1570  mirror ball
+1575  tent
+1576  Chansey plant
+1577  bonfire
+1578  music mat (low Do)
+1579  music mat (Re)
+1580  music mat (Mi)
+1581  music mat (Fa)
+1582  music mat (Sol)
+1583  music mat (La)
+1584  music mat (Ti)
+1585  music mat (high Do)
+1586  chic sofa
+1587  wall calendar
+1588  guest-room bed
+1589  boat door
+1590  cardboard boxes
+1599  mud
+1618  balloons
+1619  deck chair
+1621  Raichu sign
+1622  shell lamp
+1623  push cart
+1624  handrail
+1625  boat railing
+1626  bathtub
+1627  shower
+1628  metal fencing
+1629  refrigerator
+1630  microwave oven
+1631  washing machine
+1632  computer
+1633  television
+1634  fire hydrant
+1635  sewer-hole cover
+1636  hanging banner
+1637  iron pillar
+1638  Poké Ball lamp
+1639  cooking stove
+1640  modern sink
+1641  concrete pipe
+1642  automatic doors
+1643  Ditto rug
+1645  wall-mounted table
+1647  industrial bed
+1648  industrial chair
+1649  industrial bench
+1650  industrial desk
+1651  industrial shelf
+1652  pop art bed
+1653  pop art chair
+1654  pop art sofa
+1655  pop art table
+1656  pop art lamp
+1657  cute bed
+1658  cute chair
+1659  cute sofa
+1660  cute table
+1661  water
+1662  muddy water
+1663  cute lamp
+1664  cute dresser
+1666  Armor Fossil
+1667  Skull Fossil
+1668  Jaw Fossil
+1669  Sail Fossil
+1670  moonlight dance statue
+1674  inflatable boat
+1675  laptop
+1676  gaming PC
+1677  safe
+1678  CD rack
+1679  Auspicious Armor
+1680  Malicious Armor
+1681  chic chair
+1682  Dragonite doll
+1683  town map
+1684  model space shuttle
+1685  arcade machine
+1686  simple pillar quarter
+1687  papers
+1688  chic table
+1689  Arcanine doll
+1690  Gym emblem statue
+1691  Team Rocket wall hanging
+1693  red meteor lamp
+1694  bouncy blue bathtub
+1695  naptime bed
+1696  funky diffuser
+1697  large mirror
+1698  air conditioner
+1699  humidifier
+1700  swinging doors
+1701  bell
+1702  alarm clock
+1703  harbor streetlight
+1704  dry wildflowers
+1708  iron gate
+1709  wooden handrail
+1710  Shield Fossil (head)
+1711  Shield Fossil (body)
+1712  Shield Fossil (tail)
+1713  Despot Fossil (head)
+1714  Despot Fossil (body)
+1715  Despot Fossil (legs)
+1716  Despot Fossil (tail)
+1717  Tundra Fossil (head)
+1718  Tundra Fossil (body)
+1719  Tundra Fossil (tail)
+1720  CD rack
+1721  dense vines
+1722  fern
+1723  stone fireplace
+1726  wall switch
+1728  laser sensor
+1729  party cooking pot
+1730  protruding wall
+1731  extravagant pillar (upper)
+1732  extravagant pillar (middle)
+1733  extravagant pillar (lower)
+1734  cool electric guitar
+1735  cool bass guitar
+1736  water pillar quarter
+1738  wastepaper
+1739  newspaper
+1740  open book
+1741  notepad
+1742  letter
+1743  tablet
+1744  cell phone
+1745  relocation kit (reconstruct)
+1747  beach sand
+1748  coarse rock
+1749  iron enclosure
+1750  excavation tools
+1751  wiggly mirror
+1752  surface light
+1753  audio mixer
+1754  speaker
+1755  tabletop mic
+1756  mini floodgate
+1757  wooden enclosure
+1758  floor switch
+1760  boo-in-the-box
+1761  Wobbuffet wobbler
+1762  arched-tiling fragments
+1763  big drum
+1764  metronome
+1765  party ball
+1767  tires
+1768  blank canvas
+1769  punching game
+1770  leafy plant
+1772  Pokémon Center counter
+1773  soft seat
+1774  folding chair
+1776  kitchen table
+1778  firepit
+1779  fluorescent light
+1780  jumbled cords
+1782  arched barrier
+1783  concrete slab
+1785  cleaning supplies
+1786  toilet
+1787  sink
+1788  wall mirror
+1789  towel rack
+1790  large ventilation fan
+1791  traffic cone
+1792  iron pipes
+1793  Habitat Hint #1
+1794  wall monitor
+1795  stylish stool
+1796  pencil holder
+1797  step stool
+1798  microscope
+1799  rustic door
+1800  hot-spring spout
+1801  wastepaper
+1802  CD player
+1803  Habitat Hint #1
+1804  rattan rug
+1805  soft mat
+1806  lace rug
+1807  Poké Ball mat
+1808  simple curtain (left)
+1809  concrete steps
+1810  stylish steps
+1811  offering dish
+1812  mini bookcase
+1813  wheelbarrow
+1814  wooden birdhouse
+1815  fishing rod
+1816  crystal ball
+1817  iron scaffold
+1819  pizza
+1820  fried potatoes
+1821  Habitat Hint #1
+1822  Leppa seeds
+1825  soda float
+1826  afternoon tea set
+1827  chocolate cookies
+1828  sandwiches
+1829  shaved ice
+1830  ribbon cake
+1831  diploma
+1832  frame
+1833  log bed
+1834  dining cabinet
+1835  Pikachu sofa
+1836  Avalugg table
+1837  ceiling fan
+1838  fancy chair
+1839  extravagant flowers
+1840  wooden posts
+1841  box sofa
+1842  public seat
+1843  printer
+1844  shutter
+1845  card reader
+1846  curry and rice
+1847  pastel heart print
+1848  wireless power-transmitter switch
+1849  mini generator
+1850  cannon
+1851  Big Nugget
+1853  decorative storage shelf
+1854  whiteboard
+1855  icicles
+1856  corrugated metal
+1857  arch bridge
+1858  window pane
+1859  sash window
+1860  Munna bank
+1861  knitting supplies
+1862  Rowlet clock
+1863  curved eave
+1864  resort bed
+1865  broken streetlight
+1866  broken iron steps
+1867  broken bookcase
+1868  broken window pane
+1870  Poké Mart
+1871  balloon poster
+1872  moonlight poster
+1873  drink poster
+1874  food poster
+1875  technology poster
+1876  passionate poster
+1877  speedy poster
+1878  growth poster
+1879  golden poster
+1880  windmill poster
+1881  dance poster
+1882  townscape poster
+1883  oil painting poster
+1884  mountainscape poster
+1885  acrylic poster
+1886  sunny poster
+1887  watercolor poster
+1888  meadow poster
+1889  ninja poster
+1890  ocean poster
+1891  ice cream poster
+1898  Neo-Dowsing Machine
+1900  Poké Ball house
+1901  Wing Fossil (head)
+1902  Wing Fossil (right wing)
+1903  Wing Fossil (left wing)
+1904  Wing Fossil (body)
+1905  Wing Fossil (tail)
+1906  Headbutt Fossil (head)
+1907  Headbutt Fossil (body)
+1908  Headbutt Fossil (tail)
+1910  stained-glass window (upper)
+1911  stained-glass window (middle)
+1912  stained-glass window (lower)
+1913  round pillar (upper)
+1914  round pillar (middle)
+1915  round pillar (lower)
+1916  polygonal shelf
+1918  carved white rock
+1921  simple curtain (right)
+1922  wireless power transmitter
+1923  cliff rock
+1925  mysterious slate
+1926  mysterious slate
+1927  mysterious slate
+1928  mysterious slate
+1929  mysterious slate
+1930  mysterious slate
+1931  mysterious slate
+1932  mysterious slate
+1933  mysterious slate
+1934  mysterious slate
+1935  mysterious slate
+1936  mysterious slate
+1937  mysterious slate
+1938  mysterious slate
+1939  mysterious slate
+1940  mysterious slate
+1941  mysterious slate
+1942  mysterious slate
+1943  mysterious slate
+1944  mysterious slate
+1945  mysterious slate
+1946  mysterious slate
+1947  mysterious slate
+1948  mysterious slate
+1949  mysterious slate
+1950  mysterious slate
+1951  mysterious slate
+1952  heart print
+1953  iron pipe (horizontal)
+1954  iron pipe (downward curve)
+1955  iron pipe (vertical cross)
+1956  iron pipe (vertical T)
+1957  iron pipe (vertical)
+1958  iron pipe (upward curve)
+1959  iron pipe (upward T)
+1960  iron pipe (downward T)
+1961  iron pipe (horizontal curve)
+1962  iron pipe (horizontal T)
+1963  iron pipe (horizontal cross)
+1964  Team Rocket print
+1965  square Ditto print
+1966  fairy-tale sky print
+1967  Liepard print
+1968  tiled roof decoration
+1969  flat tiled roof
+1970  Magikarp decoration
+1971  sloped tiled roof
+1972  tiled hipped roof
+1973  tiled roof valley
+1974  stone roof decoration
+1975  flat stone roof
+1976  skylight
+1977  sloped stone roof
+1978  stone hipped roof
+1979  stone roof valley
+1980  flat tent roof
+1981  sloped tent roof
+1982  tent hipped roof
+1983  tent roof valley
+1984  Sweets print
+1985  log chair
+1986  brick border (line)
+1987  brick border (single)
+1988  brick border (corner)
+1989  book pile
+1990  Stardust
+1993  sweet decorated toast
+1995  grubby newspaper
+1996  grubby book
+1997  grubby notepad
+1998  grubby letter
+1999  grubby papers
+2000  grubby tablet
+2001  grubby cell phone
+2002  Smearguru’s signature jam
+2003  flat wavy roof
+2004  Slowpoke rug
+2005  Charizard rug
+2006  sloped wavy roof
+2007  wavy hipped roof
+2008  wavy roof valley
+2009  fancy wavy roof decoration
+2010  wavy roof decoration
+2011  small square rug
+2012  flat scale roof
+2013  large square rug
+2014  small narrow rug
+2015  large narrow rug
+2016  small round rug
+2017  large round rug
+2018  oblong rug
+2019  sloped scale roof
+2020  scale hipped roof
+2021  scale roof valley
+2022  scale awning
+2023  scale roof decoration
+2025  blender
+2026  wireless power-transmitter post
+2027  wireless power-transmitter switch post
+2028  big treasure chest
+2029  dangling streetlight
+2030  chain lamp
+2031  spotted cliff rock
+2032  wall clock
+2033  standing frame
+2034  hanging sign
+2035  fresh carrot
+2036  stone sign
+2037  slim information board
+2038  arrow sign (right)
+2039  arrow sign (right)
+2040  shop shelf
+2041  shop fridge
+2042  shop display case
+2043  decorative shop shelf
+2044  wavy-pattern planter
+2045  storage box
+2046  garden chair
+2047  garden bench
+2048  garden table
+2049  garden ornament
+2050  garden light
+2051  garden flowers
+2052  mini plain bed
+2053  Clear Bell
+2054  Tidal Bell
+2055  slide
+2056  fiery Magby statue
+2057  simple door
+2058  modern door
+2059  brainy door
+2060  stylish door
+2061  signpost
+2062  information board
+2063  food counter
+2064  tea set
+2065  table setting
+2066  paper party cups
+2067  big storage box
+2068  photo cutout board
+2069  inflatable Sudowoodo
+2070  roof support
+2071  simple cushion
+2072  slender candle
+2073  tire toy
+2074  construction supplies
+2075  stylish cooking pot
+2076  stylish frying pan
+2077  party platter
+2078  barrel
+2079  metal chain
+2080  concrete border (line)
+2081  concrete border (single)
+2082  concrete border (corner)
+2083  wooden border (line)
+2084  wooden border (single)
+2085  wooden border (corner)
+2086  photo frame
+2087  wall photo frame
+2088  study desk
+2089  control unit
+2090  small garbage can
+2091  science experiment
+2092  fancy pen
+2093  wall storage box
+2094  magazine rack
+2095  hanging scroll
+2096  bathtime set
+2097  spacesuit
+2098  spaceship
+2099  model planet
+2100  berry basket
+2101  desk light
+2102  standing mic
+2103  waterproof seat
+2104  corkboard
+2105  wall light
+2106  Poké Ball doormat
+2107  pulley
+2108  wire
+2109  sand toys
+2110  drone
+2111  snapshot stage B
+2112  metal fragments
+2113  cooled molten rock
+2114  arched barrier (leaf pattern)
+2118  sweet bed
+2119  sweet sofa
+2120  sweet light
+2122  lava
+2123  bruised berry
+2124  Rare Candy
+2125  book
+2127  metronome
+2128  harp
+2129  music box
+2130  cushion bed
+2131  sparkling jewelry
+2132  bottled ship
+2133  toolbox
+2134  wall-mounted tools
+2135  servers
+2136  teaware set
+2137  decorative plates
+2138  book stack
+2139  battle poster
+2140  surprise poster
+2141  Thunder Wave poster
+2142  beach poster
+2143  fighting poster
+2144  safari poster
+2145  sunset poster
+2146  wild poster
+2147  raging sea poster
+2148  roaring flame poster
+2149  bubble machine
+2150  Fennekin’s gift
+2151  Braixen’s gift
+2152  Delphox’s gift
+2153  sweet seat
+2154  sweet table
+2155  sandpile
+2156  seashell seat
+2157  gradient wall recipe set
+2158  bike poster
+2159  security poster
+2160  Comfy Living (Vol. 11)
+2161  Comfort Café Now Open!
+2162  Cerulean City Press Release
+2163  Request to Residents
+2164  Taylor’s diary
+2165  New Products in Stock!
+2166  Get Gems at Cerulean Jewelers!
+2167  Found: Wimpod
+2168  Bike Catalog
+2169  Subsea Power Grid in Development
+2170  New Summer Menu Ideas
+2171  Kanto Monthly (February Issue)
+2172  Sevii Islands Bulletin
+2173  Comfy Living (Vol. 30)
+2174  Pokémon Fitness Monthly (Sept.)
+2175  All Smiles Update
+2176  Hearthome Journal
+2177  Pocket World Weekly #76
+2178  Dowsing Digest
+2179  PokéWeek (Issue 46)
+2180  New Product Announcement
+2181  The Pokéblock Party Returns!
+2182  This Week in Lilycove City
+2183  PokéWeek (Issue 37)
+2184  Selection of Pokémon Scare Tactics
+2185  treasure map #1
+2186  treasure map #2
+2187  treasure map #3
+2188  treasure map #4
+2189  treasure map #5
+2190  treasure map #6
+2191  Pool Open to the Public
+2192  Post from October 25, 2:00 p.m.
+2193  Survey Notes (Team Member A)
+2194  Survey Notes #1 (Team Member B)
+2195  Survey Notes #2 (Team Member B)
+2196  Galaxy Monthly (Survey Results)
+2197  huge wall monitor
+2199  Jirachi’s gift
+2200  Shellder’s gift
+2201  Cloyster’s gift
+2202  Horsea’s gift
+2203  Seadra’s gift
+2204  Staryu’s gift
+2205  Starmie’s gift
+2206  Totodile’s gift
+2207  Croconaw’s gift
+2208  Feraligatr’s gift
+2209  Chinchou’s gift
+2210  Lanturn’s gift
+2211  Corsola’s gift
+2212  Kingdra’s gift
+2213  Mudkip’s gift
+2214  Marshtomp’s gift
+2215  Swampert’s gift
+2216  Carvanha’s gift
+2217  Sharpedo’s gift
+2218  Barboach’s gift
+2219  Whiscash’s gift
+2220  Corphish’s gift
+2221  Crawdaunt’s gift
+2222  Feebas’s gift
+2223  Milotic’s gift
+2224  Phione’s gift
+2225  Manaphy’s gift
+2226  Pumpkaboo’s gift
+2227  Gourgeist’s gift
+2228  Popplio’s gift
+2229  Brionne’s gift
+2230  Primarina’s gift
+2231  Mareanie’s gift
+2232  Toxapex’s gift
+2233  Dhelmise’s gift
+2234  Applin’s gift
+2235  Flapple’s gift
+2236  Appletun’s gift
+2237  Dipplin’s gift
+2238  Hydrapple’s gift
+2239  Frillish’s gift
+2240  Frillish’s gift
+2241  Jellicent’s gift
+2242  Jellicent’s gift
+2243  Wiglett’s gift
+2244  Wugtrio’s gift
+2245  Alomomola’s gift
+2246  Inkay’s gift
+2247  Malamar’s gift
+2248  Luvdisc’s gift
+2249  Stunfisk’s gift
+2250  Veluza’s gift
+2251  Chewtle’s gift
+2252  Drednaw’s gift
+2253  Buizel’s gift
+2254  Floatzel’s gift
+2255  Finneon’s gift
+2256  Lumineon’s gift
+2257  Bruxish’s gift
+2258  Wimpod’s gift
+2259  Golisopod’s gift
+2260  Pincurchin’s gift
+2261  Swirlix’s gift
+2262  Slurpuff’s gift
+2263  Caterpie’s gift
+2264  Metapod’s gift
+2265  Butterfree’s gift
+2266  Doduo’s gift
+2267  Dodrio’s gift
+2268  Snubbull’s gift
+2269  Granbull’s gift
+2270  Skitty’s gift
+2271  Delcatty’s gift
+2272  Turtwig’s gift
+2273  Grotle’s gift
+2274  Torterra’s gift
+2275  Cresselia’s gift
+2276  Petilil’s gift
+2277  Lilligant’s gift
+2278  Milcery’s gift
+2279  ♪ The Sea
+2280  ♪ Violet City
+2281  ♪ Dive
+2282  ♪ Canalave City (Night)
+2283  ♪ Undella Town (Summer)
+2284  ♪ Lumiose City
+2285  ♪ Po Town
+2286  ♪ Stow-on-Side
+2287  ♪ Cascarrafa
+2288  ♪ Hotel Z
+2289  tall wall monitor
+2290  fitting room
+2291  Ditto transform print
+2292  stylish wall
+2293  antique wall
+2294  light antique wall
+2295  Pokémon Center wall
+2296  stylish brick wall
+2297  wooden pillar
+2298  stone pillar
+2299  pop art wall
+2300  confectionery wall
+2301  guest-room wall
+2305  cushy wall
+2306  stately wall
+2308  gradient wall
+2309  ornate wall
+2310  glossy tiling
+2311  vibrant glossy tiling
+2312  colorful fish-scale tiling
+2313  stately flooring
+2314  rectangle tiling
+2315  digital wall
+2316  overlapping waves print
+2317  squiggly print
+2318  chic anchor print
+2319  colorful anchor print
+2320  clustered corals print
+2321  colorful corals print
+2322  fanned-out Ditto print
+2323  Ditto transform print
+2324  overlapping waves print
+2325  squiggly print
+2326  chic anchor print
+2327  colorful anchor print
+2328  clustered corals print
+2329  colorful corals print
+2330  fanned-out Ditto print
+2331  decorative Poké Ball
+2332  decorative Great Ball
+2333  decorative Heal Ball
+2334  decorative Quick Ball
+2335  decorative Dive Ball
+2336  decorative Net Ball
+2337  decorative Lure Ball
+2338  carved blue rock
+2339  accessory display
+2340  Leppa Berry
+2342  huge wall monitor
+2343  tall wall monitor
+2344  fitting room
+2345  accessory display
+2346  clothing rack
+2347  wall-mounted shelf
+2348  studio light (tripod)
+2349  studio light (pole)
+2350  wooden pillar recipe set
+2351  brick wall recipe set
+2352  stone pillar recipe set
+2353  confectionery wall recipe set
+2354  stylish wall recipe set
+2355  antique wall recipe set
+2356  pop art wall recipe set
+2357  wooden siding recipe set
+2358  log recipe set
+2359  tiled roof recipe set
+2360  brick border recipe set
+2361  wooden border recipe set
+2362  iron beam recipe set
+2363  iron pipe recipe set
+2364  grate recipe set
+2365  stone roof recipe set
+2366  tent roof recipe set
+2367  stained-glass window recipe set
+2368  round pillar recipe set
+2369  concrete border recipe set
+2370  brick roof recipe set
+2371  wasteland house recipe set
+2372  seashore house recipe set
+2373  mountain house recipe set
+2374  skyland house recipe set
+2375  wooden construction recipe set
+2376  extravagant pillar recipe set
+2377  aged-stone recipe set
+2378  decorative shelf recipe set
+2379  simple curtain recipe set
+2380  bridge recipe set
+2381  wireless power transmitter recipe set
+2382  light antique wall recipe set
+2383  Pokémon Center wall recipe set
+2384  natural wallpaper recipe set
+2385  sturdy wallpaper recipe set
+2386  metallic wallpaper recipe set
+2387  modern wallpaper recipe set
+2388  marked road recipe set
+2389  studio light (lamp)
+2390  big photo cutout board
+2391  Gengar sticker
+2392  Pikachu sticker
+2393  Psyduck sticker
+2394  Slowpoke sticker
+2395  Meowth sticker
+2396  Porygon sticker
+2397  heart sticker
+2398  star sticker
+2399  sparkle sticker
+2434  cracked sandstone
+2435  worn wooden crate
+2436  printer
+2437  shutter
+2438  card reader
+2446  carved coarse rock
+2447  carved light-brown rock
+2448  carved yellow rock
+2449  carved red rock
+2450  carved white rock
+2451  house partition (big)
+2452  question mark sticker
+2453  exclamation mark sticker
+2454  flower sticker
+2455  Drifloon sticker
+2456  Hyper Beam sticker
+2458  position marker (large)
+2459  position marker
+2482  luminous heart
+2483  super spectacular balloons
+2484  futon
+2485  lovely flowers
+2486  lovely flowers
+2487  lovely flowers
+2488  lovely flowers
+2489  lovely flowers
+2490  lovely flower seeds
+2491  lovely flower seeds
+2492  lovely flower seeds
+2493  lovely flower seeds
+2494  lovely flower seeds
+2497  Butterfree doll
+2498  toy train set
+2499  squeezy horn
+2500  soft dice
+2501  Farfetch’d’s gift
+2502  Cubone’s gift
+2503  Marowak’s gift
+2504  Sudowoodo’s gift
+2505  Hoppip’s gift
+2506  Skiploom’s gift
+2507  Jumpluff’s gift
+2508  Girafarig’s gift
+2509  Swablu’s gift
+2510  Altaria’s gift
+2511  Absol’s gift
+2512  Bonsly’s gift
+2513  Tangrowth’s gift
+2514  Axew’s gift
+2515  Fraxure’s gift
+2516  Haxorus’s gift
+2517  Larvesta’s gift
+2518  Volcarona’s gift
+2519  Noibat’s gift
+2520  Noivern’s gift
+2522  Rolycoly’s gift
+2523  Carkol’s gift
+2524  Coalossal’s gift
+2525  Fidough’s gift
+2526  Dachsbun’s gift
+2527  Wattrel’s gift
+2528  Kilowattrel’s gift
+2529  Glimmet’s gift
+2530  Glimmora’s gift
+2531  Farigiraf’s gift
+2533  wildflowers
+2534  stone debris
+2535  metal debris
+2536  broken timber
+2538  clothing rack
+2545  wall-mounted shelf
+2546  stone fragments
+2547  studio light (tripod)
+2548  studio light (pole)
+2549  studio light (lamp)
+2551  wildflowers
+2552  wildflowers
+2554  cute flowers
+2555  cute flowers
+2556  cute flowers
+2557  cute flowers
+2558  yellow tall grass
+2559  mountain flowers
+2560  healthy hedge
+2561  damp hedge
+2563  red tall grass
+2564  pink tall grass
+2565  damp hedge
+2566  damp hedge
+2567  damp hedge
+2568  damp hedge
+2569  wooden plate
+2570  adorable hedge
+2571  adorable hedge
+2572  adorable hedge
+2573  adorable hedge
+2574  healthy hedge
+2575  healthy hedge
+2576  healthy hedge
+2577  healthy hedge
+2578  position marker (large)
+2580  decorative Poké Ball
+2581  decorative Great Ball
+2582  decorative Heal Ball
+2583  decorative Quick Ball
+2584  decorative Dive Ball
+2585  decorative Net Ball
+2586  decorative Lure Ball
+2587  overlapping waves print
+2588  squiggly print
+2589  chic anchor print
+2590  colorful anchor print
+2591  clustered corals print
+2592  colorful corals print
+2593  dynamic Ditto print
+2594  fanned-out Ditto print
+2595  ♪ Slateport City
+2596  ♪ Hearthome City (Day)
+2597  ♪ Contest Hall
+2598  ♪ Filming Underway at Pokéstar Studios!
+2599  ♪ Coiffure Clips
+2600  Wasteland Pokémon Center
+2601  Ridge Pokémon Center
+2602  Beach Pokémon Center
+2603  Skyland Pokémon Center
+2618  leaf den
+2619  leaf hut
+2620  leaf cottage
+2621  leaf house
+2622  sand den
+2623  sand hut
+2624  sand cottage
+2625  sand house
+2626  stone den
+2627  stone hut
+2628  stone cottage
+2629  stone house
+2630  city den
+2631  city hut
+2632  city cottage
+2633  city house
+2634  Pikachu fountain
+2640  sweet bed
+2641  sweet sofa
+2642  sweet light
+2643  sweet seat
+2644  sweet table
+2645  wall photo display
+2646  large lost stylish relic
+2647  accessory case
+2648  snapshot stage A
+2649  dippy Cramorant
+2650  Poliwag incense
+2651  Torterra bonsai
+2652  school handbag
+2653  Poké Toy
+2654  magic box
+2655  balloon art
+2656  retro television
+2657  big curtain (right)
+2658  big curtain (left)
+2659  smoke machine
+2660  stone tiling
+2661  wooden wall
+2662  stylish stone flooring
+2663  wooden flooring
+2664  fluffy flooring
+2665  arched tiling
+2666  mosaic tiling
+2667  starry-sky wall
+2668  woven carpeting
+2669  gold wall
+2670  stylish gold wall
+2671  patterned aged-stone wall
+2672  aged-stone wall
+2673  aged-stone flooring
+2674  warning wall
+2675  crystal wall
+2676  modern carpeting
+2677  iron-plate flooring
+2678  shop flooring
+2679  brick wall
+2680  concrete wall
+2681  stone flooring
+2682  lined-stone flooring
+2683  plaster wall
+2684  stone brick wall
+2685  diagonal wooden flooring
+2686  stylish tiling
+2687  brick flooring
+2688  cloth wall
+2689  square tiling
+2690  levee
+2691  cube light
+2692  iron tiling
+2693  dark marble flooring
+2694  simple flooring
+2695  hardwood flooring
+2696  fish-scale tiling
+2697  cobblestone wall
+2698  hay pile
+2699  broken-tiling wall
+2700  painted wall
+2701  striped wall
+2702  cyber flooring
+2703  neon flooring
+2704  rough wall
+2705  modern wall
+2706  iron plating
+2707  hexagonal flooring
+2708  scrap cube
+2709  simple square tiling
+2710  puffy-tree pillar
+2711  felt mat
+2712  triangle-design flooring
+2713  crisscross wooden flooring
+2714  light wooden wall
+2715  light marble flooring
+2716  bronze wall
+2717  stylish bronze wall
+2718  iron wall
+2719  stylish iron wall
+2720  grass flooring
+2721  Poké Ball wall
+2722  polka-dot print
+2723  vertical-stripe print
+2724  horizontal-stripe print
+2725  gingham print
+2726  tartan print
+2727  argyle print
+2728  berry print
+2729  Poké Ball print
+2730  stylish Poké Ball print
+2731  marble
+2732  bubble print
+2733  houndstooth print
+2734  vine print
+2735  swirl print
+2736  winter print
+2737  zig-zag print
+2738  leaf print
+2739  flower print
+2740  star print
+2741  curry print
+2742  Ditto transform print
+2743  paper-chain wall decoration
+2744  grand piano
+2745  partition shelves
+2746  partition
+2747  shirt stack
+2748  position marker
+2749  luminous heart
+2750  super spectacular balloons
+2751  futon
+2752  toy train set
+2753  balloon poster
+2754  moonlight poster
+2755  drink poster
+2756  food poster
+2757  technology poster
+2758  passionate poster
+2759  speedy poster
+2760  growth poster
+2761  golden poster
+2762  windmill poster
+2763  dance poster
+2764  townscape poster
+2765  oil painting poster
+2766  mountainscape poster
+2767  acrylic poster
+2768  sunny poster
+2769  watercolor poster
+2770  meadow poster
+2771  ninja poster
+2772  ocean poster
+2773  ice cream poster
+2780  firework (white)
+2781  firework (red)
+2782  firework (green)
+2783  firework (yellow)
+2784  firework (blue)
+2785  firework (white)
+2786  firework (red)
+2787  firework (green)
+2788  firework (yellow)
+2789  firework (blue)
+2790  Pokémon Center wall (upper)
+2791  Pokémon Center wall (middle)
+2792  Pokémon Center wall (lower)
+2793  Dowsing Machine
+2794  squeezy horn
+2795  soft dice
+2796  wall photo display
+2797  accessory case
+2798  neon pop print
+2799  school handbag
+2800  Poké Toy
+2801  paint balloon (white)
+2802  paint balloon (red)
+2803  paint balloon (yellow)
+2804  paint balloon (green)
+2805  paint balloon (rose)
+2806  paint balloon (pink)
+2807  paint balloon (orange)
+2808  paint balloon (purple)
+2809  paint balloon (brown)
+2810  paint balloon (beige)
+2811  paint balloon (black)
+2812  paint balloon (lime)
+2813  paint balloon (plum)
+2814  paint balloon (navy)
+2815  paint balloon (blue)
+2816  paint balloon (cyan)
+2817  paint balloon (gray)
+2818  paint balloon (aquamarine)
+2819  wooden border (single)
+2820  wooden border (corner)
+2823  model planet
+2824  iron enclosure
+2825  pulley
+2826  concrete border (single)
+2827  concrete border (corner)
+2828  hanging scroll
+2829  photo frame
+2830  wall photo frame
+2831  study desk
+2832  control unit
+2833  small garbage can
+2834  science experiment
+2835  fancy pen
+2836  wall storage box
+2837  magazine rack
+2838  bathtime set
+2839  berry basket
+2840  desk light
+2841  standing mic
+2842  waterproof seat
+2843  corkboard
+2844  wall light
+2845  Poké Ball doormat
+2846  wire
+2847  mini plain bed
+2848  garden flowers
+2849  gravestone
+2850  large square rug
+2851  small narrow rug
+2852  large narrow rug
+2853  small round rug
+2854  large round rug
+2855  oblong rug
+2856  music mat (Re)
+2857  music mat (Mi)
+2858  music mat (Fa)
+2859  music mat (Sol)
+2860  music mat (La)
+2861  music mat (Ti)
+2862  music mat (high Do)
+2863  pizza
+2864  fried potatoes
+2865  soda float
+2866  afternoon tea set
+2867  chocolate cookies
+2868  sandwiches
+2869  shaved ice
+2870  relocation kit (prepare)
+2871  relocation kit (reconstruct)
+2872  demolition kit
+2873  ribbon cake
+2874  book
+2875  cushy wall
+2876  Game Boy system
+2877  extravagant pillar (upper)
+2878  extravagant pillar (middle)
+2879  extravagant pillar (lower)
+2880  iron-scaffold plank
+2881  decorative plant shelf
+2882  decorative bookshelf
+2883  simple curtain (right)
+2884  arch bridge
+2885  gray circle flooring
+2886  workbench
+2888  light antique wall (upper)
+2889  light antique wall (middle)
+2890  light antique wall (lower)
+2891  marked road (vertical)
+2892  log cabin kit
+2893  stylish café kit
+2894  orange cottage kit
+2895  concert stage kit
+2896  gray cottage kit
+2897  small office kit
+2898  yellow cottage kit
+2899  fountain plaza kit
+2900  leaf cottage kit
+2901  leaf house kit
+2902  sand den kit
+2903  sand hut kit
+2904  sand cottage kit
+2905  sand house kit
+2906  Beach Pokémon Center kit
+2907  magic box
+2908  windmill kit
+2909  waterwheel kit
+2910  furnace kit
+2911  balloon art
+2912  Pikachu fountain kit
+2915  Ridge Pokémon Center kit
+2916  stone den kit
+2917  stone hut kit
+2918  stone cottage kit
+2919  stone house kit
+2920  city den kit
+2921  city hut kit
+2922  city cottage kit
+2923  city house kit
+2924  retro television
+2925  relaxing park kit
+2926  pink cottage kit
+2927  big curtain (right)
+2928  big curtain (left)
+2929  skyland building kit (2F)
+2930  skyland building kit (3F)
+2931  skyland building kit (4F)
+2933  Altar of Flame kit
+2934  Abandoned Power Plant kit
+2935  Freezing Chambers kit
+2936  Skyland Pokémon Center kit
+2937  moonlight dance statue kit
+2939  tent kit
+2940  Poké Ball house kit
+2941  Poké Mart kit
+2942  mysterious mural kit
+2943  charging station kit
+2944  orange hut kit
+2945  smoke machine
+2946  paper-chain wall decoration
+2947  grand piano
+2994  partition shelves
+2995  partition
+2996  shirt stack
+2998  honey
+2999  pastel heart print
+3000  heart print
+3001  puffy-tree pillar
+3002  grass flooring
+3003  light wooden wall
+3004  crisscross wooden flooring
+3005  iron plating
+3006  foundation
+3007  guest-room wall
+3008  felt mat
+3009  gold wall
+3010  stylish gold wall
+3011  starry-sky wall
+3012  crystal wall
+3013  Team Rocket print
+3014  iron wall
+3015  stylish iron wall
+3016  bronze wall
+3017  stylish bronze wall
+3018  rough wall
+3019  woven carpeting
+3020  scrap cube
+3021  hexagonal flooring
+3022  light marble flooring
+3023  Pokémon Center wall (trim)
+3024  confectionery wall (upper)
+3025  confectionery wall (middle)
+3026  confectionery wall (lower)
+3027  Poké Ball wall
+3028  aged-stone wall
+3029  patterned aged-stone wall
+3030  aged-stone flooring
+3031  warning wall
+3032  triangle-design flooring
+3033  pop art wall (upper)
+3034  pop art wall (middle)
+3035  pop art wall (lower)
+3036  simple square tiling
+3037  polka-dot print
+3038  bubble print
+3039  vertical-stripe print
+3040  horizontal-stripe print
+3041  gingham print
+3042  tartan print
+3043  argyle print
+3044  houndstooth print
+3045  vine print
+3046  swirl print
+3047  winter print
+3048  zig-zag print
+3049  leaf print
+3050  flower print
+3051  star print
+3052  curry print
+3053  berry print
+3054  Poké Ball print
+3055  stylish Poké Ball print
+3059  wooden siding (panel)
+3060  wooden siding (corner)
+3061  underground hatch
+3062  tiled roof decoration
+3063  flat tiled roof
+3064  Magikarp decoration
+3065  sloped tiled roof
+3066  tiled hipped roof
+3067  tiled roof valley
+3068  wooden enclosure
+3069  arched barrier
+3070  wooden birdhouse
+3072  log bed
+3073  wooden posts
+3075  brick border (line)
+3076  brick border (single)
+3077  brick border (corner)
+3080  bridge planks
+3081  iron pipe (downward curve)
+3082  iron pipe (vertical cross)
+3083  iron pipe (vertical T)
+3084  iron pipe (vertical)
+3085  iron pipe (upward curve)
+3086  iron pipe (upward T)
+3087  iron pipe (downward T)
+3088  iron pipe (horizontal curve)
+3089  iron pipe (horizontal T)
+3090  iron pipe (horizontal cross)
+3091  brick steps
+3092  harbor streetlight
+3093  wooden handrail
+3094  chic table
+3095  chic chair
+3096  mini floodgate
+3097  swinging doors
+3098  concrete slab
+3100  Dowsing Machine
+3101  knitting supplies
+3102  stylish stool
+3103  pencil holder
+3104  rustic door
+3105  stone fireplace
+3106  protruding wall
+3107  stone roof decoration
+3108  flat stone roof
+3109  skylight
+3110  sloped stone roof
+3111  stone hipped roof
+3112  stone roof valley
+3113  flat tent roof
+3114  sloped tent roof
+3115  tent hipped roof
+3116  tent roof valley
+3117  iron gate
+3118  excavation tools
+3119  stained-glass window (upper)
+3120  stained-glass window (middle)
+3121  stained-glass window (lower)
+3122  surface light
+3123  audio mixer
+3124  speaker
+3125  tabletop mic
+3126  round pillar (upper)
+3127  round pillar (middle)
+3128  round pillar (lower)
+3129  hot-spring spout
+3130  CD player
+3131  wheelbarrow
+3132  cannon
+3133  step stool
+3134  inflatable boat
+3135  laptop
+3136  gaming PC
+3137  air conditioner
+3138  humidifier
+3139  tires
+3140  folding chair
+3141  kitchen table
+3142  cleaning supplies
+3143  toilet
+3144  sink
+3145  wall mirror
+3146  towel rack
+3147  large ventilation fan
+3148  traffic cone
+3149  iron pipes
+3150  wall monitor
+3151  concrete steps
+3152  crystal ball
+3153  fancy chair
+3154  canoe
+3155  wireless power-transmitter switch
+3156  mini generator
+3157  arched tiling
+3158  stone tiling
+3159  wooden flooring
+3160  wooden wall
+3161  diagonal wooden flooring
+3162  hay pile
+3163  brick wall
+3164  stone brick wall
+3165  wooden pillar (upper)
+3166  wooden pillar (middle)
+3167  wooden pillar (lower)
+3168  iron-plate flooring
+3169  soft carpeting
+3170  brick flooring
+3171  stylish brick wall (upper)
+3172  stylish brick wall (middle)
+3173  stylish brick wall (lower)
+3174  stylish tiling
+3175  cloth wall
+3176  levee
+3177  square tiling
+3178  neon flooring
+3179  modern wall
+3180  fluffy flooring
+3181  stone flooring
+3182  lined-stone flooring
+3183  marble
+3184  stylish stone flooring
+3185  iron tiling
+3186  stone pillar (upper)
+3187  stone pillar (middle)
+3188  stone pillar (lower)
+3189  dark marble flooring
+3190  cobblestone wall
+3191  extravagant carpeting
+3192  mosaic tiling
+3193  modern carpeting
+3194  asphalt road
+3195  concrete wall
+3196  cyber flooring
+3197  marked road (horizontal)
+3198  broken-tiling wall
+3199  shop flooring
+3200  plaster wall
+3201  stylish wall (upper)
+3202  stylish wall (middle)
+3203  stylish wall (lower)
+3204  cube light
+3205  tatami mat
+3206  simple flooring
+3207  hardwood flooring
+3208  fish-scale tiling
+3209  painted wall
+3210  striped wall
+3211  antique wall (upper)
+3212  antique wall (middle)
+3213  antique wall (lower)
+3214  campfire
+3215  wooden stool
+3216  log table
+3218  mushroom lamp
+3219  wooden fencing
+3220  wooden gate
+3221  large wooden door
+3222  wooden steps
+3223  wooden path
+3225  sideways log
+3226  upright log
+3228  torch
+3229  mushroom streetlight
+3230  pinwheels
+3231  log seesaw
+3233  sign
+3234  wooden ladder
+3235  wooden plate
+3236  toy blocks
+3237  wall-mounted flowers
+3238  water basin
+3239  picnic basket
+3240  hatch window
+3241  perch
+3242  wreath
+3243  vine wall decoration
+3244  cart
+3245  wooden partition
+3247  counter
+3248  metal drum
+3249  garbage bin
+3250  menu board
+3251  walkway
+3253  cash register
+3254  string lights
+3255  spotlight
+3256  sprinkler
+3257  fan
+3258  harbor pole
+3259  iron column
+3260  iron beam
+3262  garbage bags
+3264  sandbox
+3265  glossy awning
+3266  beach parasol
+3267  beach chair
+3268  utility pole
+3269  ship’s wheel
+3270  balloons
+3271  deck chair
+3272  chic sofa
+3273  guest-room bed
+3274  boat door
+3275  side table
+3276  cardboard boxes
+3278  shell lamp
+3279  push cart
+3280  handrail
+3281  boat railing
+3282  stone steps
+3283  spectator chair
+3284  wall torch
+3285  stone table
+3286  stone bench
+3287  stone fencing
+3288  chic streetlight
+3289  iron steps
+3290  iron door
+3291  iron ladder
+3292  grate fencing
+3293  grate flooring
+3294  sandbags
+3295  rope
+3296  stepping stones
+3297  exhibition stand
+3298  weather vane
+3299  mirror ball
+3300  cutting board
+3301  bread oven
+3302  cooking pot
+3303  frying pan
+3304  vending machine
+3305  double streetlight
+3306  recycling bin
+3307  bathtub
+3308  shower
+3309  metal fencing
+3310  refrigerator
+3311  microwave oven
+3312  washing machine
+3313  computer
+3314  television
+3315  glass window
+3316  fire hydrant
+3317  sewer-hole cover
+3318  hanging banner
+3319  iron pillar
+3320  Poké Ball lamp
+3321  cooking stove
+3322  modern sink
+3323  concrete pipe
+3324  automatic doors
+3325  bonfire
+3326  arrow sign
+3327  Ditto rug
+3328  town streetlight
+3329  punching bag
+3330  sloped brick roof
+3331  storage box
+3332  Ditto flag
+3333  planter
+3334  plate
+3335  wooden crate
+3336  bookcase
+3337  small vase
+3343  party bunting
+3344  small stage
+3349  wall-mounted table
+3350  music mat (low Do)
+3352  wall calendar
+3353  mug
+3356  straw bed
+3357  straw stool
+3358  straw table
+3359  wooden bed
+3360  wooden stool
+3361  wooden bench
+3362  wooden table
+3363  plain bed
+3364  plain chair
+3365  plain stool
+3366  plain sofa
+3367  plain table
+3368  plain lamp
+3369  plain chest
+3370  plain stand
+3371  plain closet
+3372  resort hammock
+3373  resort stool
+3374  resort chair
+3375  resort sofa
+3376  resort table
+3378  iron table
+3379  iron chair
+3380  iron bench
+3381  town streetlight
+3382  iron bed
+3383  iron rack
+3385  iron stand
+3386  luxury bed
+3387  luxury chair
+3388  luxury sofa
+3389  luxury table
+3390  luxury lamp
+3391  luxury dresser
+3392  industrial bed
+3393  industrial chair
+3394  industrial bench
+3395  industrial desk
+3396  industrial shelf
+3397  office chair
+3398  office desk
+3399  office cabinet
+3400  office shelf
+3401  office table
+3402  office locker
+3403  antique bed
+3404  antique chair
+3405  antique sofa
+3406  antique table
+3407  antique chandelier
+3408  antique chest
+3409  antique dresser
+3410  antique closet
+3411  antique clock
+3412  Poké Ball chest
+3413  Poké Ball table
+3414  Poké Ball sofa
+3415  Poké Ball bed
+3416  Poké Ball light
+3417  berry chair
+3419  berry table
+3420  berry bed
+3421  berry wall decoration
+3422  gaming bed
+3423  gaming chair
+3424  gaming fridge
+3425  gaming light
+3426  berry hanging lamp
+3427  berry table lamp
+3429  pop art bed
+3430  pop art chair
+3431  pop art sofa
+3432  pop art table
+3433  pop art lamp
+3434  cute bed
+3435  cute chair
+3436  cute sofa
+3437  cute table
+3438  cute lamp
+3439  cute dresser
+3440  handcar
+3442  railway track
+3445  crossing gate
+3446  community box
+3447  smelting furnace
+3448  metallic smelting furnace
+3449  concrete mixer
+3451  lift platform
+3453  elevator platform
+3455  Star Piece
+3461  brick roof decoration
+3462  flat brick roof
+3463  dormered brick roof
+3464  party popper
+3465  brick hipped roof
+3466  brick roof valley
+3468  corrugated metal
+3469  window pane
+3470  microscope
+3471  safe
+3473  CD rack
+3474  cool electric guitar
+3475  cool bass guitar
+3476  Auspicious Armor
+3477  Malicious Armor
+3478  simple pillar quarter
+3479  water pillar quarter
+3481  first aid kit
+3482  large mirror
+3485  floor switch
+3488  bell
+3489  big drum
+3491  alarm clock
+3492  party ball
+3493  blank canvas
+3494  punching game
+3496  Pokémon Center counter
+3497  soft seat
+3499  firepit
+3574  square Ditto print
+3575  fairy-tale sky print
+3576  Liepard print
+3577  Sweets print
+3578  neon pop print
+3579  pastel heart print
+3580  heart print
+3581  Team Rocket print
+3582  square Ditto print
+3583  fairy-tale sky print
+3584  Liepard print
+3585  Sweets print
+3586  neon pop print
+3587  heart sticker
+3588  star sticker
+3589  meteor lamp
+3600  fluorescent light
+3601  jumbled cords
+3602  small square rug
+3603  rattan rug
+3604  soft mat
+3605  lace rug
+3606  Poké Ball mat
+3609  simple curtain (left)
+3610  stylish steps
+3612  mini bookcase
+3613  iron scaffold
+3614  frame
+3615  dining cabinet
+3618  ceiling fan
+3619  extravagant flowers
+3620  box sofa
+3621  public seat
+3622  mailbox
+3623  wall switch
+3624  laser sensor
+3625  decorative storage shelf
+3626  whiteboard
+3627  sash window
+3628  curved eave
+3629  resort bed
+3630  Tidal Bell
+3631  Clear Bell
+3632  slender candle
+3633  wooden border (line)
+3634  food counter
+3635  paper party cups
+3637  construction supplies
+3638  party platter
+3639  barrel
+3640  metal chain
+3641  slide
+3642  tire toy
+3643  stylish cooking pot
+3644  stylish frying pan
+3645  concrete border (line)
+3647  simple door
+3648  modern door
+3649  brainy door
+3650  stylish door
+3651  signpost
+3652  information board
+3653  tea set
+3654  table setting
+3655  big storage box
+3657  roof support
+3658  simple cushion
+3661  garden chair
+3662  garden bench
+3663  garden table
+3665  garden light
+3666  Chansey plant
+3667  newspaper
+3668  open book
+3669  notepad
+3670  letter
+3671  papers
+3672  tablet
+3673  cell phone
+3700  ???
+3701  Habitat Hint #1
+3702  Habitat Hint #1
+3703  Habitat Hint #1
+3704  Habitat Hint #1
+3705  Habitat Hint #1
+3706  Habitat Hint #1
+3707  Habitat Hint #1
+3711  Habitat Hint #1
+3712  Habitat Hint #1
+3713  Habitat Hint #1
+3714  Habitat Hint #1
+3715  Habitat Hint #1
+3716  Habitat Hint #1
+3718  Habitat Hint #1
+3719  Habitat Hint #1
+3720  Habitat Hint #1
+3721  Habitat Hint #1
+3722  Habitat Hint #1
+3723  Habitat Hint #1
+3724  Habitat Hint #1
+3725  Habitat Hint #1
+3726  Habitat Hint #1
+3730  Habitat Hint #1
+3731  Habitat Hint #1
+3732  Habitat Hint #1
+3733  Habitat Hint #1
+3734  Habitat Hint #1
+3735  Habitat Hint #1
+3736  Habitat Hint #1
+3740  Habitat Hint #1
+3747  Habitat Hint #1
+3751  ♪ Title Screen
+3752  ♪ Pallet Town Theme
+3753  ♪ Professor Oak’s Laboratory
+3754  ♪ Road to Viridian City
+3755  ♪ Pewter City Theme
+3756  ♪ Pokémon Center
+3757  ♪ Caves of Mt. Moon
+3758  ♪ Road to Cerulean City
+3759  ♪ Fuchsia City Theme
+3760  ♪ Pokémon Gym
+3761  ♪ Road to Bill
+3762  ♪ Vermilion City Theme
+3763  ♪ The S.S. Anne
+3764  ♪ Rocket Hideout
+3765  ♪ Silph Co.
+3766  ♪ Battle! (Gym Leader Battle)
+3767  ♪ Union Cave
+3768  ♪ Ecruteak City
+3769  ♪ Bell Tower
+3770  ♪ Fortree City
+3771  ♪ Sootopolis City
+3772  ♪ Route 209 (Day)
+3773  ♪ Mt. Coronet
+3774  ♪ Game Corner
+3775  ♪ Driftveil City
+3776  ♪ Route 10 (Unova)
+3777  ♪ Dress Up with Props
+3778  ♪ Snowbelle City
+3779  ♪ Boutique
+3780  ♪ Super Training!
+3781  ♪ Contest Spectacular!
+3782  ♪ Hau’oli City (Day)
+3783  ♪ Aether Paradise
+3784  ♪ Ultra Ruin
+3785  ♪ Wild Area (North)
+3786  ♪ Wyndon
+3787  ♪ Rose Tower
+3788  ♪ Battle! (Gym Leader) 1
+3789  ♪ Jubilife Village
+3790  ♪ South Province
+3791  sparkle sticker
+3792  question mark sticker
+3793  exclamation mark sticker
+3794  flower sticker
+3795  Hyper Beam sticker
+3796  Gengar sticker
+3797  Pikachu sticker
+3798  ♪ The Academy
+3799  ♪ Area Zero
+3800  ♪ Battle! (Gym Leader) 2
+3801  Kenan’s diary
+3802  Message from the Poké Mart
+3803  To my fishing fanatic big bro
+3804  Improving Your Quality of Life
+3805  Road Closure Announcement
+3806  Photo #1
+3807  Shellos report
+3808  Photo #2
+3809  Dear Elena
+3810  The Legendary Ninja Family
+3811  A Surprise in the Garden
+3812  Selection of Pokémon Greetings
+3813  This Year’s Top Trend!
+3814  Unmasking the True Misty!
+3815  Sailor Dylan’s diary
+3816  Interview for the Ages!
+3817  How to Open a Shop
+3818  Recycling Slogan Contest (Youth)
+3819  Recruiting New Members!
+3820  To my fishing fanatic little bro
+3821  Vermilion Ranks No. 1 for 4th Year!
+3822  Photo #3
+3823  Post from July 30, 6:00 p.m.
+3824  Unmasking the True Lt. Surge!
+3825  Contest Winner!
+3826  Solo Nighttime Strollers, Beware!
+3827  Enjoy an Extravagant Voyage
+3828  Weather Report (December 4)
+3829  Shopping list
+3830  I wanna go swimming!
+3831  March Issue Preview
+3832  New Plan Proposal (name TBD)
+3834  TV Schedule: April 12 (Tuesday)
+3836  Photo #8
+3837  R&D Deep Dive (February Issue)
+3838  Grunt’s journal (brainstorming)
+3839  Career Monthly (Vol. 11)
+3840  Message from the Game Corner
+3841  Seize the Week (Vol. 8)
+3842  Music & Living (September Issue)
+3843  Comfy Living (Vol. 2)
+3844  PokéQuiz! Question 34
+3845  Black Belt Weekly (Vol. 48)
+3846  Ophthalmology Journal (Spring)
+3847  DELUXE Alola! (February Issue)
+3848  Alola! (May Issue)
+3849  Alola! (January Issue)
+3850  Pocket World Weekly #38
+3851  Gym Leader Monthly (June Issue)
+3852  Bird Pokémon Monthly (Anniv. Issue)
+3853  Poké TV Monthly (July Issue)
+3854  Angler Monthly (Special Edition)
+3855  New Bark Bulletin (February)
+3856  Saffron City Press Release
+3857  PokéWeek (Issue 122)
+3858  Gym Leader Monthly (March Issue)
+3859  Island Monthly (May Issue)
+3860  Pocket World Weekly #18
+3861  Pokémon Breeder Monthly #37
+3862  Information Wanted
+3863  Archeology Magazine #12
+3864  peculiar pattern
+3865  peculiar pattern
+3866  peculiar pattern
+3867  peculiar pattern
+3868  peculiar pattern
+3869  peculiar pattern
+3870  peculiar pattern
+3871  peculiar pattern
+3872  peculiar pattern
+3873  peculiar pattern
+3883  Artificial Hot Spring Now Open!
+3884  Schedule Management Notes
+3885  Comfy Living (Vol. 866)
+3886  You’ve Been Selected!
+3887  Tomorrow’s meals
+3888  Katie’s journal
+3889  I need your advice...
+3890  Bug Love (September Issue)
+3891  Project Cancellation Proposal
+3892  Photo #4
+3893  To Harry
+3894  Photo #5
+3895  Heya, Kaz!
+3896  Gym Leader Monthly (July Issue)
+3897  Dear Douglas
+3898  Celadon Department Store Reopens
+3899  Observation notes
+3900  Nugget
+3904  Silver Bottle Cap
+3905  Gold Bottle Cap
+3906  Rare Bone
+3907  Miracle Seed
+3908  Hard Stone
+3909  Mystic Water
+3910  Metal Coat
+3911  Twisted Spoon
+3912  Silver Powder
+3913  Black Sludge
+3914  Black Glasses
+3915  Black Belt
+3916  Silk Scarf
+3917  Sharp Beak
+3918  Iron Ball
+3919  Poison Barb
+3920  Never-Melt Ice
+3921  Spell Tag
+3922  Charcoal
+3923  Soft Sand
+3924  Fairy Feather
+3925  Dragon Fang
+3926  Leftovers
+3927  Lucky Egg
+3928  Destiny Knot
+3929  Life Orb
+3930  Heart Scale
+3931  Metal Powder
+3932  Big Root
+3933  Adrenaline Orb
+3934  Weakness Policy
+3935  Terrain Extender
+3936  Wide Lens
+3937  Throat Spray
+3938  Light Clay
+3940  Loaded Dice
+3941  Sticky Barb
+3942  Quick Claw
+3943  Lagging Tail
+3944  Flame Orb
+3945  Ability Shield
+3946  Room Service
+3947  Ring Target
+3948  Clear Amulet
+3949  Zoom Lens
+3950  Psyduck sticker
+3951  Slowpoke sticker
+3952  Meowth sticker
+3953  Porygon sticker
+3954  Drifloon sticker
+3955  big curtain recipe set
+3956  studio light recipe set
+3957  partition recipe set
+3958  position marker recipe set
+3959  big curtain (rod)
+3960  Bouldery Badge
+3961  Cascade-like Badge
+3962  Thunderish Badge
+3963  Rainbowish Badge
+3964  Soul-like Badge
+3965  Marshy Badge
+3966  Volcanoey Badge
+3967  “Earth” Badge
+3968  simple curtain (rod)
+3969  item-search upgrade
+3971  snapshot stage A
+3972  big curtain (rod)
+3973  simple curtain (rod)
+3976  PP Up
+3977  PP Up
+3978  PP Up
+3979  PP Up
+3983  large lost relic
+3984  handy bag
+3985  Packing Tips: Rookie
+3986  Packing Tips: Intermediate
+3987  Packing Tips: Pro
+3988  Packing Tips: Expert
+3990  Pokédex
+3994  honey
+3997  large lost relic
+3998  small lost relic
+3999  mysterious goggles
+4000  tripod
+4001  Bulbasaur’s gift
+4002  Ivysaur’s gift
+4003  Venusaur’s gift
+4004  Charmander’s gift
+4005  Charmeleon’s gift
+4006  Charizard’s gift
+4007  Squirtle’s gift
+4008  Wartortle’s gift
+4009  Blastoise’s gift
+4010  Pidgey’s gift
+4011  Pidgeotto’s gift
+4012  Pidgeot’s gift
+4013  Ekans’s gift
+4014  Arbok’s gift
+4015  Pikachu’s gift
+4016  Raichu’s gift
+4017  Clefairy’s gift
+4018  Clefable’s gift
+4019  Vulpix’s gift
+4020  Ninetales’s gift
+4021  Jigglypuff’s gift
+4022  Wigglytuff’s gift
+4023  Zubat’s gift
+4024  Golbat’s gift
+4025  Oddish’s gift
+4026  Gloom’s gift
+4027  Vileplume’s gift
+4028  Paras’s gift
+4029  Parasect’s gift
+4030  Venonat’s gift
+4031  Venomoth’s gift
+4032  Diglett’s gift
+4033  Dugtrio’s gift
+4034  Meowth’s gift
+4035  Persian’s gift
+4036  Psyduck’s gift
+4037  Golduck’s gift
+4038  Growlithe’s gift
+4039  Arcanine’s gift
+4040  Poliwag’s gift
+4041  Poliwhirl’s gift
+4042  Poliwrath’s gift
+4043  Abra’s gift
+4044  Kadabra’s gift
+4045  Alakazam’s gift
+4046  Machop’s gift
+4047  Machoke’s gift
+4048  Machamp’s gift
+4049  Bellsprout’s gift
+4050  Weepinbell’s gift
+4051  Victreebel’s gift
+4052  Geodude’s gift
+4053  Graveler’s gift
+4054  Golem’s gift
+4055  Slowpoke’s gift
+4056  Slowbro’s gift
+4057  Magnemite’s gift
+4058  Magneton’s gift
+4059  Grimer’s gift
+4060  Muk’s gift
+4061  Gastly’s gift
+4062  Haunter’s gift
+4063  Gengar’s gift
+4064  Onix’s gift
+4065  Voltorb’s gift
+4066  Electrode’s gift
+4067  Exeggcute’s gift
+4068  Exeggutor’s gift
+4069  Hitmonlee’s gift
+4070  Hitmonchan’s gift
+4071  Koffing’s gift
+4072  Weezing’s gift
+4073  Chansey’s gift
+4074  Tangela’s gift
+4075  Mr. Mime’s gift
+4076  Scyther’s gift
+4077  Electabuzz’s gift
+4078  Magmar’s gift
+4079  Pinsir’s gift
+4080  Magikarp’s gift
+4081  Gyarados’s gift
+4082  Lapras’s gift
+4084  Eevee’s gift
+4085  Vaporeon’s gift
+4086  Jolteon’s gift
+4087  Flareon’s gift
+4088  Porygon’s gift
+4089  Aerodactyl’s gift
+4090  Snorlax’s gift
+4094  Dratini’s gift
+4095  Dragonair’s gift
+4096  Dragonite’s gift
+4099  Cyndaquil’s gift
+4100  Quilava’s gift
+4101  Typhlosion’s gift
+4102  Hoothoot’s gift
+4103  Noctowl’s gift
+4104  Spinarak’s gift
+4105  Ariados’s gift
+4106  Crobat’s gift
+4107  Pichu’s gift
+4108  Cleffa’s gift
+4109  Igglybuff’s gift
+4110  Mareep’s gift
+4111  Flaaffy’s gift
+4112  Ampharos’s gift
+4113  Bellossom’s gift
+4114  Marill’s gift
+4115  Azumarill’s gift
+4116  Politoed’s gift
+4117  Wooper’s gift
+4118  Espeon’s gift
+4119  Umbreon’s gift
+4120  Murkrow’s gift
+4121  Slowking’s gift
+4122  Misdreavus’s gift
+4123  Steelix’s gift
+4124  Scizor’s gift
+4125  Heracross’s gift
+4126  Delibird’s gift
+4127  Porygon2’s gift
+4128  Tyrogue’s gift
+4129  Hitmontop’s gift
+4130  Elekid’s gift
+4131  Magby’s gift
+4132  Blissey’s gift
+4136  Larvitar’s gift
+4137  Pupitar’s gift
+4138  Tyranitar’s gift
+4141  Torchic’s gift
+4142  Combusken’s gift
+4143  Blaziken’s gift
+4144  Lotad’s gift
+4145  Lombre’s gift
+4146  Ludicolo’s gift
+4147  Wingull’s gift
+4148  Pelipper’s gift
+4149  Ralts’s gift
+4150  Kirlia’s gift
+4151  Gardevoir’s gift
+4152  Makuhita’s gift
+4153  Hariyama’s gift
+4154  Azurill’s gift
+4155  Sableye’s gift
+4156  Mawile’s gift
+4157  Plusle’s gift
+4158  Minun’s gift
+4159  Volbeat’s gift
+4160  Illumise’s gift
+4161  Gulpin’s gift
+4162  Swalot’s gift
+4163  Torkoal’s gift
+4164  Trapinch’s gift
+4165  Vibrava’s gift
+4166  Flygon’s gift
+4167  Cacnea’s gift
+4168  Cacturne’s gift
+4169  Duskull’s gift
+4170  Dusclops’s gift
+4171  Beldum’s gift
+4172  Metang’s gift
+4173  Metagross’s gift
+4175  Piplup’s gift
+4176  Prinplup’s gift
+4177  Empoleon’s gift
+4178  Kricketot’s gift
+4179  Kricketune’s gift
+4180  Cranidos’s gift
+4181  Rampardos’s gift
+4182  Shieldon’s gift
+4183  Bastiodon’s gift
+4184  Combee’s gift
+4185  Vespiquen’s gift
+4186  Shellos’s gift
+4187  Shellos’s gift
+4188  Gastrodon’s gift
+4189  Gastrodon’s gift
+4190  Drifloon’s gift
+4191  Drifblim’s gift
+4192  Mismagius’s gift
+4193  Honchkrow’s gift
+4194  Mime Jr.’s gift
+4195  Happiny’s gift
+4196  Chatot’s gift
+4197  Munchlax’s gift
+4198  Riolu’s gift
+4199  Lucario’s gift
+4200  Magnezone’s gift
+4201  Electivire’s gift
+4202  Magmortar’s gift
+4203  Leafeon’s gift
+4204  Glaceon’s gift
+4205  Porygon-Z’s gift
+4206  Gallade’s gift
+4207  Dusknoir’s gift
+4208  Snivy’s gift
+4209  Servine’s gift
+4210  Serperior’s gift
+4211  Drilbur’s gift
+4212  Excadrill’s gift
+4213  Audino’s gift
+4214  Timburr’s gift
+4215  Gurdurr’s gift
+4216  Conkeldurr’s gift
+4217  Trubbish’s gift
+4218  Garbodor’s gift
+4219  Zorua’s gift
+4220  Zoroark’s gift
+4221  Minccino’s gift
+4222  Cinccino’s gift
+4223  Litwick’s gift
+4224  Lampent’s gift
+4225  Chandelure’s gift
+4226  Froakie’s gift
+4227  Frogadier’s gift
+4228  Greninja’s gift
+4229  Tyrunt’s gift
+4230  Tyrantrum’s gift
+4231  Amaura’s gift
+4232  Aurorus’s gift
+4233  Sylveon’s gift
+4234  Dedenne’s gift
+4235  Goomy’s gift
+4236  Sliggoo’s gift
+4237  Goodra’s gift
+4238  Rowlet’s gift
+4239  Dartrix’s gift
+4240  Decidueye’s gift
+4241  Grubbin’s gift
+4242  Charjabug’s gift
+4243  Vikavolt’s gift
+4244  Mimikyu’s gift
+4245  Scorbunny’s gift
+4246  Raboot’s gift
+4247  Cinderace’s gift
+4248  Skwovet’s gift
+4249  Rookidee’s gift
+4250  Corvisquire’s gift
+4251  Corviknight’s gift
+4252  Cramorant’s gift
+4253  Toxel’s gift
+4254  Toxtricity’s gift
+4255  Toxtricity’s gift
+4256  Dreepy’s gift
+4257  Drakloak’s gift
+4258  Dragapult’s gift
+4259  Sprigatito’s gift
+4260  Floragato’s gift
+4261  Meowscarada’s gift
+4262  Pawmi’s gift
+4263  Pawmo’s gift
+4264  Pawmot’s gift
+4265  Charcadet’s gift
+4266  Armarouge’s gift
+4267  Ceruledge’s gift
+4268  Tinkatink’s gift
+4269  Tinkatuff’s gift
+4270  Tatsugiri’s gift
+4271  Tatsugiri’s gift
+4272  Tatsugiri’s gift
+4273  Clodsire’s gift
+4274  Gimmighoul’s gift
+4275  Gholdengo’s gift
+4300  Big Bargain Sale!
+4301  Hi, Dad!
+4302  Comfy Living (Vol. 36)
+4303  Sabrina Sets Sights on Big Screen!
+4304  Photo #6
+4305  Daily Porygon2 notes
+4307  Photo #7
+4308  This Week’s Must-See Highlights
+4309  someone’s journal #1
+4310  someone’s journal #2
+4317  stone tiling
+4318  wooden wall
+4319  stylish stone flooring
+4320  wooden flooring
+4321  fluffy flooring
+4322  arched tiling
+4323  mosaic tiling
+4324  starry-sky wall
+4325  woven carpeting
+4326  gold wall
+4327  stylish gold wall
+4328  patterned aged-stone wall
+4329  aged-stone wall
+4330  aged-stone flooring
+4331  warning wall
+4332  crystal wall
+4333  modern carpeting
+4334  iron-plate flooring
+4335  shop flooring
+4336  brick wall
+4337  concrete wall
+4338  stone flooring
+4339  lined-stone flooring
+4340  plaster wall
+4341  stone brick wall
+4342  diagonal wooden flooring
+4343  stylish tiling
+4344  brick flooring
+4345  cloth wall
+4346  square tiling
+4347  levee
+4348  cube light
+4349  iron tiling
+4350  dark marble flooring
+4351  simple flooring
+4352  hardwood flooring
+4353  fish-scale tiling
+4354  cobblestone wall
+4355  hay pile
+4356  broken-tiling wall
+4357  painted wall
+4358  striped wall
+4359  cyber flooring
+4360  neon flooring
+4361  rough wall
+4362  modern wall
+4363  iron plating
+4364  hexagonal flooring
+4365  scrap cube
+4366  simple square tiling
+4367  puffy-tree pillar
+4368  felt mat
+4369  triangle-design flooring
+4370  crisscross wooden flooring
+4371  light wooden wall
+4372  light marble flooring
+4373  bronze wall
+4374  stylish bronze wall
+4375  iron wall
+4376  stylish iron wall
+4377  grass flooring
+4378  Poké Ball wall
+4379  polka-dot print
+4380  vertical-stripe print
+4381  horizontal-stripe print
+4382  gingham print
+4383  tartan print
+4384  argyle print
+4385  berry print
+4386  Poké Ball print
+4387  stylish Poké Ball print
+4388  marble
+4389  bubble print
+4390  houndstooth print
+4391  vine print
+4392  swirl print
+4393  winter print
+4394  zig-zag print
+4395  leaf print
+4396  flower print
+4397  star print
+4398  curry print
+4400  jump rope trophy
+4401  jump rope trophy
+4402  jump rope trophy
+4403  jump rope trophy
+4404  jump rope trophy
+4405  jump rope trophy
+4406  jump rope trophy
+4407  jump rope trophy
+4408  jump rope trophy
+4409  jump rope trophy
+4410  jump rope trophy
+4411  jump rope trophy
+4412  jump rope trophy
+4413  jump rope trophy
+4414  jump rope trophy
+4415  jump rope trophy
+4416  jump rope trophy
+4417  jump rope trophy
+4418  jump rope trophy
+4419  jump rope trophy
+4420  jump rope trophy
+4421  jump rope trophy
+4422  jump rope trophy
+4423  jump rope trophy
+4424  jump rope trophy
+4425  jump rope trophy
+4426  jump rope trophy
+4427  jump rope trophy
+4428  jump rope trophy
+4429  jump rope trophy
+4430  jump rope trophy
+4431  jump rope trophy
+4432  jump rope trophy
+4433  jump rope trophy
+4434  jump rope trophy
+4435  jump rope trophy
+4436  jump rope trophy
+4437  jump rope trophy
+4438  jump rope trophy
+4439  jump rope trophy
+4440  jump rope trophy
+4441  jump rope trophy
+4442  jump rope trophy
+4443  jump rope trophy
+4444  jump rope trophy
+4445  jump rope trophy
+4446  jump rope trophy
+4447  jump rope trophy
+4448  jump rope trophy
+4449  jump rope trophy
+4450  jump rope trophy
+4451  jump rope trophy
+4452  jump rope trophy
+4453  jump rope trophy
+4454  jump rope trophy
+4455  jump rope trophy
+4456  jump rope trophy
+4457  jump rope trophy
+4458  jump rope trophy
+4459  jump rope trophy
+4460  jump rope trophy
+4461  jump rope trophy
+4462  jump rope trophy
+4463  jump rope trophy
+4464  jump rope trophy
+4465  jump rope trophy
+4466  jump rope trophy
+4467  jump rope trophy
+4468  jump rope trophy
+4469  jump rope trophy
+4470  jump rope trophy
+4471  jump rope trophy
+4472  jump rope trophy
+4473  jump rope trophy
+4474  jump rope trophy
+4475  jump rope trophy
+4476  jump rope trophy
+4477  jump rope trophy
+4478  jump rope trophy
+4479  jump rope trophy
+4480  jump rope trophy
+4481  jump rope trophy
+4482  jump rope trophy
+4483  jump rope trophy
+4484  jump rope trophy
+4485  jump rope trophy
+4486  jump rope trophy
+4487  jump rope trophy
+4488  jump rope trophy
+4489  jump rope trophy
+4490  jump rope trophy
+4491  jump rope trophy
+4492  jump rope trophy
+4493  jump rope trophy
+4494  jump rope trophy
+4495  jump rope trophy
+4496  jump rope trophy
+4497  jump rope trophy
+4498  jump rope trophy
+4499  jump rope trophy
+4500  hide-and-sneak trophy
+4501  hide-and-sneak trophy
+4502  hide-and-sneak trophy
+4503  hide-and-sneak trophy
+4504  hide-and-sneak trophy
+4505  hide-and-sneak trophy
+4506  hide-and-sneak trophy
+4507  hide-and-sneak trophy
+4508  hide-and-sneak trophy
+4509  hide-and-sneak trophy
+4510  hide-and-sneak trophy
+4511  hide-and-sneak trophy
+4512  hide-and-sneak trophy
+4513  hide-and-sneak trophy
+4514  hide-and-sneak trophy
+4515  hide-and-sneak trophy
+4516  hide-and-sneak trophy
+4517  hide-and-sneak trophy
+4518  hide-and-sneak trophy
+4519  hide-and-sneak trophy
+4520  hide-and-sneak trophy
+4521  hide-and-sneak trophy
+4522  hide-and-sneak trophy
+4523  hide-and-sneak trophy
+4524  hide-and-sneak trophy
+4525  hide-and-sneak trophy
+4526  hide-and-sneak trophy
+4527  hide-and-sneak trophy
+4528  hide-and-sneak trophy
+4529  hide-and-sneak trophy
+4530  hide-and-sneak trophy
+4531  hide-and-sneak trophy
+4532  hide-and-sneak trophy
+4533  hide-and-sneak trophy
+4534  hide-and-sneak trophy
+4535  hide-and-sneak trophy
+4536  hide-and-sneak trophy
+4537  hide-and-sneak trophy
+4538  hide-and-sneak trophy
+4539  hide-and-sneak trophy
+4540  hide-and-sneak trophy
+4541  hide-and-sneak trophy
+4542  hide-and-sneak trophy
+4543  hide-and-sneak trophy
+4544  hide-and-sneak trophy
+4545  hide-and-sneak trophy
+4546  hide-and-sneak trophy
+4547  hide-and-sneak trophy
+4548  hide-and-sneak trophy
+4549  hide-and-sneak trophy
+4550  hide-and-sneak trophy
+4551  hide-and-sneak trophy
+4552  hide-and-sneak trophy
+4553  hide-and-sneak trophy
+4554  hide-and-sneak trophy
+4555  hide-and-sneak trophy
+4556  hide-and-sneak trophy
+4557  hide-and-sneak trophy
+4558  hide-and-sneak trophy
+4559  hide-and-sneak trophy
+4560  hide-and-sneak trophy
+4561  hide-and-sneak trophy
+4562  hide-and-sneak trophy
+4563  hide-and-sneak trophy
+4564  hide-and-sneak trophy
+4565  hide-and-sneak trophy
+4566  hide-and-sneak trophy
+4567  hide-and-sneak trophy
+4568  hide-and-sneak trophy
+4569  hide-and-sneak trophy
+4570  hide-and-sneak trophy
+4571  hide-and-sneak trophy
+4572  hide-and-sneak trophy
+4573  hide-and-sneak trophy
+4574  hide-and-sneak trophy
+4575  hide-and-sneak trophy
+4576  hide-and-sneak trophy
+4577  hide-and-sneak trophy
+4578  hide-and-sneak trophy
+4579  hide-and-sneak trophy
+4580  hide-and-sneak trophy
+4581  hide-and-sneak trophy
+4582  hide-and-sneak trophy
+4583  hide-and-sneak trophy
+4584  hide-and-sneak trophy
+4585  hide-and-sneak trophy
+4586  hide-and-sneak trophy
+4587  hide-and-sneak trophy
+4588  hide-and-sneak trophy
+4589  hide-and-sneak trophy
+4590  hide-and-sneak trophy
+4591  hide-and-sneak trophy
+4592  hide-and-sneak trophy
+4593  hide-and-sneak trophy
+4594  hide-and-sneak trophy
+4595  hide-and-sneak trophy
+4596  hide-and-sneak trophy
+4597  hide-and-sneak trophy
+4598  hide-and-sneak trophy
+4599  hide-and-sneak trophy
+4675  Super Training TV Monthly #10
+4676  Walk Around Lumiose (Vol. 35)
+4677  Lifestyle Studio (Vol. 14)
+4678  Back-Alley Scoop (July Issue)
+4679  PokéWeek (Issue 237)
+4680  Kanto Style (April Issue)
+4681  Paldea Style (Vol. 20)
+4682  Voltage Monthly (May Issue)
+4683  Gym Leader Monthly (Spec. Issue)
+4685  Your Stress Relief Methods
+4686  Drifloon and Me
+4687  Band Members Wanted
+4688  PokéQuiz! Question 53
+4689  Hearthome News
+4690  Tara’s diary
+4691  Pokémon notes
+4692  New employee’s diary
+4693  Super Accurate Personality Test!
+4694  TV Schedule: October 1
+4695  Popular Duo (Feature Article)
+4696  New song lyric ideas
+4697  Pass this on!
+4698  Distant someone’s diary A
+4699  Distant someone’s diary B
+4700  Distant someone’s diary C
+4701  Distant someone’s diary D
+4702  Distant someone’s diary E
+4703  snapshot stage B
+4754  white gift box
+4755  red gift box
+4775  pastel heart print
+4776  heart print
+4777  Team Rocket print
+4778  square Ditto print
+4779  fairy-tale sky print
+4780  Liepard print
+4781  Sweets print
+4782  neon pop print
