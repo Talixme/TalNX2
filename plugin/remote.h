@@ -19,3 +19,5 @@ std::string Remote_RemovePad();
 std::string Remote_GetName(u64 title, std::string* name);
 // also when the game hangs and the HOME button does nothing. what it hasn't saved is lost
 std::string Remote_CloseGame(u64 pid);
+// everything that runs on the console, as pairs of process and title. to see what died
+u32         Remote_ListProcesses(u64* out, u32 most);

@@ -35,7 +35,7 @@ const u8 FlowHelperData[0x100] = { 'N', 'X', 'H', '1' };
 const size_t FlowHelperSize = sizeof(FlowHelperData);
 extern const u8 InjectData[4] = {};
 extern const size_t InjectSize = 0;
-const char AppVersion[] = "1.9.4";
+const char AppVersion[] = "1.9.5";
 
 static void AddRegion(u64 start, u64 size, u32 type, u32 perm) { g_Regions[g_Count++] = { start, (size + 0xFFF) & ~0xFFFull, type, 0, perm, 0, 0, 0 }; }
 

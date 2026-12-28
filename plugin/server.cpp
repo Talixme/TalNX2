@@ -47,6 +47,7 @@ enum ServerOp : u32
     ServerOp_RemovePad,
     ServerOp_GetName,      // title
     ServerOp_CloseGame,    // its process, from hello
+    ServerOp_ListProcesses, // process and title of each
     ServerOp_ScanStart = 140, // type, 0 or 1 for unknown values, low or 1 for only low ones, high, step, regions. ranges
     ServerOp_ScanNext,     // compare, low, high, 1 for not, 1 to compare with the first
     ServerOp_ScanWork,     // milliseconds
@@ -317,6 +318,10 @@ static bool Answer(int socket, const Request& request)
     case ServerOp_CloseGame:
         error = Remote_CloseGame(request.Args[0]);
         say(error, error.empty() ? 0 : TalError_Failed);
+        break;
+    case ServerOp_ListProcesses:
+        reply.Size = Remote_ListProcesses((u64*)g_Reply, 512) * 16;
+        reply.Error = reply.Size == 0 ? TalError_Failed : 0;
         break;
     case ServerOp_GetName:
     {

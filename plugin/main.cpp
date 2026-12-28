@@ -16,7 +16,7 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.9.4";
+extern const char AppVersion[] = "1.9.5";
 static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ValueHeight = 36, WindowHeight = 640; // the list gets what the rest leaves
 static constexpr u64 LookAgainNs = 600000000000; // on github, when the menu opens again
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end

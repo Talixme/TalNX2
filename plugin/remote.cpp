@@ -258,3 +258,20 @@ std::string Remote_Press(const PadInput& input) { return Run(Job_Press, input, n
 std::string Remote_RemovePad() { return Run(Job_RemovePad, {}, nullptr); }
 std::string Remote_GetName(u64 title, std::string* name) { return Run(Job_GetName, {}, nullptr, title, name); }
 std::string Remote_CloseGame(u64 pid) { return Run(Job_CloseGame, {}, nullptr, pid); }
+
+u32 Remote_ListProcesses(u64* out, u32 most)
+{
+    if (R_FAILED(pmdmntInitialize()))
+        return 0;
+    u32 count = 0;
+    // they are numbered from 1 since the console started
+    for (u64 pid = 1; pid < 1024 && count < most; pid++)
+        if (u64 title = 0; R_SUCCEEDED(pmdmntGetProgramId(&title, pid)))
+        {
+            out[count * 2] = pid;
+            out[count * 2 + 1] = title;
+            count++;
+        }
+    pmdmntExit();
+    return count;
+}

@@ -37,8 +37,8 @@ OP_HELLO, OP_INSTALL, OP_REMOVE, OP_DIRECT = 100, 101, 102, 103
 OP_LOAD, OP_TRAINER, OP_SET_ON, OP_SET_VALUE, OP_CLOSE = 110, 111, 112, 113, 114
 OP_LIST_FILES, OP_READ_FILE, OP_WRITE_FILE, OP_DELETE_FILE, OP_SCREENSHOT, OP_PRESS, OP_REMOVE_PAD = 120, 121, 122, 123, 130, 131, 132
 OP_SCAN_START, OP_SCAN_NEXT, OP_SCAN_WORK, OP_SCAN_GO, OP_SCAN_CANCEL, OP_SCAN_END, OP_SCAN_READ = range(140, 147)
-OP_GET_NAME, OP_CLOSE_GAME = 133, 134
-VERSION = "1.9.4"  # of the program, and of the plugin that comes with it
+OP_GET_NAME, OP_CLOSE_GAME, OP_PROCESSES = 133, 134, 135
+VERSION = "1.9.5"  # of the program, and of the plugin that comes with it
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
 CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
@@ -510,6 +510,10 @@ class Client:
     def close_game(self):
         """Also when it hangs and the HOME button does nothing. What it hasn't saved is lost."""
         self.call(OP_CLOSE_GAME, self.hello()["pid"])
+
+    def processes(self):
+        """Everything that runs on the console, as {process: title}"""
+        return dict(struct.iter_unpack("<QQ", self.call(OP_PROCESSES)[1]))
 
 
 def pack_chain(base, offsets, type_, value, on):

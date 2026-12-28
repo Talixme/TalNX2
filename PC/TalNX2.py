@@ -651,7 +651,7 @@ class App(tk.Tk):
                 if turn % 6 == 0:
                     info = client.hello()
                     self.jobs.put(lambda i=info: self.show_game(i))
-                    if turn % 12 == 0 and info.get("flow") and info["error"] in (102, 103) and client.version >= (1, 6) and self.helper_tried != info["pid"] and not self.is_busy:
+                    if turn % 12 == 0 and self.settings.get("helper_auto", True) and info.get("flow") and info["error"] in (102, 103) and client.version >= (1, 6) and self.helper_tried != info["pid"] and not self.is_busy:
                         self.start_helper(client, info["pid"])
                 if client.info.get("error"):
                     continue

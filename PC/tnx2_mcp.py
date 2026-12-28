@@ -294,6 +294,28 @@ def console_close_game(app):
 
 
 @tool
+def console_processes(app):
+    """Everything that runs on the console, and what ended or started since the last time this was used. Use it before and after a crash to see which part of the system died."""
+    now, before = client_of(app, False).processes(), getattr(app, "processes_before", None)
+    app.processes_before = now
+    show = lambda ids, of: ["%d %016X" % (pid, of[pid]) for pid in sorted(ids)]
+    out = {"count": len(now)}
+    if before is None:
+        out["running"] = show(now, now)
+    else:
+        out.update(ended=show(set(before) - set(now), before), started=show(set(now) - set(before), now))
+    return out
+
+
+@tool
+def helper_auto(app, on: bool):
+    """Whether the program puts the helper into games of nx2-flow by itself. Off to see whether a game has a problem without it."""
+    app.settings["helper_auto"] = bool(on)
+    app.save_settings()
+    return "On" if on else "Off, until this turns it on again"
+
+
+@tool
 def console_files(app, path: str = ""):
     """Lists a folder on the console's SD card. Without a path, the one with the cheat files, /talnx2/cheats."""
     client = client_of(app, False)

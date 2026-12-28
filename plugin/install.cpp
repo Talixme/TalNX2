@@ -150,6 +150,21 @@ static std::string GetSetting(const std::string& text, const std::string& name)
 
 struct FlowGame { std::string Home, Log; u64 Main = 0, Title = 0, StartedAt = 0; };
 
+// an old log stays after a game ends, and nx2-flow's own menu can have its code at the same address. the code of a game is a module of its
+// own there, with its file one page before the code
+static bool IsModuleAt(u64 image)
+{
+    std::vector<MemoryInfo> regions;
+    if (Engine_WalkDirect(&regions, 4096) != 0)
+        return false;
+    for (const MemoryInfo& region : regions)
+        if (region.addr == image)
+            return (region.perm & Perm_X) != 0;
+    char magic[4];
+    u64 missing;
+    return Engine_ReadDirect(image + 0x10, magic, sizeof(magic), &missing) == 0 && missing == 0 && memcmp(magic, "NRO0", 4) == 0;
+}
+
 static std::string FindFlowGame(FlowGame* out)
 {
     if (!Overlay_OpenSdCard())
@@ -166,6 +181,9 @@ static std::string FindFlowGame(FlowGame* out)
         u32 word;
         u64 missing;
         if (main == 0 || Engine_ReadDirect(main, &word, sizeof(word), &missing) != 0 || missing != 0)
+            continue;
+        const std::string place = FindBetween(text, "] main: whole, at 0x", ':');
+        if (const u64 image = strtoull(FindBetween(place, "(its image at 0x", ')').c_str(), nullptr, 16); image != 0 && !IsModuleAt(image))
             continue;
         // games often are at the same address, and an old log stays
         const u64 started_at = strtoull(ReadText(path + "/running", 32).c_str(), nullptr, 10);
