@@ -22,7 +22,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 - **El plugin no tiene contraseña.** Mientras está encendido, cualquier dispositivo de tu red local puede leer y cambiar el juego abierto, sacar capturas, pulsar botones y sustituir el archivo de este plugin. Rechaza las direcciones de fuera de la red local. Úsalo solo en una red de confianza y nunca abras su puerto en el router.
 - **No juegues online** con el helper o los cheats puestos.
 - Guarda la partida antes. *Watch* y *Break On Write/Access* han cerrado un juego en una consola real.
-- Solo para juegos de Switch 2.
+- Para juegos de Switch 2, y para los de Switch 1 de 64 bits que nx2-flow abre con su game loader (probado con uno por ahora). No para los de 32 bits.
 
 ## Actualizar
 

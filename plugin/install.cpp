@@ -252,7 +252,9 @@ std::string Install_StartInFlow(u64* title)
     if (!error.empty())
         return error;
     // earlier, the game doesn't have its memory yet, and must not find it in use
-    return game.Log.find("[nvn]") == std::string::npos ? StartingText : Engine_Inject(game.Main, game.Title);
+    // the second one comes after some seconds, for games that don't use nvn
+    const bool has_started = game.Log.find("[nvn]") != std::string::npos || game.Log.find("[watch] look ") != std::string::npos;
+    return has_started ? Engine_Inject(game.Main, game.Title) : StartingText;
 }
 
 std::string Install_AddToFlow(u64* title)

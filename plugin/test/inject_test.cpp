@@ -16,7 +16,7 @@ static constexpr u64 LoaderCode = 0x7000000000, LoaderData = 0x7000002000, MainC
 static constexpr u32 GoodHandle = 0x5501E8, SleepSvc = 0xD4000161;
 static u64 g_HeapSize = 0x400000, g_Target, g_Source, g_TargetSize;
 static MemoryInfo g_Regions[16];
-static int g_Count, g_Sends, g_Starts, g_Mode; // 1: no memory, 2: no mapping, 3: the module fails, 4: the thread is gone, 6: a very large game
+static int g_Count, g_Sends, g_Starts, g_Mode; // 1: no memory, 2: no mapping, 3: the module fails, 4: the thread is gone, 6: a very large game, 7: in a title that has modules too, 8: that title without nx2-flow
 static u64 g_SleepNs;
 __attribute__((section(".data"))) extern const u8 FlowHelperData[0x3000 + 80 + 8] = {};
 extern const size_t FlowHelperSize = sizeof(FlowHelperData);
@@ -173,6 +173,16 @@ int main(int argc, char** argv)
     Add(LoaderCode, 0x1000, MemType_CodeStatic, Perm_Rx); Add(LoaderData, 0x3000, MemType_CodeMutable, Perm_Rw);
     Add(MainCode, 0x4000, MemType_ModuleCodeStatic, Perm_Rx); Add(MainData, 0x4000, MemType_ModuleCodeMutable, Perm_Rw); Add(Heap, 1, MemType_Heap, Perm_Rw);
     if (g_Mode == 6) Add(MainData + 0x4000, 0x10000000, MemType_Reserved + 0x20, Perm_Rw); // so that free memory is far away
+    if (g_Mode >= 7)
+    {
+        const u64 host = 0x6000000000, size = g_Mode == 7 ? 0x10000 : 0x3000;
+        assert(mmap((void*)host, 0x20000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == (void*)host);
+        Add(host, size, MemType_CodeStatic, Perm_Rx); Add(host + 0x18000, 0x4000, MemType_CodeStatic, Perm_Rx); Add(host + 0x1C000, 0x1000, MemType_CodeMutable, Perm_Rw);
+        const GameInfo info = Engine_GetInfo();
+        printf("flow %d, %zu modules, build \"%s\"\n", info.IsFromFlow, info.Modules.size(), info.BuildId.c_str());
+        assert(info.IsFromFlow == (g_Mode == 7) && info.Modules.size() == (g_Mode == 7 ? 1 : 3) && info.BuildId.empty() == (g_Mode == 7));
+        if (g_Mode == 8) return puts("ok"), 0;
+    }
     const u32 sleep[] = { 0xD4200000 | 0xB << 5, 0xD65F03C0 };
     memcpy((void*)(LoaderCode + 0x100), sleep, 8);
     static u8 before[0x9000]; memcpy(before, (void*)LoaderCode, 0x1000); memcpy(before + 0x1000, (void*)MainCode, 0x4000);
@@ -202,7 +212,7 @@ int main(int argc, char** argv)
     assert(memcmp(before, (void*)LoaderCode, 0x1000 - 100) == 0 && memcmp(before + 0x1000, (void*)MainCode, 0x4000 - 2976) == 0);
     assert(state[0] == 0 && state[1] == 0 && g_Starts <= 1);
     const u64 slept = g_SleepNs; usleep(50000); assert(g_Mode == 4 || g_SleepNs > slept);
-    const bool should_work = g_Mode == 0 || g_Mode == 5 || g_Mode == 6;
+    const bool should_work = g_Mode == 0 || g_Mode == 5 || g_Mode == 6 || g_Mode == 7;
     if (g_Mode == 6) assert(g_Target > MainCode + 0x10000000);
     assert(error.empty() == should_work && (info.Error == 0) == should_work);
     puts("ok");

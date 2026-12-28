@@ -155,6 +155,23 @@ static void FindFlowModule()
     info.Modules = { {}, { main.Start, main.CodeEnd, GetDataStart(main), main.End, GetText(e.Memory.ReadBuildId(main)) } };
 }
 
+// homebrew that runs in the place of the game's rtld, which is always small. nx2-flow's game loader is homebrew. it can be the only
+// module, or the title that it runs in still has its own, like civilization 7 does
+static bool IsHomebrew(const std::vector<ModuleInfo>& modules)
+{
+    if (modules.size() == 1)
+        return true;
+    if (modules.empty() || modules[0].CodeEnd - modules[0].Start < 0x10000)
+        return false;
+    bool found = false;
+    g_Engine.Memory.Walk([&](const MemoryInfo& region)
+    {
+        found = region.type == MemType_ModuleCodeStatic && (region.perm & Perm_X) != 0;
+        return !found;
+    });
+    return found;
+}
+
 static void FindModules()
 {
     auto& e = g_Engine;
@@ -171,8 +188,9 @@ static void FindModules()
     {
         info.Modules.push_back({ module.Start, module.CodeEnd, GetDataStart(module), module.End, GetText(e.Memory.ReadBuildId(module)) });
     }
-    // homebrew has a single one, and nx2-flow's game loader is homebrew
-    info.IsFromFlow = info.Modules.size() == 1 || (e.Link != 0 && e.Header.Main != 0);
+    info.IsFromFlow = (e.Link != 0 && e.Header.Main != 0) || IsHomebrew(info.Modules);
+    if (info.IsFromFlow && (e.Link == 0 || e.Header.Main == 0))
+        info.Modules.resize(1); // the others are of a title that doesn't run
     // the game may still be loading
     if (info.Modules.size() < 2)
         return;
