@@ -17,3 +17,5 @@ std::string Remote_Press(const PadInput& input);
 std::string Remote_RemovePad();
 // what the home menu calls a title
 std::string Remote_GetName(u64 title, std::string* name);
+// also when the game hangs and the HOME button does nothing. what it hasn't saved is lost
+std::string Remote_CloseGame(u64 pid);

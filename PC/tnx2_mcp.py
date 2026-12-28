@@ -287,6 +287,13 @@ def console_remove_controller(app):
 
 
 @tool
+def console_close_game(app):
+    """Closes the open game, also when it hangs and the HOME button does nothing. What it hasn't saved is lost, so ask the user before."""
+    client_of(app, False).close_game()
+    return "Closed"
+
+
+@tool
 def console_files(app, path: str = ""):
     """Lists a folder on the console's SD card. Without a path, the one with the cheat files, /talnx2/cheats."""
     client = client_of(app, False)

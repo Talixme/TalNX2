@@ -1,4 +1,5 @@
 #include "remote.h"
+#include "engine.h"
 #include <malloc.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +15,7 @@ static std::string Fail(const char* what, Result rc)
 
 // ---- a service that doesn't answer may only stop this thread, and not the server
 
-enum JobKind { Job_None, Job_Screenshot, Job_Press, Job_RemovePad, Job_GetName };
+enum JobKind { Job_None, Job_Screenshot, Job_Press, Job_RemovePad, Job_GetName, Job_CloseGame };
 static Mutex g_Lock;
 static struct
 {
@@ -161,6 +162,26 @@ static std::string GetName(u64 title, std::string* name)
     return "This title has no name";
 }
 
+static std::string CloseGame(u64 pid)
+{
+    if (pid == 0 || Engine_GetPid() != pid)
+        return "This game isn't open anymore";
+    Result rc = pmshellInitialize();
+    if (R_FAILED(rc))
+        return Fail("The console doesn't let plugins close a game", rc);
+    rc = pmshellTerminateProcess(pid);
+    pmshellExit();
+    if (R_FAILED(rc))
+        return Fail("Can't close the game", rc);
+    for (int i = 0; i < 50; i++)
+    {
+        if (Engine_GetPid() != pid)
+            return "";
+        svcSleepThread(100000000);
+    }
+    return "The console was asked to close the game, but it's still open";
+}
+
 static void WorkThread(void*)
 {
     while (true)
@@ -177,7 +198,7 @@ static void WorkThread(void*)
         }
         u32 size = 0;
         std::string name;
-        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_Screenshot ? TakeScreenshot(&size) : kind == Job_Press ? Press(input) : RemovePad();
+        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_Screenshot ? TakeScreenshot(&size) : kind == Job_Press ? Press(input) : kind == Job_CloseGame ? CloseGame(title) : RemovePad();
         mutexLock(&g_Lock);
         g_Job.Error = error;
         g_Job.Name = name;
@@ -236,3 +257,4 @@ std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size)
 std::string Remote_Press(const PadInput& input) { return Run(Job_Press, input, nullptr); }
 std::string Remote_RemovePad() { return Run(Job_RemovePad, {}, nullptr); }
 std::string Remote_GetName(u64 title, std::string* name) { return Run(Job_GetName, {}, nullptr, title, name); }
+std::string Remote_CloseGame(u64 pid) { return Run(Job_CloseGame, {}, nullptr, pid); }
