@@ -316,6 +316,13 @@ def helper_auto(app, on: bool):
 
 
 @tool
+def helper_remove_all(app):
+    """Takes the helper out of all games on the SD card, and turns off "Helper in all games", which would put it back. Games that are open keep it until they close."""
+    count = client_of(app, False).remove()
+    return "Removed from %d games" % count
+
+
+@tool
 def console_files(app, path: str = ""):
     """Lists a folder on the console's SD card. Without a path, the one with the cheat files, /talnx2/cheats."""
     client = client_of(app, False)
