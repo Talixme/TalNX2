@@ -12,10 +12,56 @@
 static constexpr u64 TimeoutMs = 4000, OpenMs = 100; // the game may be closed at any time, and then nothing may hold it
 static constexpr u32 WriteMax = 0x10000, ReadMax = 0x100000;
 
+// nx2-imgui's leaves out where the stacks can be. in games with 32-bit addresses, their code is there too
+struct GameMemory : Game
+{
+    template<typename F> void Walk(F&& use)
+    {
+        const auto get = [&](u32 address_id, u32 size_id, u64* start, u64* size)
+        {
+            if (R_FAILED(svcGetInfo(start, address_id, Process, 0)) || R_FAILED(svcGetInfo(size, size_id, Process, 0)))
+                *start = *size = 0;
+        };
+        u64 starts[3], sizes[3];
+        get(InfoType_HeapRegionAddress, InfoType_HeapRegionSize, &starts[0], &sizes[0]);
+        get(InfoType_AliasRegionAddress, InfoType_AliasRegionSize, &starts[1], &sizes[1]);
+        get(InfoType_StackRegionAddress, InfoType_StackRegionSize, &starts[2], &sizes[2]);
+        if (starts[2] >> 32 == 0)
+            sizes[2] = 0;
+        MemoryInfo region = {};
+        for (u64 address = 0;; address = region.addr + region.size)
+        {
+            for (int i = 0; i < 3; i++)
+                if (address - starts[i] < sizes[i])
+                    address = starts[i] + sizes[i];
+            if (R_FAILED(kaihenQueryApplicationMemory(&Memory, Process, address, &region)) || region.addr + region.size <= address || !use(region))
+                return;
+        }
+    }
+
+    std::vector<GameModule> FindModules()
+    {
+        std::vector<GameModule> modules;
+        Walk([&](const MemoryInfo& region)
+        {
+            if (region.type == MemType_CodeStatic && (region.perm & Perm_X) != 0)
+                modules.push_back({ region.addr, region.addr + region.size, region.addr + region.size, {} });
+            else if ((region.type == MemType_CodeStatic || region.type == MemType_CodeMutable) && !modules.empty() && modules.back().End == region.addr)
+            {
+                modules.back().End += region.size;
+                if (region.type == MemType_CodeStatic && region.perm == Perm_R)
+                    modules.back().Constants.push_back(region);
+            }
+            return true;
+        });
+        return modules;
+    }
+};
+
 static Mutex g_Lock;
 static struct
 {
-    Game     Memory;
+    GameMemory Memory;
     u64      Pid, Link;
     u32      Id;
     bool     IsWaiting; // the last command didn't end in time
@@ -66,7 +112,16 @@ static u32 Enter()
     if (pid == 0)
         return TalError_NoGame;
     e.Info.Result = e.Memory.Open(pid);
-    return R_FAILED(e.Info.Result) ? TalError_NoAccess : TalError_None;
+    if (R_SUCCEEDED(e.Info.Result))
+        return TalError_None;
+    // without its handle, but the id is enough to add the helper. that opens the game's side of the connection too
+    if (e.Info.ProgramId == 0 && R_SUCCEEDED(pmdmntInitialize()))
+    {
+        if (R_FAILED(pmdmntGetProgramId(&e.Info.ProgramId, pid)))
+            e.Info.ProgramId = 0;
+        pmdmntExit();
+    }
+    return TalError_NoAccess;
 }
 
 static void Leave()
@@ -214,6 +269,7 @@ GameInfo Engine_GetInfo()
     }
     e.Info.Pid = e.Pid;
     e.Info.Error = error;
+    e.Info.Is32Bit = error == 0 && e.Header.Bits == 32;
     return e.Info;
 }
 
@@ -709,7 +765,7 @@ const char* GetErrorText(u32 error)
     case TalError_CantWatch:   return "This memory can't be watched";
     case TalError_NoEntry:     return "Can't get the faults of this game";
     case TalError_NoGame:      return "No game is running";
-    case TalError_NoAccess:    return "Can't reach this game (attach = 1?)";
+    case TalError_NoAccess:    return "Can't reach this game without the helper";
     case TalError_NoHelper:    return "The helper isn't in this game";
     case TalError_OldHelper:   return "The helper is another version";
     case TalError_Timeout:     return "The game doesn't answer (paused?)";

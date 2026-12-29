@@ -9,8 +9,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
-const u8 HelperData[0x100] = { 'N', 'S', 'O', '0' }, FlowHelperData[0x100] = {};
-const size_t HelperSize = 0x100, FlowHelperSize = 0x100;
+const u8 HelperData[0x100] = { 'N', 'S', 'O', '0' }, Helper32Data[0x120] = "NSO0................................................................", FlowHelperData[0x100] = {};
+const size_t Helper32Size = sizeof(Helper32Data), HelperSize = 0x100, FlowHelperSize = 0x100;
 void Overlay_Log(const char*, ...) {}
 bool Overlay_OpenSdCard() { return true; }
 bool Overlay_ReplaceFile(const char* path, const char*, const void* data, size_t size) { FILE* f = fopen(path, "wb"); if (f == nullptr) return false; fwrite(data, 1, size, f); return fclose(f) == 0; }
@@ -150,18 +150,28 @@ int main()
     game.Pid = 8; game.BuildId = "D00E4F399E411D06"; game.IsFromFlow = true;
     Check(Install_FindTitle(game, &name) == game.ProgramId, "the game loader knows it already");
 
-    // the helper can't go into 32-bit games, and is taken out of them
+    // each game gets the helper that fits its code, also if it has the other one
     const auto npdm = [](char flags) { std::string t(0x80, 0); memcpy(t.data(), "META", 4); t[12] = flags; return t; };
-    const std::string games = "sdmc:/nx2-flow/games/", ours((const char*)HelperData, sizeof(HelperData));
+    const std::string games = "sdmc:/nx2-flow/games/", ours((const char*)HelperData, sizeof(HelperData)), ours32((const char*)Helper32Data, sizeof(Helper32Data));
     for (const auto& [game, flags] : { std::pair("Old", 4), std::pair("New", 5) })
     {
         Write(games + game + "/exefs/main", "x", 0);
         Write(games + game + "/exefs/main.npdm", npdm(flags), 0);
     }
-    const auto has = [&](const char* game) { struct stat s; return stat((games + game + "/exefs/subsdk7").c_str(), &s) == 0; };
-    Check(Install_Prepare() >= 1 && has("New") && !has("Old"), "only 64-bit games get the helper");
+    const auto read = [&](const std::string& path) { std::string text(0x20000, 0); FILE* f = fopen(path.c_str(), "rb"); text.resize(f ? fread(text.data(), 1, text.size(), f) : 0); if (f) fclose(f); return text; };
+    const auto has = [&](const char* game) { const std::string text = read(games + game + "/exefs/subsdk7"); return text.empty() ? 0 : text == ours32 ? 32 : text == ours ? 64 : 1; };
+    Check(Install_Prepare() >= 1 && has("New") == 64 && has("Old") == 32, "both kinds of games get their helper");
+    Check(Install_Prepare() == 0, "once");
     Write(games + "Old/exefs/subsdk7", ours, 0);
-    Install_Prepare();
-    Check(has("New") && !has("Old"), "it's taken out of a 32-bit game");
+    Write(games + "New/exefs/subsdk7", ours32, 0);
+    Check(Install_Prepare() == 2 && has("New") == 64 && has("Old") == 32, "the wrong one is replaced");
+    // an installed game, that has no folder
+    const std::string installed = "sdmc:/kaihen/contents/0100152000022000/exefs/subsdk7";
+    Check(Install_Add(0x0100152000022000, true).empty() && read(installed) == ours32 && Install_IsAdded(0x0100152000022000), "an installed 32-bit game");
+    Check(Install_Prepare() == 0 && read(installed) == ours32, "which stays");
+    std::string older = ours32;
+    older[0x50] ^= 1;
+    Write(installed, older, 0);
+    Check(Install_Prepare() == 1 && read(installed) == ours32, "and gets newer ones of its kind");
     puts("ok");
 }

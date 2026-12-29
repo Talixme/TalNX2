@@ -79,6 +79,7 @@ struct TalFreeze
 
 enum TalRelocKind : u32
 {
+    // in 32-bit games the first and the last one are the address itself, behind ldr pc, [pc, #-4]. nothing is too far away for that
     TalReloc_Branch,   // b or bl to the target, an absolute address
     TalReloc_Original, // three words for the instruction that the hook replaced
     TalReloc_Return,   // b to behind the hook
@@ -105,7 +106,7 @@ struct TalRecord
     u32 Hits, Matched;
     u64 Uses[TalUniqueCount]; // different addresses that it used
     u32 UseHits[TalUniqueCount];
-    u64 X[31], Sp, Flags; // the last time it matched
+    u64 X[31], Sp, Flags; // the last time it matched. in 32-bit games these are r0 to r15
     u64 D[32];
 };
 
@@ -138,7 +139,7 @@ struct TalLink
     // from the plugin
     u32 Op, Reserved;
     u64 Args[8];
-    u32 CommandId, Reserved2; // written after the rest
+    u32 CommandId, Bits; // the first one is written after the rest. bits is 32 if the game has 32-bit code, and 0 for 64
     // from the module
     u64 Rets[8];
     u32 Error, DoneId;

@@ -35,6 +35,7 @@ static inline void mutexLock(Mutex* m) { pthread_mutex_lock(&m->m); }
 static inline void mutexUnlock(Mutex* m) { pthread_mutex_unlock(&m->m); }
 static inline Result pmdmntInitialize() { return 0; }
 static inline void pmdmntExit() {}
+inline Result pmdmntGetProgramId(u64* out, u64) { *out = 0; return 1; }
 Result pmdmntGetApplicationProcessId(u64* pid);
 static inline Result fsdevCommitDevice(const char*) { return 0; }
 struct Thread { pthread_t t; void (*f)(void*); };

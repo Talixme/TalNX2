@@ -11,6 +11,7 @@ static u64 g_OwnStart, g_OwnEnd;
 static constexpr u64 ChunkSize = 0x4000, PageSize = 0x1000;
 static constexpr u64 MaxNs = 60000000;
 static constexpr int BlockSize = 64;
+static constexpr u32 PointerSize = sizeof(uintptr_t); // 32-bit games have smaller ones
 
 static u64 Now() { return armTicksToNs(armGetSystemTick()); }
 
@@ -199,7 +200,7 @@ static u32 FindPattern(const u64* args, u64* rets)
 static u32 FindPointers(const u64* args, u64* rets)
 {
     const u64 target_count = args[2], range = args[3];
-    if (target_count == 0 || target_count > TalInputSize / 8 || args[0] % 8 != 0)
+    if (target_count == 0 || target_count > TalInputSize / 8 || args[0] % PointerSize != 0)
         return TalError_BadArgument;
     const u64* targets = (const u64*)g_Input;
     const u64 lowest = targets[0] - range, highest = targets[target_count - 1];
@@ -208,8 +209,8 @@ static u32 FindPointers(const u64* args, u64* rets)
     u32 count = 0;
     rets[0] = Walk(args[0], args[1], args[4], &rets[2], [&](u64 address, u64 size, u64)
     {
-        const u64* values = (const u64*)address;
-        const u64 total = size / 8;
+        const uintptr_t* values = (const uintptr_t*)address;
+        const u64 total = size / PointerSize;
         if (count + total > capacity)
             return false;
         for (u64 i = 0; i < total; i++)
@@ -228,7 +229,7 @@ static u32 FindPointers(const u64* args, u64* rets)
                     end = middle;
             }
             if (begin < target_count && targets[begin] - value <= range)
-                out[count++] = { address + i * 8, value };
+                out[count++] = { address + i * PointerSize, value };
         }
         return true;
     });
@@ -347,9 +348,9 @@ static u64 Resolve(const TalFreeze& freeze)
     MemoryInfo info;
     for (u32 i = 0; i < freeze.Depth && i < 8; i++)
     {
-        if (address % 8 != 0 || !FindMemory(address, 8, &info))
+        if (address % PointerSize != 0 || !FindMemory(address, PointerSize, &info))
             return 0;
-        address = *(const volatile u64*)address;
+        address = *(const volatile uintptr_t*)address;
         if (address == 0)
             return 0;
         address += freeze.Offsets[i];

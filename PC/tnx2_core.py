@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+import tnx2_arm32 as arm32
+
 try:
     import capstone
     from capstone import arm64_const as A64
@@ -38,7 +40,7 @@ OP_LOAD, OP_TRAINER, OP_SET_ON, OP_SET_VALUE, OP_CLOSE = 110, 111, 112, 113, 114
 OP_LIST_FILES, OP_READ_FILE, OP_WRITE_FILE, OP_DELETE_FILE, OP_SCREENSHOT, OP_PRESS, OP_REMOVE_PAD = 120, 121, 122, 123, 130, 131, 132
 OP_SCAN_START, OP_SCAN_NEXT, OP_SCAN_WORK, OP_SCAN_GO, OP_SCAN_CANCEL, OP_SCAN_END, OP_SCAN_READ = range(140, 147)
 OP_GET_NAME, OP_CLOSE_GAME, OP_PROCESSES = 133, 134, 135
-VERSION = "1.9.8"  # of the program, and of the plugin that comes with it
+VERSION = "1.10.1"  # of the program, and of the plugin that comes with it
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
 CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
@@ -55,7 +57,7 @@ ERRORS = {
     5: "No space left for hooks near the game's code. Restart the game to free it", 6: "Can't hook between LDXR and STXR, the game would hang",
     7: "This instruction can't be moved (ADR or LDR literal). Hook the one before or after it", 8: "There is already a hook at this address",
     9: "That isn't on", 10: "The console doesn't let this memory be watched, because the graphics chip or a service shares it. Use Find Writers By Offset",
-    11: "Can't catch memory faults in this game. Use Find Writers By Offset", 100: "No game is running", 101: "Can't reach the game. Set attach = 1 under [modules] in /kaihen/config/kaihen.ini",
+    11: "Can't catch memory faults in this game. Use Find Writers By Offset", 100: "No game is running", 101: "Can't reach this game without the helper. Press Install Helper, close the game and start it again",
     102: "The helper isn't in this game. Press Install Helper, close the game and start it again the same way",
     103: "The game has another version of the helper. Press Install Helper",
     104: "The game doesn't answer. Is it paused in the HOME menu?", 105: "Lost the connection to the game",
@@ -164,6 +166,8 @@ class Client:
 
     def hello(self):
         self.info = json.loads(self.call(OP_HELLO)[1].decode("utf-8", "replace"))
+        if self.info.get("error") == 0:
+            set_bits(self.info.get("bits", 64))
         return self.info
 
     @property
@@ -357,7 +361,9 @@ class Client:
             for r in RECORD.iter_unpack(data):
                 out.append({"address": r[0], "on": r[12], "hits": r[14], "matched": r[15],
                             "uses": [(a, n) for a, n in zip(r[16:28], r[28:40]) if n],
-                            "x": list(r[40:71]), "sp": r[71], "flags": r[72], "d": list(r[73:105])})
+                            "x": list(r[40:71]), "sp": r[71], "flags": r[72],
+                            # in 32-bit games d0 is s0 and s1
+                            "d": [r[73 + i // 2] >> i % 2 * 32 & 0xFFFFFFFF for i in range(32)] if BITS == 32 else list(r[73:105])})
         return out
 
     # ---- the debugger
@@ -396,9 +402,9 @@ class Client:
 
     # ---- the plugin
 
-    def install(self):
+    def install(self, bits=0):
         """Whether the game has to be started again, and why. Games of nx2-flow's game loader get the helper right away."""
-        rets, text = self.call(OP_INSTALL)
+        rets, text = self.call(OP_INSTALL, bits)
         if self.version < (1, 6):
             return True, ""
         return bool(rets[1]), bytes(text).decode("utf-8", "replace")
@@ -857,8 +863,8 @@ class Module:
         self.bss, dynamic = found
         tags, relocations = {}, []
         while True:
-            tag, value = struct.unpack_from("<QQ", self.data, dynamic)
-            dynamic += 16
+            tag, value = struct.unpack_from("<II" if BITS == 32 else "<QQ", self.data, dynamic)
+            dynamic += BITS // 4
             if tag == 0:
                 break
             tags.setdefault(tag, value - self.start if self.start <= value < self.start + self.size else value)
@@ -866,18 +872,25 @@ class Module:
         if 4 in tags:
             count = struct.unpack_from("<I", self.data, tags[4] + 4)[0]
         else:
-            count = (strings - table) // 24 if strings > table else 0
+            count = (strings - table) // (16 if BITS == 32 else 24) if strings > table else 0
 
         def name(index):
             end = self.data.index(0, strings + index)
             return self.data[strings + index:end].decode("utf-8", "replace")
         every = []
         for i in range(count):
-            text, info, _, section, value, size = struct.unpack_from("<IBBHQQ", self.data, table + i * 24)
+            if BITS == 32:
+                text, value, size, info, _, section = struct.unpack_from("<IIIBBH", self.data, table + i * 16)
+            else:
+                text, info, _, section, value, size = struct.unpack_from("<IBBHQQ", self.data, table + i * 24)
             every.append(name(text))
             if section and every[-1]:
                 self.symbols.append((every[-1], value, size, info & 15))
-        for start, size in ((tags.get(7), tags.get(8, 0)), (tags.get(23), tags.get(2, 0))):
+        if BITS == 32:
+            for start, size in ((tags.get(17), tags.get(18, 0)), (tags.get(23), tags.get(2, 0))):
+                if start is not None:
+                    relocations += ((offset, info >> 8 << 32, 0) for offset, info in struct.iter_unpack("<II", self.data[start:start + size - size % 8]))
+        for start, size in () if BITS == 32 else ((tags.get(7), tags.get(8, 0)), (tags.get(23), tags.get(2, 0))):
             if start is not None:
                 relocations += struct.iter_unpack("<QQq", self.data[start:start + size - size % 24])
         for offset, info, _ in relocations:
@@ -886,18 +899,22 @@ class Module:
 
     def rebase(self):
         """Pointers into the module start at 0 too."""
-        start = (self.code_size + 7) & ~7
-        end = len(self.data) & ~7
-        values = np.frombuffer(bytes(self.data[start:end]), "<u8").copy()
+        step = pointer_size()
+        start = (self.code_size + step - 1) & -step
+        end = len(self.data) & -step
+        values = np.frombuffer(bytes(self.data[start:end]), "<u%d" % step).copy()
         inside = (values >= self.start) & (values < self.start + self.size)
-        values[inside] -= np.uint64(self.start)
+        values[inside] -= values.dtype.type(self.start)
         self.data[start:end] = values.tobytes()
 
     def to_elf(self):
-        names, texts, symbols = {}, bytearray(b"\0"), [struct.pack("<IBBHQQ", 0, 0, 0, 0, 0, 0)]
+        names, texts, symbols = {}, bytearray(b"\0"), [bytes(16 if BITS == 32 else 24)]
         sections = [("", 0, 0, 0, 0, 0, 0, 0, 0)]
         rodata, data_end = self.code_size, min(self.bss, len(self.data))
         places = [(".text", 1, 6, 0, self.code_size), (".rodata", 1, 2, rodata, self.data_start), (".data", 1, 3, self.data_start, data_end), (".bss", 8, 3, data_end, self.size)]
+
+        def pack_symbol(text, info, section, value, size):
+            return struct.pack("<IIIBBH", text, value, size, info, 0, section) if BITS == 32 else struct.pack("<IBBHQQ", text, info, 0, section, value, size)
 
         def add_text(text):
             if text not in names:
@@ -906,10 +923,10 @@ class Module:
             return names[text]
         for text, value, size, kind in self.symbols:
             section = next((i for i, p in enumerate(places, 1) if p[3] <= value < p[4]), 0xFFF1)
-            symbols.append(struct.pack("<IBBHQQ", add_text(text), 0x10 | kind, 0, section, value, size))
+            symbols.append(pack_symbol(add_text(text), 0x10 | kind, section, value, size))
         for offset, text in self.imports:  # the place that has the pointer to it
             section = next((i for i, p in enumerate(places, 1) if p[3] <= offset < p[4]), 0xFFF1)
-            symbols.append(struct.pack("<IBBHQQ", add_text("ptr_" + text), 0x11, 0, section, offset, 8))
+            symbols.append(pack_symbol(add_text("ptr_" + text), 0x11, section, offset, pointer_size()))
         page, body = 0x1000, bytearray(self.data[:data_end])
         first = page
         sections += [(n, t, f, a, first + a, max(0, e - a), 0, 0, 16) for n, t, f, a, e in places]
@@ -918,7 +935,7 @@ class Module:
         body += b"".join(symbols)
         text_at = first + len(body)
         body += texts
-        sections.append((".symtab", 2, 0, 0, symbol_at, len(symbols) * 24, 6, 1, 8))
+        sections.append((".symtab", 2, 0, 0, symbol_at, len(symbols) * len(symbols[0]), 6, 1, pointer_size()))
         sections.append((".strtab", 3, 0, 0, text_at, len(texts), 0, 0, 1))
         shown, places_of = bytearray(), []
         for s in sections + [(".shstrtab",)]:
@@ -929,8 +946,13 @@ class Module:
         body += bytes(-len(body) % 8)
         table_at = first + len(body)
         for s, text in zip(sections, places_of):
-            body += struct.pack("<IIQQQQIIQQ", text, s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], 24 if s[1] == 2 else 0)
+            body += struct.pack("<10I" if BITS == 32 else "<IIQQQQIIQQ", text, s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], len(symbols[0]) if s[1] == 2 else 0)
         loads = [(5, 0, self.code_size, self.code_size), (4, rodata, self.data_start - rodata, self.data_start - rodata), (6, self.data_start, data_end - self.data_start, self.size - self.data_start)]
+        if BITS == 32:
+            head = struct.pack("<16sHHIIIIIHHHHHH", b"\x7fELF\1\1\1", 3, 40, 1, 0, 52, table_at, 0x05000000, 52, 32, len(loads), 40, len(sections), len(sections) - 1)
+            for flags, address, in_file, in_memory in loads:
+                head += struct.pack("<8I", 1, first + address, address, address, in_file, in_memory, flags, page)
+            return head + bytes(first - len(head)) + bytes(body)
         head = struct.pack("<16sHHIQQQIHHHHHH", b"\x7fELF\2\1\1", 3, 183, 1, 0, 64, table_at, 0, 64, 56, len(loads), 64, len(sections), len(sections) - 1)
         for flags, address, in_file, in_memory in loads:
             head += struct.pack("<IIQQQQQQ", 1, flags, first + address, address, address, in_file, in_memory, page)
@@ -957,6 +979,30 @@ def dump_module(client, index=1, code=None, progress=None, max_data=0x20000000):
 
 # ---------------------------------------------------------------- code
 
+BITS = 64  # of the code in the running game, or in the open trainer. 32 for some games of the first Switch
+
+
+def set_bits(bits):
+    global BITS
+    BITS = 32 if bits == 32 else 64
+
+
+def pointer_size():
+    return BITS // 8
+
+
+def register_names():
+    return arm32.NAMES if BITS == 32 else ["x%d" % i for i in range(31)] + ["sp"]
+
+
+def pointer_type():
+    return "u%d" % BITS
+
+
+def nop():
+    return arm32.NOP if BITS == 32 else 0xD503201F
+
+
 def parse_pattern(text):
     """'FD 7B ?? A9' -> bytes and masks"""
     text = text.replace(",", " ").strip()
@@ -982,6 +1028,8 @@ def signed(value, bits):
 
 def assemble(text, address=0):
     """One or more instructions -> list of words. Branch targets are absolute addresses."""
+    if BITS == 32:
+        return arm32.assemble(text, address)
     if keystone is None:
         raise RuntimeError("keystone-engine isn't installed. Run: pip install keystone-engine")
     ks = keystone.Ks(keystone.KS_ARCH_ARM64, keystone.KS_MODE_LITTLE_ENDIAN)
@@ -1002,6 +1050,8 @@ def assemble(text, address=0):
 
 def decode_access(word):
     """How an instruction uses memory: (base, offset, index, shift, extend, size), is_store, is_float. None if it doesn't, or uses a literal."""
+    if BITS == 32:
+        return arm32.decode_access(word)
     size_bits, vector = word >> 30, word >> 26 & 1
     rn = word >> 5 & 31
     if word & 0x3A000000 == 0x28000000:  # pairs
@@ -1061,6 +1111,8 @@ def next_addresses(word, pc, x, flags, over=False):
 
 # bits of an instruction that change when the game is built again
 def variable_mask(word):
+    if BITS == 32:
+        return arm32.variable_mask(word)
     if word & 0x7C000000 == 0x14000000:  # b, bl
         return 0x03FFFFFF
     if word & 0x1F000000 == 0x10000000:  # adr, adrp
@@ -1079,8 +1131,9 @@ class Code:
         self.data, self.code_size, self.build, self.base = data, code_size & ~3, build, base
         self.words = np.frombuffer(data, "<u4", self.code_size // 4)
         self._calls = self._refs = self._strings = self._starts = None
+        self.is_32_bit = BITS == 32
         if capstone:
-            self.cs = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
+            self.cs = arm32.make_disassembler() if self.is_32_bit else capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
             self.cs.detail = False
 
     @classmethod
@@ -1124,6 +1177,10 @@ class Code:
 
     def calls(self):
         """All b and bl: (where, target), sorted by target."""
+        if self._calls is None and self.is_32_bit:
+            where, target = arm32.find_calls(self.words)
+            order = np.argsort(target, kind="stable")
+            self._calls = where[order], target[order]
         if self._calls is None:
             where = np.nonzero((self.words & 0x7C000000) == 0x14000000)[0].astype(np.int64)
             distance = (self.words[where] & 0x3FFFFFF).astype(np.int64)
@@ -1134,6 +1191,8 @@ class Code:
 
     def references(self):
         """Data that code uses with adrp and then add, ldr or str: (where, target), sorted by target."""
+        if self._refs is None and self.is_32_bit:
+            self._refs = arm32.find_references(self.words, len(self.data) + 0x10000000)
         if self._refs is None:
             w = self.words
             at = np.nonzero((w & 0x9F000000) == 0x90000000)[0].astype(np.int64)
@@ -1163,17 +1222,22 @@ class Code:
             self._refs = where[order], target[order]
         return self._refs
 
+    def is_call(self, words):
+        return (words >> 24 & 1 if self.is_32_bit else words >> 31) == 1
+
     def xrefs(self, offset, size=1):
         """[(where, kind)] of what calls, jumps to or uses this place."""
         out = []
         for (where, target), kind in ((self.calls(), "call"), (self.references(), "data")):
             a, b = np.searchsorted(target, [offset, offset + size])
             for at in where[a:b].tolist():
-                out.append((at, kind if kind == "data" or self.word(at) >> 31 else "jump"))
+                out.append((at, kind if kind == "data" or self.is_call(self.word(at)) else "jump"))
         return sorted(out)
 
     def constant(self, value):
         """Where code puts a number of 32 bits into a register: [offset]"""
+        if self.is_32_bit:
+            return arm32.find_constant(self.words, value)
         value &= 0xFFFFFFFF
         w, low, high = self.words, value & 0xFFFF, value >> 16
 
@@ -1198,13 +1262,17 @@ class Code:
         """The likely start of the function around it."""
         if self._starts is None:
             where, target = self.calls()
-            starts = target[(self.words[where >> 2] >> 31) == 1]
+            starts = target[self.is_call(self.words[where >> 2])]
             self._starts = np.unique(starts[(starts >= 0) & (starts < self.code_size)])
         i = np.searchsorted(self._starts, offset, "right") - 1
         best = int(self._starts[i]) if i >= 0 else 0
         # functions that are only called through pointers aren't in the list, but most start by making room on the stack
         for at in range(offset & ~3, max(best, offset - 0x8000), -4):
             word, before = self.word(at), self.word(at - 4)
+            if self.is_32_bit:
+                if arm32.is_start(word):
+                    return at
+                continue
             is_room = word & 0xFFC07FFF == 0xA9807BFD or word & 0xFF8003FF == 0xD10003FF or word & 0xFFE00C1F == 0xF8000C1E & 0xFFE00C1F
             if is_room and (before == 0xD65F03C0 or before & 0xFC000000 == 0x14000000 or before in (0, 0xD503201F)):
                 return at
@@ -1246,6 +1314,8 @@ class Code:
 
     @staticmethod
     def _accesses(w, field_offset, size, stores, loads, kind):
+        if BITS == 32:
+            return arm32.find_accesses(w, field_offset, size, stores, loads, kind)
         vector = (w >> 26 & 1) == 1
         size_bits, opc = w >> 30, w >> 22 & 3
         found = []
@@ -1305,19 +1375,21 @@ def find_objects(client, address, back=0x4000):
     """Objects that the address may be a part of. Objects of C++ start with a pointer to constants of the game:
     [(start of the object, offset of the address in it, vtable)], the closest one first."""
     module = client.info["modules"][1]
-    start = (address - back) & ~7
-    data = np.frombuffer(client.read(start, (address & ~7) - start + 8), "<u8")
+    step = pointer_size()
+    kind = "<u%d" % step
+    start = (address - back) & -step
+    data = np.frombuffer(client.read(start, (address & -step) - start + step), kind)
     low, high = module["code_end"], module["data_start"]
-    hits = np.nonzero((data >= low) & (data < high) & (data % 8 == 0))[0]
+    hits = np.nonzero((data >= low) & (data < high) & (data % step == 0))[0]
     out = []
     pointers = {int(data[i]) for i in hits[-24:]}
     code = {}
     for pointer in pointers:
         # the functions in it are in the code
-        first = np.frombuffer(client.read(pointer, 32), "<u8")
+        first = np.frombuffer(client.read(pointer, 4 * step), kind)
         code[pointer] = int(np.count_nonzero((first >= module["start"]) & (first < module["code_end"])))
     for i in hits[::-1][:24]:
-        at = start + int(i) * 8
+        at = start + int(i) * step
         out.append((at, address - at, int(data[i]), code[int(data[i])]))
     out.sort(key=lambda o: (o[3] == 0, o[1]))
     return [o[:3] for o in out]
@@ -1374,13 +1446,20 @@ class Cave:
 BRANCHES = {"b", "bl", "cbz", "cbnz", "tbz", "tbnz"}
 
 
-def build_cave(text, value_types):
+def is_branch(name):
+    return bool(arm32.BRANCH.fullmatch(name)) if BITS == 32 else name in BRANCHES or name.startswith("b.")
+
+
+def build_cave(text, value_types, bits=None):
     """Assembles code that a hook jumps to. Besides instructions and labels it can have:
         original            the instruction that the hook replaced
         return              goes back to behind the hook. it's also added at the end
         ldr w8, {Name}      loads a value that can be changed (w, x, s or d register)
         b main+0x1234       and bl, to a place in the game
+    In 32-bit games it's like in tnx2_arm32.
     """
+    if (bits or BITS) == 32:
+        return Cave(*arm32.build_cave(text, value_types, SIZES))
     lines, labels, index = [], {}, 0
     for number, line in enumerate(text.splitlines(), 1):
         line = re.sub("(//|;).*", "", line).strip()
@@ -1555,6 +1634,7 @@ class Trainer:
     program: str = ""
     cheats: list = field(default_factory=list)
     version: str = ""  # of the game, like 1.8.0. only for people
+    bits: int = 0      # 32 or 64. 0 before the first hook or patch
 
     @property
     def file_name(self):
@@ -1568,7 +1648,7 @@ class Trainer:
     @classmethod
     def from_json(cls, text):
         data = json.loads(text)
-        trainer = cls(**{k: data[k] for k in ("title", "author", "build", "program")}, version=data.get("version", ""))
+        trainer = cls(**{k: data[k] for k in ("title", "author", "build", "program")}, version=data.get("version", ""), bits=data.get("bits", 64 if data["cheats"] else 0))
         for c in data["cheats"]:
             values = [Value(**v) for v in c.pop("values")]
             trainer.cheats.append(Cheat(values=values, **c))
@@ -1614,7 +1694,7 @@ class Trainer:
                     if action["kind"] == "patch":
                         lines.append("patch=%s;%s;%s" % (site(action), action["off"], action["on"]))
                     elif action["kind"] == "cave":
-                        cave = build_cave(action["asm"], types)
+                        cave = build_cave(action["asm"], types, self.bits)
                         lines.append("cave=%s;%08X;%s;%s;%s" % (site(action), action["original"], struct.pack("<%dI" % len(cave.words), *cave.words).hex().upper(),
                                      ",".join("%X:%X:%X" % r for r in cave.relocs), ",".join("%X:%X" % (w, names.index(n)) for w, n in cave.values)))
                     else:

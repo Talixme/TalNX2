@@ -16,7 +16,7 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.9.8";
+extern const char AppVersion[] = "1.10.1";
 static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ValueHeight = 36, WindowHeight = 640; // the list gets what the rest leaves
 static constexpr u64 LookAgainNs = 600000000000; // on github, when the menu opens again
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
@@ -26,6 +26,7 @@ static std::atomic<int> g_CheatCount; // that are on in the game
 static Mutex    g_Lock;
 static GameInfo g_Game;
 static bool     g_IsInstalled;
+static std::atomic<bool> g_WantsInstall32; // with the next one
 static std::atomic<bool> g_WantsInstall, g_WantsRemove, g_WantsStart, g_WasOpened; // the last two are set when the menu opens
 static std::string g_Message;
 static std::vector<CheatFile> g_Files; // for this version of the game
@@ -135,7 +136,7 @@ static void WorkThread(void*)
             const GameInfo game = Engine_GetInfo();
             std::string name;
             const u64 title = Install_FindTitle(game, &name);
-            const bool is_installed = !game.IsFromFlow && game.ProgramId != 0 && (game.Error == TalError_NoHelper || game.Error == TalError_OldHelper) && Install_IsAdded(game.ProgramId);
+            const bool is_installed = !game.IsFromFlow && game.ProgramId != 0 && (game.Error == TalError_NoHelper || game.Error == TalError_OldHelper || game.Error == TalError_NoAccess) && Install_IsAdded(game.ProgramId);
             mutexLock(&g_Lock);
             g_Game = game;
             g_Title = title;
@@ -246,7 +247,7 @@ static void WorkThread(void*)
         {
             u64 title;
             const GameInfo now = Engine_GetInfo();
-            const bool is_missing = now.Error == TalError_NoHelper || now.Error == TalError_OldHelper;
+            const bool is_missing = now.Error == TalError_NoHelper || now.Error == TalError_OldHelper || now.Error == TalError_NoAccess;
             if (is_missing && now.IsFromFlow)
             {
                 const std::string reason = Install_StartInFlow(&title);
@@ -267,7 +268,7 @@ static void WorkThread(void*)
             }
             else if (is_missing && wants_install)
             {
-                const std::string error = Install_Add(now.ProgramId);
+                const std::string error = Install_Add(now.ProgramId, g_WantsInstall32);
                 SetMessage(!error.empty() ? error : "Added. Close the game and start it again");
                 asked_at = 0;
             }
@@ -344,10 +345,27 @@ static void DrawStatus(const GameInfo& game)
 
 static void DrawInstall(const GameInfo& game)
 {
-    if (game.Error != TalError_NoHelper && game.Error != TalError_OldHelper)
+    const bool is_closed = game.Error == TalError_NoAccess && game.ProgramId != 0;
+    if (game.Error != TalError_NoHelper && game.Error != TalError_OldHelper && !is_closed)
         return;
     if (g_IsInstalled)
         ImGui::TextUnformatted("Close the game and start it again to use cheats");
+    else if (is_closed)
+    {
+        // kaihen has no connection to switch 1 games, and nothing tells which kind it is. a game doesn't start with the wrong one
+        for (const bool is_32_bit : { false, true })
+        {
+            if (is_32_bit)
+                ImGui::SameLine(0, Gap);
+            if (MainButton(is_32_bit ? "Add 32-bit helper" : "Add 64-bit helper", ImVec2((Width - Gap) / 2, ControlHeight)))
+            {
+                g_WantsInstall32 = is_32_bit;
+                g_WantsInstall = true;
+            }
+        }
+        SmallHint("Most Switch 1 games are 64-bit. With the wrong one the game doesn't start.");
+        return;
+    }
     else if (MainButton(game.IsFromFlow ? "Start cheats" : "Add helper to this game", ImVec2(Width, ControlHeight)))
         g_WantsInstall = true;
     SmallHint("Save your game first. Don't play online with it.");

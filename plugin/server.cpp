@@ -107,7 +107,7 @@ static std::string Hello()
     std::string name;
     const u64 title = Install_FindTitle(game, &name);
     std::string text = "{\"version\":" + Quote(AppVersion) + ',' + GetNumber("pid", game.Pid) + ',' + GetNumber("program", title) + ",\"name\":" + Quote(name) + ',' +
-        GetNumber("error", game.Error) + ",\"message\":" + Quote(GetErrorText(game.Error)) + ',' + GetNumber("result", game.Result) + ',' + GetNumber("scan", 1) + ',' + GetNumber("flow", game.IsFromFlow) + ",\"build\":" + Quote(game.BuildId) + ',' +
+        GetNumber("error", game.Error) + ",\"message\":" + Quote(GetErrorText(game.Error)) + ',' + GetNumber("result", game.Result) + ',' + GetNumber("scan", 1) + ',' + GetNumber("flow", game.IsFromFlow) + ',' + GetNumber("bits", game.Is32Bit ? 32 : 64) + ",\"build\":" + Quote(game.BuildId) + ',' +
         GetNumber("installed", game.ProgramId != 0 && Install_IsAdded(game.ProgramId)) + ",\"modules\":[";
     for (const ModuleInfo& module : game.Modules)
         text += std::string(&module == &game.Modules[0] ? "" : ",") + '{' + GetNumber("start", module.Start) + ',' + GetNumber("code_end", module.CodeEnd) + ',' + GetNumber("data_start", module.DataStart) + ',' +
@@ -216,7 +216,7 @@ static bool Answer(int socket, const Request& request)
                 error = Install_AddToFlow(&reply.Rets[0]);
         }
         else
-            error = Install_Add(game.ProgramId);
+            error = Install_Add(game.ProgramId, request.Args[0] == 32);
         reply.Rets[1] = !game.IsFromFlow || !reason.empty();
         const bool failed = !error.empty();
         if (error.empty())

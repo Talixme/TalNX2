@@ -31,11 +31,13 @@ static Mutex g_CodeLock;
 __attribute__((aligned(0x1000))) static TalLink g_Link = { .Magic = TalMagic, .Version = TalVersion };
 const u8 HelperData[0x100] = { 'N', 'S', 'O', '0' };
 const size_t HelperSize = sizeof(HelperData);
+const u8 Helper32Data[0x100] = "NSO0................................................................";
+const size_t Helper32Size = sizeof(Helper32Data);
 const u8 FlowHelperData[0x100] = { 'N', 'X', 'H', '1' };
 const size_t FlowHelperSize = sizeof(FlowHelperData);
 extern const u8 InjectData[4] = {};
 extern const size_t InjectSize = 0;
-const char AppVersion[] = "1.9.8";
+const char AppVersion[] = "1.10.1";
 
 static void AddRegion(u64 start, u64 size, u32 type, u32 perm) { g_Regions[g_Count++] = { start, (size + 0xFFF) & ~0xFFFull, type, 0, perm, 0, 0, 0 }; }
 

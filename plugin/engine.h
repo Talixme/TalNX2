@@ -18,6 +18,7 @@ struct GameInfo
     std::vector<ModuleInfo> Modules; // the second one is the game's own code
     std::string BuildId;             // of that one, 16 digits
     u64  Main, MainEnd;
+    bool Is32Bit;    // only known while the helper runs
     bool IsFromFlow; // started by nx2-flow's game loader, the program is only the title that it runs in
 };
 

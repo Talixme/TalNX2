@@ -8,9 +8,11 @@ Claude Desktop uses the extension TalNX2.mcpb for this, which stays connected wh
     python tnx2_mcp.py
 """
 import base64
+import glob
 import inspect
 import json
 import os
+import re
 import secrets
 import socket
 import struct
@@ -151,8 +153,11 @@ def list_code(app, start, count, data=None):
 
 def registers_of(app, x, sp, q=None, d=None):
     import tnx2_core as core
-    out = {"x%d" % i: app.format_address(v) for i, v in enumerate(x)}
-    out["sp"] = app.format_address(sp)
+    if core.BITS == 32:
+        out = {name: app.format_address(v) for name, v in zip(core.register_names(), x)}
+    else:
+        out = {"x%d" % i: app.format_address(v) for i, v in enumerate(x)}
+        out["sp"] = app.format_address(sp)
     out["floats"] = {"s%d" % i: core.format_value("f32", core.unpack_value("f32", v)) for i, v in enumerate(q or d or []) if v & 0xFFFFFFFF}
     return out
 
@@ -177,7 +182,7 @@ def status(app):
     out = {"program": app.VERSION, "connected": bool(client), "console_ip": ui(app, app.host.get), "busy": app.is_busy, "message": ui(app, lambda: str(app.status.cget("text")))}
     if client:
         info = client.hello()
-        out.update(plugin=info["version"], name=app.name or None, game="%016X" % info["program"] if info["pid"] else None, build=info["build"], started_by_nx2_flow=bool(info.get("flow")),
+        out.update(plugin=info["version"], name=app.name or None, game="%016X" % info["program"] if info["pid"] else None, build=info["build"], started_by_nx2_flow=bool(info.get("flow")), bits=info.get("bits", 64) if info["error"] == 0 else None,
                    ready=info["pid"] != 0 and info["error"] == 0, problem=info["message"] if info["error"] else None, main="%X" % client.main if client.main else None,
                    modules=[{"index": i, "start": "%X" % m["start"], "code": m["code_end"] - m["start"], "size": m["end"] - m["start"], "build": m["build"]} for i, m in enumerate(info["modules"])])
         out["cheats_in_trainer"] = [c.name for c in app.trainer.trainer.cheats]
@@ -225,10 +230,13 @@ def job_cancel(app):
 
 
 @tool
-def install_helper(app):
-    """Puts the helper into the running game. In nx2-flow's game loader that works right away, and the program does it by itself. Otherwise it goes on the SD card, and the user has to close the game and start it again. Only needed when status says that there is no helper, or another version."""
+def install_helper(app, bits: int = 0):
+    """Puts the helper into the running game. In nx2-flow's game loader that works right away, and the program does it by itself. Otherwise it goes on the SD card, and the user has to close the game and start it again. Only needed when status says that there is no helper, or another version.
+    bits: 32 or 64, for games that can't be reached yet (error 101). Most games are 64-bit. 32-bit ones are for example Mario Kart 8 Deluxe and Monster Hunter Generations. With the wrong one the game doesn't start, until helper_remove_all"""
     client = client_of(app, False)
-    restarts, reason = client.install()
+    if client.info["error"] == 101 and bits not in (32, 64):
+        raise ToolError("Nothing tells which kind of game this is. Give bits, 32 or 64")
+    restarts, reason = client.install(bits)
     client.hello()
     if not restarts:
         return "It runs in the game now"
@@ -394,7 +402,7 @@ def memory_read(app, address: str, size: int = 256, type: str = "hex"):
         width = core.SIZES[type]
         values = np.frombuffer(data[:len(data) // width * width], core.DTYPES[type]).tolist()
         row = max(1, 16 // width)
-        return "\n".join("+%-5X %s" % (i * width, "  ".join(app.format_address(v) if type == "u64" else core.format_value(type, v) for v in values[i:i + row])) for i in range(0, len(values), row))
+        return "\n".join("+%-5X %s" % (i * width, "  ".join(app.format_address(v) if type == core.pointer_type() else core.format_value(type, v) for v in values[i:i + row])) for i in range(0, len(values), row))
     return "\n".join("%s  %-47s  %s" % (app.format_address(start + i), data[i:i + 16].hex(" ").upper(), "".join(chr(b) if 32 <= b < 127 else "." for b in data[i:i + 16])) for i in range(0, len(data), 16))
 
 
@@ -416,14 +424,14 @@ def memory_write(app, address: str, value: str, type: str = "hex"):
 
 
 @tool
-def pointer_follow(app, address: str, offsets: list, type: str = "u64"):
+def pointer_follow(app, address: str, offsets: list, type: str = "pointer"):
     """Follows a pointer chain: reads a pointer at the address, adds an offset, and so on. The last offset is only added.
     offsets: Hex texts such as ["18", "-8", "3C"]"""
     client = client_of(app)
     at = client.resolve(address_of(app, address), [int(str(o), 16) for o in offsets])
     if not at:
         raise ToolError("One of the pointers is empty")
-    return {"address": app.format_address(at), "value": client.read_value(at, type)}
+    return {"address": app.format_address(at), "value": client.read_value(at, __import__("tnx2_core").pointer_type() if type == "pointer" else type)}
 
 
 @tool
@@ -688,7 +696,7 @@ def object_find(app, address: str):
 @tool
 def code_write(app, address: str, instructions: str = "", hex: str = ""):
     """Changes the game's code while it runs. code_restore puts the original back. A wrong change can close the game.
-    instructions: ARM64, separated by ;. Branches need absolute targets such as b #0x1234, as offsets of main
+    instructions: ARM64, or A32 in 32-bit games (status tells), separated by ;. Branches need absolute targets such as b #0x1234, as offsets of main
     hex: Instead of instructions"""
     import tnx2_core as core
     offset = offset_of(app, address)
@@ -753,7 +761,7 @@ def pointers_to(app, address: str, heap: bool = False, most: int = 60):
     heap: Also in memory of objects"""
     import tnx2_core as core
     client, at = client_of(app), address_of(app, address)
-    found, _ = client.scan("u64", at, at, core.DATA | (core.HEAP if heap else 0))
+    found, _ = client.scan(core.pointer_type(), at, at, core.DATA | (core.HEAP if heap else 0))
     return {"count": len(found), "at": [app.format_address(a) for a in found[:most].tolist()]}
 
 
@@ -828,11 +836,28 @@ def memory_changes(app, name: str, type: str = "u32", most: int = 200, update: b
 
 # ---- dumps
 
+PART_SIZE = 900000
+
+
+def save_parts(name, data):
+    """Compressed, and in parts. Joined they are one .xz file."""
+    import lzma
+    for old in glob.glob(glob.escape(name) + "*"):
+        if re.fullmatch(r"(\.\d{3})?", old[len(name):]):
+            os.remove(old)
+    data, out = lzma.compress(data, preset=6), []
+    for i in range(0, len(data), PART_SIZE):
+        out.append("%s.%03d" % (name, i // PART_SIZE))
+        with open(out[-1], "wb") as f:
+            f.write(data[i:i + PART_SIZE])
+    return out
+
+
 @tool
 def dump_game(app, modules: str = "main", max_data_mb: int = 256, compress: bool = False):
     """Saves the running executable as ELF files for Ghidra or IDA, with symbols and imports, into the Dumps folder. Its addresses start at 0, so 1A2B there is main+1A2B here.
     modules: main, or all for the SDK and other modules too
-    compress: Makes an .xz file of it too, that is faster to send
+    compress: Makes an .xz file of it too, in parts below 1 MB (.xz.000, .xz.001 and so on) that belong together. Sending one large file to Claude can hang, these don't
     max_data_mb: Of the data that changes. The code and constants are always complete"""
     import tnx2_core as core
     client, code = client_of(app), code_of(app)
@@ -853,19 +878,20 @@ def dump_game(app, modules: str = "main", max_data_mb: int = 256, compress: bool
                 f.write(data)
             os.replace(name + ".tmp", name)
             if compress:
-                import lzma
-                with lzma.open(name + ".xz", "wb", preset=4) as f:
-                    f.write(data)
+                parts = save_parts(name + ".xz", data)
             out.append({"file": name, "size": len(data), "code": module.code_size, "symbols": len(module.symbols), "imports": len(module.imports), "bss_from": "%X" % module.bss, "unreadable_bytes": getattr(client, "missing", 0)})
+            if compress:
+                out[-1]["parts"] = parts
         return out
     act(app, lambda: app.job("Dumping the game...", work))
     return out
 
 
 @tool
-def dump_memory(app, address: str, size: int, name: str = ""):
+def dump_memory(app, address: str, size: int, name: str = "", compress: bool = False):
     """Saves a part of the game's memory into the Dumps folder.
-    size: In bytes, up to 1 GB"""
+    size: In bytes, up to 1 GB
+    compress: Also as .xz in parts below 1 MB, like dump_game"""
     client, start = client_of(app), address_of(app, address)
     if not 0 < size <= 1 << 30:
         raise ToolError("Up to 1 GB")
@@ -878,8 +904,12 @@ def dump_memory(app, address: str, size: int, name: str = ""):
                     break
                 f.write(client.read(start + at, min(0x40000, size - at)))
                 app.report(at / size)
+        if compress and not app.is_cancelled():
+            with open(path, "rb") as f:
+                parts.extend(save_parts(path + ".xz", f.read()))
+    parts = []
     act(app, lambda: app.job("Saving memory...", work))
-    return {"file": path, "size": os.path.getsize(path)}
+    return {"file": path, "size": os.path.getsize(path), **({"parts": parts} if compress else {})}
 
 
 # ---- the debugger
@@ -1108,7 +1138,7 @@ def trainer_add(app, cheats: list):
     """Adds cheats to the trainer in the window. Then use trainer_send, and trainer_switch to try them.
     cheats: Each is {"name", "group", "note", "parent", "values", "actions"}. parent is the index of a cheat whose switch has to be on too, or -1. values is a list of {"name", "type", "default", "min", "max"} that the menu shows under the switch, and with "names": {"1": "Super", "2": "Fire"} it shows a list to choose from. Start the note with "CHANGES YOUR SAVE FOREVER. " if the cheat does that, then the menu asks before it turns on. actions is a list of
     {"kind": "patch", "address": "main+1234", "asm": "mov w0, #1; ret"}, or {"kind": "cave", "address", "asm"} for own code at a hook, or {"kind": "freeze" or "once", "address": "main+...", "offsets": ["18", "3C"], "type": "s32", "value": "999" or "@Value Name"}.
-    In a cave, lines are separated by new lines, original is the replaced instruction, return goes back, ldr w8, {Value Name} loads a value, and bl main+0x1234 calls the game"""
+    In a cave, lines are separated by new lines, original is the replaced instruction, return goes back, ldr w8, {Value Name} loads a value, and bl main+0x1234 calls the game. In 32-bit games: ldr r0, {Value Name} or vldr s0, {Value Name}, and push {r4, lr} around a bl, because it changes lr"""
     code_of(app)
     made = [make_cheat(app, c) for c in cheats]
     first = len(app.trainer.trainer.cheats)

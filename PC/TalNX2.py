@@ -565,7 +565,7 @@ class App(tk.Tk):
         if not info["pid"]:
             self.game.config(text="No game is running", foreground=DIM)
         else:
-            state = "Ready" if info["error"] == 0 else "Restart the game to load the helper" if info["error"] == 102 and info["installed"] else info["message"]
+            state = "Ready" if info["error"] == 0 else "Restart the game to load the helper" if info["error"] in (101, 102) and info["installed"] else info["message"]
             self.game.config(text="%s   %s   %s" % (self.name or "%016X" % info["program"], info["build"], state), foreground=GOOD if info["error"] == 0 else WARN)
 
     def find_name(self, client, build):
@@ -604,7 +604,13 @@ class App(tk.Tk):
             how = "Close the game and start it again from nx2-flow, as always." if self.client and self.client.info.get("flow") else \
                 "Close the game and start it again.\nWith nx2-flow through LayeredFS: start it from its icon in the HOME menu, without holding R."
             messagebox.showinfo("TalNX2", "The helper is on the SD card.\n\n" + how + ("\n\nIt couldn't start right away: " + reason if reason else ""))
-        self.job("Installing the helper...", lambda: self.client.install(), done)
+        bits = 0
+        if self.client and self.client.info["error"] == 101 and self.client.version >= (1, 10):
+            answer = messagebox.askyesnocancel("TalNX2", "Is this a 32-bit game, such as Mario Kart 8 Deluxe?\n\nMost games of the first Switch are 64-bit. With the wrong helper the game doesn't start, then use Remove Helper.")
+            if answer is None:
+                return
+            bits = 32 if answer else 64
+        self.job("Installing the helper...", lambda: self.client.install(bits), done)
 
     def stop_all(self):
         def work():
@@ -1415,7 +1421,7 @@ class CodeTab(ttk.Frame):
         if offset is None:
             return
         values = self.view.item(str(offset), "values")
-        if values[2] in core.BRANCHES or values[2].startswith("b."):
+        if core.is_branch(values[2]):
             self.go(int(values[3].split(",")[-1].strip().lstrip("#").replace("0x", ""), 16))
         elif values[4].startswith("main+"):
             self.app.memory.go(self.app.client.main + int(values[4][5:], 16))
@@ -1588,7 +1594,7 @@ class CodeTab(ttk.Frame):
 
         def check(r):
             # branches are shown without #0x
-            text = re.sub(r"^(\s*(?:b|bl|b\.\w+|cbn?z|tbn?z)\s.*?)([0-9A-Fa-f]+)$", r"\1#0x\2", r["text"])
+            text = re.sub(r"^(\s*(?:b|bl|b\.\w+|cbn?z|tbn?z%s)\s.*?)([0-9A-Fa-f]+)$" % ("|bl?[a-z]{2}" if core.BITS == 32 else ""), r"\1#0x\2", r["text"])
             return core.assemble(text, offset)
         words = Dialog(self.app, "Edit %X" % offset, [("text", "Instructions", "%s %s" % (values[2], values[3]), None)], hint="Several instructions are separated by ; and replace the ones that follow", check=check).result
         if words:
@@ -1596,7 +1602,7 @@ class CodeTab(ttk.Frame):
 
     def nop(self):
         for item in self.view.selection():
-            self.write(int(item), [0xD503201F])
+            self.write(int(item), [core.nop()])
 
     def restore(self):
         for item in self.view.selection():
@@ -1632,7 +1638,7 @@ class CodeTab(ttk.Frame):
             except (TalError, OSError):
                 pass
         if live == original:
-            live = bytes.fromhex("1F2003D5") * count
+            live = core.nop().to_bytes(4, "little") * count
         text = "; ".join(" ".join(line[2:]) for line in code.disassemble(min(items), count, live))
         action = dict(self.site(min(items)), kind="patch", off=original.hex().upper(), on=live.hex().upper(), asm=text)
         app.trainer.add_cheat(Cheat("New Patch", actions=[action]))
@@ -1689,8 +1695,10 @@ class TraceWindow(tk.Toplevel):
         lines = []
         names = ["X%d" % i for i in range(31)] + ["SP"]
         values = r["x"] + [r["sp"]]
+        if core.BITS == 32:
+            names = [n.upper() for n in core.register_names()]
         for row in range(11):
-            lines.append("  ".join("%-3s %-16s" % (names[i], self.app.format_address(values[i])) for i in range(row, 32, 11)))
+            lines.append("  ".join("%-3s %-16s" % (names[i], self.app.format_address(values[i])) for i in range(row, len(names), 11)))
         lines.append("")
         for row in range(4):
             lines.append("  ".join("S%-2d %-12s" % (i, core.format_value("f32", core.unpack_value("f32", r["d"][i]))) for i in range(row, 16, 4)))
@@ -2257,8 +2265,8 @@ class HookEditor(tk.Toplevel):
         if app.code:
             line = app.code.disassemble(action["offset"], 1, word.to_bytes(4, "little"))[0]
         ttk.Label(self, text="Original:  %s %s" % tuple(line[2:]), font=MONO).pack(anchor="w")
-        ttk.Label(self, style="Dim.TLabel", wraplength=640, justify="left", text="original = the replaced instruction.   return = back to the game.   ldr w8, {Name} loads a value that can be changed "
-                  "in the menu.   bl main+0x1234 calls the game.   Registers other than the ones the game expects to change have to be saved.").pack(anchor="w", pady=6)
+        ttk.Label(self, style="Dim.TLabel", wraplength=640, justify="left", text="original = the replaced instruction.   return = back to the game.   ldr %s, {Name} loads a value that can be changed "
+                  "in the menu.   bl main+0x1234 calls the game.   Registers other than the ones the game expects to change have to be saved." % ("r0" if core.BITS == 32 else "w8")).pack(anchor="w", pady=6)
         row = ttk.Frame(self)
         row.pack(fill="x", pady=(0, 6))
         ttk.Label(row, text="Template").pack(side="left")
@@ -2284,6 +2292,8 @@ class HookEditor(tk.Toplevel):
     def make_templates(word):
         """Code that fits the instruction."""
         out = {"Only Original": "original\nreturn\n"}
+        if core.BITS == 32:
+            return core.arm32.make_templates(word)
         access = core.decode_access(word)
         if not access or word & 0x3A000000 == 0x28000000 or access[0][5] not in (1, 2, 4, 8):
             return out
@@ -2318,9 +2328,9 @@ class HookEditor(tk.Toplevel):
         text = self.text.get("1.0", "end").strip()
         types = {v.name: v.type for v in self.cheat.values}
         new = []
-        for register, name in re.findall(r"ldr\s+([wxsd])\d+\s*,\s*\{([^}]+)\}", text, re.I):
+        for register, name in re.findall(r"ldrd?\s+([rwxsd])\d+\s*(?:,\s*r\d+\s*)?,\s*\{([^}]+)\}", text, re.I):
             if name not in types:
-                types[name] = {"w": "s32", "x": "s64", "s": "f32", "d": "f64"}[register.lower()]
+                types[name] = {"w": "s32", "r": "s32", "x": "s64", "s": "f32", "d": "f64"}[register.lower()]
                 new.append(Value(name, types[name], 2 if name == "Multiplier" else 100 if types[name][0] == "s" else 100.0))
         try:
             cave = core.build_cave(text, types)
@@ -2571,6 +2581,8 @@ class TrainerTab(ttk.Frame):
             t.build = info["build"]
         if info and info["program"] and t.build and t.build == info["build"]:
             t.program = "%016X" % info["program"]
+        if info and info["error"] == 0 and t.build == info["build"]:
+            t.bits = core.BITS
 
     def show_state(self, state):
         if self.sent is None or [c["name"] for c in state["cheats"]] != [re.sub(r"[\r\n]+", " ", n).strip() for n in self.sent]:

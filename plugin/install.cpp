@@ -14,7 +14,8 @@
 static constexpr size_t HeaderSize = 0x100, IdOffset = 0x40, IdSize = 16;
 static constexpr char Contents[] = "sdmc:/kaihen/contents";
 
-enum Slot { Slot_Empty, Slot_Ours, Slot_OldOurs, Slot_Other };
+enum Slot { Slot_Empty, Slot_Other, Slot_Ours, Slot_OldOurs, Slot_Ours32, Slot_OldOurs32 };
+static bool IsOurs(Slot slot) { return slot >= Slot_Ours; }
 
 static Slot ReadSlot(const std::string& path)
 {
@@ -22,10 +23,13 @@ static Slot ReadSlot(const std::string& path)
     if (f == nullptr)
         return errno == ENOENT ? Slot_Empty : Slot_Other;
     u8 header[HeaderSize];
-    const bool is_ours = fread(header, 1, sizeof(header), f) == sizeof(header) && memcmp(header, "NSO0", 4) == 0 &&
-        memcmp(header + IdOffset, HelperData + IdOffset, IdSize) == 0;
+    const bool is_nso = fread(header, 1, sizeof(header), f) == sizeof(header) && memcmp(header, "NSO0", 4) == 0;
     fclose(f);
-    return !is_ours ? Slot_Other : memcmp(header, HelperData, sizeof(header)) == 0 ? Slot_Ours : Slot_OldOurs;
+    if (is_nso && memcmp(header + IdOffset, HelperData + IdOffset, IdSize) == 0)
+        return memcmp(header, HelperData, sizeof(header)) == 0 ? Slot_Ours : Slot_OldOurs;
+    if (is_nso && memcmp(header + IdOffset, Helper32Data + IdOffset, IdSize) == 0)
+        return memcmp(header, Helper32Data, sizeof(header)) == 0 ? Slot_Ours32 : Slot_OldOurs32;
+    return Slot_Other;
 }
 
 static std::string GetFolder(u64 program_id)
@@ -42,7 +46,7 @@ bool Install_IsAdded(u64 program_id)
     if (!Overlay_OpenSdCard())
         return false;
     for (int slot = 0; slot < 10; slot++)
-        if (ReadSlot(GetSlot(GetFolder(program_id), slot)) == Slot_Ours)
+        if (const Slot found = ReadSlot(GetSlot(GetFolder(program_id), slot)); found == Slot_Ours || found == Slot_Ours32)
             return true;
     return false;
 }
@@ -54,7 +58,7 @@ static int RemoveFrom(const std::string& folder)
     {
         const std::string path = GetSlot(folder, slot);
         const Slot found = ReadSlot(path);
-        if (found != Slot_Ours && found != Slot_OldOurs)
+        if (!IsOurs(found))
             continue;
         if (remove(path.c_str()) != 0)
             return -1;
@@ -65,7 +69,7 @@ static int RemoveFrom(const std::string& folder)
     return count;
 }
 
-// the helper is 64-bit code, and a 32-bit game with it doesn't start
+// a game doesn't start with a module of the other kind
 static bool Is32Bit(const std::string& folder)
 {
     FILE* f = fopen((folder + "/exefs/main.npdm").c_str(), "rb");
@@ -77,12 +81,10 @@ static bool Is32Bit(const std::string& folder)
     return is_right && (header[12] & 1) == 0;
 }
 
-static std::string AddTo(const std::string& folder)
+static std::string AddTo(const std::string& folder, bool is_32_bit)
 {
     if (RemoveFrom(folder) < 0)
         return "Can't remove the old helper";
-    if (Is32Bit(folder))
-        return "TalNX2 can't work with 32-bit games";
     // if one of these fails, opening the file does too
     mkdir(Contents, 0777);
     mkdir(folder.c_str(), 0777);
@@ -95,7 +97,7 @@ static std::string AddTo(const std::string& folder)
             continue;
         const std::string temporary = folder + "/talnx2.tmp";
         remove(temporary.c_str());
-        if (!Overlay_ReplaceFile(path.c_str(), temporary.c_str(), HelperData, HelperSize) || ReadSlot(path) != Slot_Ours)
+        if (!Overlay_ReplaceFile(path.c_str(), temporary.c_str(), is_32_bit ? Helper32Data : HelperData, is_32_bit ? Helper32Size : HelperSize) || ReadSlot(path) != (is_32_bit ? Slot_Ours32 : Slot_Ours))
         {
             // a game doesn't start with a broken file
             remove(path.c_str());
@@ -107,11 +109,11 @@ static std::string AddTo(const std::string& folder)
     return "There is no free subsdk in " + folder;
 }
 
-std::string Install_Add(u64 program_id)
+std::string Install_Add(u64 program_id, bool is_32_bit)
 {
     if (program_id == 0)
         return "The game's ID isn't known";
-    return Overlay_OpenSdCard() ? AddTo(GetFolder(program_id)) : "Can't open the SD card";
+    return Overlay_OpenSdCard() ? AddTo(GetFolder(program_id), is_32_bit || Is32Bit(GetFolder(program_id))) : "Can't open the SD card";
 }
 
 // ---- nx2-flow's game loader
@@ -370,23 +372,22 @@ int Install_Prepare()
     int count = 0;
     for (const std::string& folder : FindFolders())
     {
-        if (Is32Bit(folder))
-        {
-            // versions before 1.9.8 added it
-            RemoveFrom(folder);
-            continue;
-        }
-        bool has_current = false, has_old = false;
+        // folders without the game's code are of installed games. the user said there which kind it is
+        const bool has_code = Exists(folder + "/exefs/main");
+        bool is_32_bit = Is32Bit(folder), has_any = false, is_right = true;
         for (int slot = 0; slot < 10; slot++)
         {
             const Slot found = ReadSlot(GetSlot(folder, slot));
-            has_current |= found == Slot_Ours;
-            has_old |= found == Slot_OldOurs;
+            if (!IsOurs(found))
+                continue;
+            has_any = true;
+            if (!has_code)
+                is_32_bit = found == Slot_Ours32 || found == Slot_OldOurs32;
+            is_right &= found == (is_32_bit ? Slot_Ours32 : Slot_Ours);
         }
-        // folders without the game's code are of installed games
-        if (has_old || (adds && !has_current && Exists(folder + "/exefs/main")))
+        if (has_any ? !is_right : adds && has_code)
         {
-            const std::string error = AddTo(folder);
+            const std::string error = AddTo(folder, is_32_bit);
             count += error.empty();
             static bool was_logged;
             if (!error.empty() && !was_logged)
