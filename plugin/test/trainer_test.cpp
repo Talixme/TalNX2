@@ -9,11 +9,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
-const u8 HelperData[0x100] = {}, FlowHelperData[0x100] = {};
+const u8 HelperData[0x100] = { 'N', 'S', 'O', '0' }, FlowHelperData[0x100] = {};
 const size_t HelperSize = 0x100, FlowHelperSize = 0x100;
 void Overlay_Log(const char*, ...) {}
 bool Overlay_OpenSdCard() { return true; }
-bool Overlay_ReplaceFile(const char*, const char*, const void*, size_t) { return true; }
+bool Overlay_ReplaceFile(const char* path, const char*, const void* data, size_t size) { FILE* f = fopen(path, "wb"); if (f == nullptr) return false; fwrite(data, 1, size, f); return fclose(f) == 0; }
 GameInfo Engine_GetInfo() { GameInfo info = {}; info.Pid = 1; info.Main = 0x1000; return info; }
 static std::vector<std::vector<u32>> g_Caves; // the words of each time that one was turned on
 static u32 g_LastSet;
@@ -149,5 +149,19 @@ int main()
     Check(Install_FindTitle(game, &name) == game.ProgramId && name.empty(), "ocarina of time itself");
     game.Pid = 8; game.BuildId = "D00E4F399E411D06"; game.IsFromFlow = true;
     Check(Install_FindTitle(game, &name) == game.ProgramId, "the game loader knows it already");
+
+    // the helper can't go into 32-bit games, and is taken out of them
+    const auto npdm = [](char flags) { std::string t(0x80, 0); memcpy(t.data(), "META", 4); t[12] = flags; return t; };
+    const std::string games = "sdmc:/nx2-flow/games/", ours((const char*)HelperData, sizeof(HelperData));
+    for (const auto& [game, flags] : { std::pair("Old", 4), std::pair("New", 5) })
+    {
+        Write(games + game + "/exefs/main", "x", 0);
+        Write(games + game + "/exefs/main.npdm", npdm(flags), 0);
+    }
+    const auto has = [&](const char* game) { struct stat s; return stat((games + game + "/exefs/subsdk7").c_str(), &s) == 0; };
+    Check(Install_Prepare() >= 1 && has("New") && !has("Old"), "only 64-bit games get the helper");
+    Write(games + "Old/exefs/subsdk7", ours, 0);
+    Install_Prepare();
+    Check(has("New") && !has("Old"), "it's taken out of a 32-bit game");
     puts("ok");
 }

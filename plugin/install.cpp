@@ -65,10 +65,24 @@ static int RemoveFrom(const std::string& folder)
     return count;
 }
 
+// the helper is 64-bit code, and a 32-bit game with it doesn't start
+static bool Is32Bit(const std::string& folder)
+{
+    FILE* f = fopen((folder + "/exefs/main.npdm").c_str(), "rb");
+    if (f == nullptr)
+        return false;
+    u8 header[16];
+    const bool is_right = fread(header, 1, sizeof(header), f) == sizeof(header) && memcmp(header, "META", 4) == 0;
+    fclose(f);
+    return is_right && (header[12] & 1) == 0;
+}
+
 static std::string AddTo(const std::string& folder)
 {
     if (RemoveFrom(folder) < 0)
         return "Can't remove the old helper";
+    if (Is32Bit(folder))
+        return "TalNX2 can't work with 32-bit games";
     // if one of these fails, opening the file does too
     mkdir(Contents, 0777);
     mkdir(folder.c_str(), 0777);
@@ -356,6 +370,12 @@ int Install_Prepare()
     int count = 0;
     for (const std::string& folder : FindFolders())
     {
+        if (Is32Bit(folder))
+        {
+            // versions before 1.9.8 added it
+            RemoveFrom(folder);
+            continue;
+        }
         bool has_current = false, has_old = false;
         for (int slot = 0; slot < 10; slot++)
         {
