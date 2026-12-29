@@ -16,7 +16,7 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.9.5";
+extern const char AppVersion[] = "1.9.6";
 static constexpr float Width = 520, ValueWidth = 240, Indent = 24, ValueHeight = 36, WindowHeight = 640; // the list gets what the rest leaves
 static constexpr u64 LookAgainNs = 600000000000; // on github, when the menu opens again
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
@@ -588,6 +588,8 @@ static const char* OnDescribe()
     return text;
 }
 
+static OverlayDot OnGetDot() { return g_CheatCount > 0 || !Server_GetState().Client.empty() ? OverlayDot_Good : OverlayDot_None; }
+
 // a paused game doesn't answer, and then they stay on
 static void OnStop()
 {
@@ -605,8 +607,8 @@ static void DrawClose(float width)
     const bool is_pressed = ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false) && !was_busy;
     was_busy = ImGui::IsAnyItemActive() || ImGui::GetIO().WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     static constexpr ImWchar icon = 0xE0E1; // b
-    if (IconButton("Close menu", width, icon) || is_pressed)
-        Overlay_CloseMenu();
+    if (IconButton("Back", width, icon) || is_pressed)
+        Overlay_GoBack();
 }
 
 static void OnDrawMenu()
@@ -678,6 +680,11 @@ int main()
     info.OnOpenMenu = OnOpenMenu;
     info.OnStop = OnStop;
     info.OnDescribe = OnDescribe;
+    info.OnGetDot = OnGetDot;
+    // "Plugin details" in nx2-imgui 0.11.0
+    info.Version = AppVersion;
+    info.Author = "Talixme";
+    info.Repository = "github.com/Talixme/TalNX2";
     const Result result = Overlay_Run(info);
     if (R_FAILED(result))
         return result;

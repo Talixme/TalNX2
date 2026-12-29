@@ -34,7 +34,7 @@ The title of the menu and of the window shows the version. From 1.9, both can up
 ## You need
 
 - kaiHEN from December 19, 2026 or later
-- [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.10.0 or later. Its `nx2-imgui.nso` draws the menu. With 0.9, use TalNX2 1.6.3
+- [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.11.0 or later. Its `nx2-imgui.nso` draws the menu, and "Plugin details" there shows the version, author and page of TalNX2. With 0.9, use TalNX2 1.6.3
 - Python 3.10 or later from [python.org](https://www.python.org), on the PC
 
 ## Install
@@ -98,7 +98,7 @@ With git and Docker:
 sh build.sh
 ```
 
-It gets nx2-imgui 0.10.0, adds a function that closes the menu ([nx2-imgui.patch](plugin/nx2-imgui.patch)), builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
+It gets nx2-imgui 0.11.0, builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
 
 ## Credits
 

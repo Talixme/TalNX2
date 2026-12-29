@@ -14,7 +14,7 @@ u64 armTicksToNs(u64 t) { return t; }
 void svcSleepThread(s64) {}
 [[noreturn]] void svcExitProcess() { abort(); }
 static int g_Closed;
-void Overlay_CloseMenu() { g_Closed++; }
+void Overlay_GoBack() { g_Closed++; }
 Result threadCreate(Thread*, ThreadFunc, void*, void*, size_t, int, int) { return 0; }
 Result threadStart(Thread*) { return 0; }
 void Overlay_Log(const char*, ...) {}
