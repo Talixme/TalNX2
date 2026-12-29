@@ -1,4 +1,4 @@
-"""The 32-bit instructions (A32) of games such as Mario Kart 8 Deluxe. tnx2_core uses this instead of its own functions when such a game runs."""
+"""The 32-bit instructions (A32) of games such as Mario Kart 8 Deluxe without its updates. tnx2_core uses this instead of its own functions when such a game runs."""
 import re
 import struct
 

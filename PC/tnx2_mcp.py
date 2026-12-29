@@ -232,7 +232,7 @@ def job_cancel(app):
 @tool
 def install_helper(app, bits: int = 0):
     """Puts the helper into the running game. In nx2-flow's game loader that works right away, and the program does it by itself. Otherwise it goes on the SD card, and the user has to close the game and start it again. Only needed when status says that there is no helper, or another version.
-    bits: 32 or 64, for games that can't be reached yet (error 101). Most games are 64-bit. 32-bit ones are for example Mario Kart 8 Deluxe and Monster Hunter Generations. With the wrong one the game doesn't start, until helper_remove_all"""
+    bits: 32 or 64, for games that can't be reached yet (error 101). Most games are 64-bit. Mario Kart 8 Deluxe is a 32-bit one without its updates, and a 64-bit one in 4.0.1. With the wrong one the game doesn't start, until helper_remove_all"""
     client = client_of(app, False)
     if client.info["error"] == 101 and bits not in (32, 64):
         raise ToolError("Nothing tells which kind of game this is. Give bits, 32 or 64")

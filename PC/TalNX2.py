@@ -606,7 +606,7 @@ class App(tk.Tk):
             messagebox.showinfo("TalNX2", "The helper is on the SD card.\n\n" + how + ("\n\nIt couldn't start right away: " + reason if reason else ""))
         bits = 0
         if self.client and self.client.info["error"] == 101 and self.client.version >= (1, 10):
-            answer = messagebox.askyesnocancel("TalNX2", "Is this a 32-bit game, such as Mario Kart 8 Deluxe?\n\nMost games of the first Switch are 64-bit. With the wrong helper the game doesn't start, then use Remove Helper.")
+            answer = messagebox.askyesnocancel("TalNX2", "Is this a 32-bit game, such as Mario Kart 8 Deluxe without its updates?\n\nMost games of the first Switch are 64-bit. With the wrong helper the game doesn't start. Then press Remove helper from all games in the menu on the console.")
             if answer is None:
                 return
             bits = 32 if answer else 64

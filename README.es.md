@@ -11,7 +11,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 ![La pestaña Search del programa de Windows](docs/search.png)
 
 - **Cheats sin el PC:** el menú descarga solo los cheats de tu juego desde esta página, si los hay. Mira [los juegos](#cheats-incluidos).
-- **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS. También con juegos de Switch 1 de 64 bits.
+- **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS. También con juegos de Switch 1, incluidos los de 32 bits.
 - **El helper no necesita reinicio:** ni de la consola ni del juego. Con un NUP entra en el juego que ya está abierto, y con LayeredFS ya está puesto antes de que arranque.
 - **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
 - **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
@@ -20,7 +20,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ## Cheats incluidos
 
-301 cheats para 12 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+303 cheats para 13 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
 
 | Juego | Build ID | Cheats | Algunos de ellos |
 | --- | --- | --- | --- |
@@ -28,6 +28,8 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 | Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
 | Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
 | Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
+| Mario Kart 8 Deluxe sin actualizar (juego de Switch 1, 32 bits) | `6A85262F21B90364` | 1 | Max Speed |
+| Mario Kart 8 Deluxe 4.0.1 (juego de Switch 1) | `158C0C7399AABD7B` | 1 | Max Speed |
 | Mario Kart World | `D00E4F399E411D06` | 20 | Choose Box Item, Infinite Items, Unlock Characters And Costumes, Multi Jump |
 | Mario Tennis Fever | `104BCE6874603701` | 30 | Infinite Fever Shots, Unlock All Characters, Shot Power, Game Speed |
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
@@ -44,7 +46,8 @@ Algunos se han probado poco. Si uno no funciona, [abre un issue](https://github.
 - **El plugin no tiene contraseña.** Mientras está encendido, cualquier dispositivo de tu red local puede leer y cambiar el juego abierto, sacar capturas, pulsar botones y sustituir el archivo de este plugin. Rechaza las direcciones de fuera de la red local. Úsalo solo en una red de confianza y nunca abras su puerto en el router.
 - **No juegues online** con el helper o los cheats puestos.
 - Guarda la partida antes. *Watch* y *Break On Write/Access* han cerrado un juego en una consola real.
-- Para juegos de Switch 2, y para los de Switch 1 de 64 bits que abre nx2-flow (probado con uno por ahora, Bayonetta 3, que solo fue bien con LayeredFS sobre otro juego de Switch 1). No para los de 32 bits.
+- Para juegos de Switch 2 y de Switch 1. Por ahora se han probado dos de Switch 1: Bayonetta 3 y Mario Kart 8 Deluxe. En nx2-flow, usa para ellos LayeredFS sobre otro juego de Switch 1. Con el Game loader, Bayonetta 3 se colgó y Mario Kart 8 Deluxe se cerró al arrancar.
+- Los juegos de 32 bits son nuevos en la 1.10, y solo se han probado con Mario Kart 8 Deluxe en cartucho. En ellos no funcionan los breakpoints, *Watch* ni *Break On Write/Access*, y el Game loader de nx2-flow no puede ejecutarlos.
 
 ## Actualizar
 
@@ -78,6 +81,7 @@ El título del menú y el de la ventana muestran la versión. Desde la 1.9, los 
 - **NUP, con el Game loader de nx2-flow:** entra solo en el juego abierto, sin reiniciarlo. *Mods* y *Code mods* tienen que estar activados en las opciones del juego.
 - **LayeredFS:** el plugin lo añade a todos los juegos de la carpeta de nx2-flow antes de que los abras, así que no hay que reiniciar nada. Se puede apagar con *Helper in all games*. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
 - **Solo si el menú muestra *Add helper to this game***, por ejemplo en un juego instalado sin carpeta en nx2-flow, o en uno que ya estaba abierto antes de instalar el plugin: púlsalo, cierra el juego y ábrelo otra vez. Es una vez por juego, y nunca hay que reiniciar la consola.
+- **Juegos de Switch 1 instalados y cartuchos:** el menú muestra dos botones, porque la consola no dice de qué tipo es el juego. La mayoría son de 64 bits. Con el helper equivocado el juego no arranca: pulsa *Remove helper from all games* en el menú sin ningún juego abierto, vuelve a encender *Helper in all games* si lo usas y pon el otro. Mario Kart 8 Deluxe es de 32 bits sin actualizar y de 64 en la 4.0.1, así que cambia el helper si lo actualizas.
 
 ## Crear un cheat
 
@@ -89,7 +93,7 @@ El título del menú y el de la ventana muestran la versión. Desde la 1.9, los 
 
 Si no hay código que cambiar, *Pointer Search* y *Add To Trainer* crean un cheat que congela el valor.
 
-En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, `ldr w8, {Nombre}` carga un valor editable y `bl main+0x1234` llama al juego.
+En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, `ldr w8, {Nombre}` carga un valor editable y `bl main+0x1234` llama al juego. En los de 32 bits es `ldr r0, {Nombre}` o `vldr s0, {Nombre}`, con `push {r4, lr}` y `pop {r4, lr}` alrededor de un `bl`.
 
 ## Usar cheats sin el PC
 
