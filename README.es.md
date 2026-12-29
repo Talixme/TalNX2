@@ -20,13 +20,14 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ## Cheats incluidos
 
-272 cheats para 11 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+301 cheats para 12 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
 
 | Juego | Build ID | Cheats | Algunos de ellos |
 | --- | --- | --- | --- |
 | Bayonetta 3 (juego de Switch 1) | `B47CC79B88B7091E` | 28 | Infinite Witch Time, Infinite Magic, One-Hit Kill, Unlock All Skills |
 | Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
 | Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
+| Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
 | Mario Kart World | `D00E4F399E411D06` | 20 | Choose Box Item, Infinite Items, Unlock Characters And Costumes, Multi Jump |
 | Mario Tennis Fever | `104BCE6874603701` | 30 | Infinite Fever Shots, Unlock All Characters, Shot Power, Game Speed |
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
