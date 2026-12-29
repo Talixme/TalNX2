@@ -2,7 +2,7 @@
 
 Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un programa de Windows que trabaja con él. Busca y edita la memoria del juego abierto, cambia su ASM, depúralo y convierte lo que encuentres en un menú con interruptores que funciona en la consola sin el PC.
 
-[English](README.md)
+**[Descargar la última versión](https://github.com/Talixme/TalNX2/releases/latest)** · [Cheats incluidos](#cheats-incluidos) · [Instalar](#instalar) · [English](README.md)
 
 ![El menú de TalNX2 en la consola con los cheats de Tears of the Kingdom](docs/console-menu.png)
 
@@ -10,12 +10,32 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ![La pestaña Search del programa de Windows](docs/search.png)
 
-- **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS.
+- **Cheats sin el PC:** el menú descarga solo los cheats de tu juego desde esta página, si los hay. Mira [los juegos](#cheats-incluidos).
+- **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS. También con juegos de Switch 1 de 64 bits.
 - **El helper no necesita reinicio:** ni de la consola ni del juego. Con un NUP entra en el juego que ya está abierto, y con LayeredFS ya está puesto antes de que arranque.
 - **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
 - **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
 - **Trainer:** parches, hooks y valores congelados, con interruptores y números editables. Se guardan en la SD y se usan desde el menú del plugin.
-- **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP.
+- **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP. Puede buscar valores, leer código, hacer cheats y cerrar un juego que se cuelga.
+
+## Cheats incluidos
+
+244 cheats para 10 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+
+| Juego | Build ID | Cheats | Algunos de ellos |
+| --- | --- | --- | --- |
+| Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
+| Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
+| Mario Kart World | `D00E4F399E411D06` | 20 | Choose Box Item, Infinite Items, Unlock Characters And Costumes, Multi Jump |
+| Mario Tennis Fever | `104BCE6874603701` | 30 | Infinite Fever Shots, Unlock All Characters, Shot Power, Game Speed |
+| Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
+| Splatoon Raiders | `663C2E087A083F05` | 28 | Infinite Ink, One-Hit Kill, Rapid Fire, Unlock All Gadgets |
+| Super Mario Bros. Wonder | `EC47E6F8846D2A7B` | 25 | Choose Power-Up, Moon Jump, Infinite Lives, Unlock All Badges |
+| The Legend of Zelda: Ocarina of Time | `33FA6C2C23848282` | 20 | Multi Jump, Inf Magic, Get Items, Get Masks |
+| The Legend of Zelda: Tears of the Kingdom | `6FC84352F8FF2990` | 23 | Unbreakable Equipment, Inf Battery, Multi Jump, Get Swords |
+| Yoshi and the Mysterious Book | `893C30E75521AFB8` | 20 | Infinite Flutter, Yoshi Size, Infinite Eggs, Moon Jump |
+
+Algunos se han probado poco. Si uno no funciona, [abre un issue](https://github.com/Talixme/TalNX2/issues) con el juego y el build ID.
 
 ## Antes de instalarlo
 
