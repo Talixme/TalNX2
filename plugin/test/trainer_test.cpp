@@ -15,8 +15,18 @@ void Overlay_Log(const char*, ...) {}
 bool Overlay_OpenSdCard() { return true; }
 bool Overlay_ReplaceFile(const char*, const char*, const void*, size_t) { return true; }
 GameInfo Engine_GetInfo() { GameInfo info = {}; info.Pid = 1; info.Main = 0x1000; return info; }
-u32 Engine_Run(Command& command) { command.Rets[0] = 1; return 0; }
+static std::vector<std::vector<u32>> g_Caves; // the words of each time that one was turned on
+static u32 g_LastSet;
+u32 Engine_Run(Command& command)
+{
+    if (command.Op == TalOp_CaveOn) { const u32* words = (const u32*)command.Input; g_Caves.push_back({ words, words + command.Args[3] }); }
+    if (command.Op == TalOp_CaveSet) g_LastSet = command.Args[2];
+    if (command.Op == TalOp_Read && command.OutputSize == 4) { const u32 code = 0x11223344; memcpy(command.Output, &code, 4); }
+    command.Rets[0] = 1;
+    return 0;
+}
 u32 Engine_ReadDirect(u64, void*, u32, u64*) { return 1; }
+u32 Engine_WalkDirect(std::vector<MemoryInfo>*, u64) { return 1; }
 std::string Engine_Inject(u64, u64) { return ""; }
 const char* GetErrorText(u32) { return "error"; }
 
@@ -110,6 +120,16 @@ int main()
     Check(Trainer_Load(File("", "1111111111111111")).empty() && !Trainer_Get().Cheats[0].IsOn && Value(0) == 100, "nothing goes to another game");
     Trainer_SetLast("2222222222222222", "on\nvalue\t=\nvalue\tx\n\n=\non\tInf HP\t\nvalue\tInf HP\t\tHP=zz\n");
     Check(Trainer_Load(File("", "2222222222222222")).empty() && Trainer_Get().LastCount == 1, "a damaged file");
+
+    // the game can run a cave before its values are set
+    const std::string cave = "[cheat]\nname=Speed\nvalue=Speed;f32;1.5;0;9\ncave=100;11223344;1F2003D51F2003D5;;1:0\n";
+    Check(Trainer_Load("tnx=1\ntitle=Game\nbuild=3333333333333333\n" + cave).empty(), "loads a cave");
+    Trainer_SetOn(0, true); Work();
+    Check(On() == "1" && g_Caves.size() == 1 && g_Caves[0][0] == 0xD503201F && g_Caves[0][1] == 0x3FC00000, "a cave has its values from the start");
+    Trainer_SetOn(0, false); Work();
+    const float two = 2; u32 bits; memcpy(&bits, &two, 4);
+    Trainer_SetValue(0, 0, bits); Trainer_SetOn(0, true); Work();
+    Check(On() == "1" && g_Caves.size() == 2 && g_Caves[1] == g_Caves[0] && g_LastSet == bits, "the same words again, so that the helper uses the same place, and then the new value");
 
     // the logs are like those of nx2-flow 0.9.2
     GameInfo game = {};

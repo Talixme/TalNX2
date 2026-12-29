@@ -28,6 +28,7 @@ struct Action
     std::vector<u32>      Words;
     std::vector<TalReloc> Relocs;        // targets are offsets
     std::vector<std::pair<u32, u32>> WordValues; // the word, and the value that goes there
+    std::vector<u64> FirstValues; // of WordValues, from the first time it was on. the helper uses a cave again if it gets the same words
     TalFreeze             Chain;         // freeze, the base is an offset
     int                   Value;         // or -1 for the one in the chain
     u32                   Slot;          // of the freeze or cave
@@ -475,15 +476,17 @@ static std::string FindSite(const Site& site, const std::vector<u8>& off, const 
     return found != 0 && is_right(*out) ? "" : "Pattern not found in this version";
 }
 
+static u32 GetWordSize(const CheatValue& v) { return TalSizes[v.Type] == 8 ? 8 : 4; }
+
+// registers have at least 32 bits, so smaller negative numbers need all of them
+static u64 GetWordBits(const CheatValue& v) { return v.Type == TalType_S8 || v.Type == TalType_S16 ? (u64)(s64)ToDouble(v.Type, v.Bits) : v.Bits; }
+
 static std::string SetCaveValues(const Action& action, const Cheat& cheat)
 {
     for (const auto& [word, value] : action.WordValues)
     {
         const CheatValue& v = cheat.View.Values[value];
-        const u32 size = TalSizes[v.Type] == 8 ? 8 : 4;
-        // registers have at least 32 bits, so smaller negative numbers need all of them
-        const u64 bits = v.Type == TalType_S8 || v.Type == TalType_S16 ? (u64)(s64)ToDouble(v.Type, v.Bits) : v.Bits;
-        Command command = { .Op = TalOp_CaveSet, .Args = { action.Slot, word, bits, size } };
+        Command command = { .Op = TalOp_CaveSet, .Args = { action.Slot, word, GetWordBits(v), GetWordSize(v) } };
         if (const u32 error = Engine_Run(command); error != 0)
             return Fail(error, command.Rets[0]);
     }
@@ -529,6 +532,17 @@ static std::string TurnOn(Action& action, const Cheat& cheat, const GameInfo& ga
         return error;
     std::vector<u8> input(action.Words.size() * 4 + action.Relocs.size() * sizeof(TalReloc));
     memcpy(input.data(), action.Words.data(), action.Words.size() * 4);
+    // the game can run it before SetCaveValues, so it needs real values from the start
+    if (action.FirstValues.empty())
+        for (const auto& [word, value] : action.WordValues)
+            action.FirstValues.push_back(GetWordBits(cheat.View.Values[value]));
+    for (size_t i = 0; i < action.WordValues.size(); i++)
+    {
+        const auto& [word, value] = action.WordValues[i];
+        const u32 size = GetWordSize(cheat.View.Values[value]);
+        if (word * 4ull + size <= action.Words.size() * 4)
+            memcpy(&input[word * 4], &action.FirstValues[i], size);
+    }
     for (size_t i = 0; i < action.Relocs.size(); i++)
     {
         TalReloc reloc = action.Relocs[i];
