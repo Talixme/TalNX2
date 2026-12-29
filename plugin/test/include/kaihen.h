@@ -8,3 +8,4 @@ static inline Result kaihenGetApplicationProcess(Service*, u64, Handle* out) { *
 Result kaihenQueryApplicationMemory(Service*, Handle, u64 address, MemoryInfo* out);
 Result kaihenReadApplicationMemory(Service*, Handle, u64 address, void* out, size_t size);
 Result kaihenWriteApplicationMemory(Service*, Handle, u64 address, const void* data, size_t size);
+struct KaihenJitImageRange { u64 offset, size; u32 permission, reserved; };

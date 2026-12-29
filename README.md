@@ -22,7 +22,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 - **The plugin has no password.** While it runs, any device on your local network can read and change the running game, take screenshots, press buttons, and replace this plugin's own file. It refuses addresses from outside the local network. Only use it on a network you trust, and never forward its port.
 - **Don't play online** with the helper or cheats on.
 - Save your game first. *Watch* and *Break On Write/Access* have closed a game on a real console.
-- For Switch 2 games, and 64-bit Switch 1 games that nx2-flow runs with its game loader (tried with one so far). Not for 32-bit ones.
+- For Switch 2 games, and 64-bit Switch 1 games that nx2-flow runs (tried with one so far, Bayonetta 3, which only worked well with LayeredFS over another Switch 1 game). Not for 32-bit ones.
 
 ## Update
 

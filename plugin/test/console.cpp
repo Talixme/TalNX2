@@ -187,6 +187,8 @@ static PadInput g_Pressed;
 std::string Remote_TakeScreenshot(void* out, u32, u32* size) { FILE* f = fopen("screen.jpg", "rb"); *size = f ? fread(out, 1, 0x80000, f) : 0; if (f) fclose(f); return *size ? "" : "Can't take a picture of this screen: 0x1"; }
 std::string Remote_Press(const PadInput& p) { g_Pressed = p; printf("press %lx %d %d %d\n", p.Buttons, p.LeftX, p.LeftY, p.HoldMs); fflush(stdout); return ""; }
 std::string Remote_RemovePad() { return ""; }
+std::string Remote_CloseGame(u64) { return ""; }
+u32 Remote_ListProcesses(u64* out, u32) { out[0] = 1; out[1] = 0x0400000000000001; return 1; }
 std::string Remote_GetName(u64, std::string* name) { *name = "Small Test Game"; return ""; }
 bool Overlay_OpenSdCard() { return true; }
 void Overlay_Log(const char* format, ...) { va_list a; va_start(a, format); vprintf(format, a); va_end(a); puts(""); }
