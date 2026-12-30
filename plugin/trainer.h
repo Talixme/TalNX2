@@ -33,6 +33,8 @@ struct TrainerView
 {
     std::string Title, Author, BuildId, Error;
     std::string Version; // of the game, for people. can be empty
+    std::string From; // the build that the cheats were made for, if it isn't BuildId. then only those are here that can work
+    u32         Hidden = 0; // the others
     u32         Generation = 0; // changes with each file
     u32         LastCount = 0; // of cheats that were on the last time, and can be turned on again
     std::vector<CheatView> Cheats;
@@ -42,6 +44,9 @@ TrainerView Trainer_Get();
 // empty if it's right, or says what is wrong with it. what was on in the same game before turns on again, and values stay
 std::string Trainer_Load(const std::string& text);
 void        Trainer_Unload();
+// how many cheats of a file can work in another version of the game: they find their place with a pattern, and use no
+// other addresses. 0 if there is something wrong with it
+u32         Trainer_CountPortable(const std::string& text, u32* all);
 bool        Trainer_SetOn(u32 cheat, bool on);
 bool        Trainer_SetValue(u32 cheat, u32 value, u64 bits);
 // what the user turned on and which values are not the file's, as text for the sd card. the build is that of the game

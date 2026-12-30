@@ -4,6 +4,7 @@
 #include "install.h"
 #include "nx2-imgui/overlay.h"
 #include "server.h"
+#include "trainer.h"
 #include <algorithm>
 #include <ctype.h>
 #include <memory>
@@ -19,9 +20,9 @@ static constexpr char ReleaseUrl[] = "https://api.github.com/repos/Talixme/TalNX
 static constexpr char PluginListUrl[] = "https://api.github.com/repos/Talixme/TalNX2/git/trees/"; // and the tag, and the folder
 static constexpr char PluginUrl[] = "https://raw.githubusercontent.com/Talixme/TalNX2/";
 static constexpr char PluginPath[] = "/kaihen/plugins/talnx2/talnx2.nso";
-static constexpr char KnownPath[] = "/talnx2/github.txt"; // the version of files whose name doesn't have it, so that they aren't loaded again
+static constexpr char KnownPath[] = "/talnx2/github.txt"; // what is in the files, so that they aren't loaded again
 static constexpr char ManualFlag[] = "sdmc:/talnx2/no-github.flag";
-static constexpr size_t MaxFileSize = 0x100000, MaxKnownSize = 0x10000, MaxFiles = 10000;
+static constexpr size_t MaxFileSize = 0x100000, MaxKnownSize = 0x10000, MaxFiles = 10000, MaxOthers = 4, MaxLoads = 300;
 
 struct OnlineFile
 {
@@ -31,6 +32,10 @@ struct OnlineFile
 struct KnownFile
 {
     std::string Hash, Build;
+    bool        HasMore = false; // files from before 1.11 only have the first two
+    u64         Game = 0;
+    u32         Count = 0, All = 0; // cheats that can work in other versions
+    std::string Version, Title;
 };
 
 enum class Task { Cheats, FindUpdate, Update };
@@ -48,7 +53,8 @@ static struct
     bool              IsStarted;
     std::atomic<bool> IsDone;
     Task              Kind;
-    std::string       Build, Error;
+    std::string       Build, Error, Name, Other;
+    u64               Title;
     bool              Updates;
     u32               Generation;
 } g_Work;
@@ -186,7 +192,15 @@ static std::vector<KnownFile> ReadKnown()
         const size_t end = std::min(text.find('\n', at), text.size());
         const std::string line = text.substr(at, end - at);
         if (line.size() > 41 && line[40] == ' ' && IsHash(line.substr(0, 40)))
-            known.push_back({ line.substr(0, 40), line.substr(41) });
+        {
+            // the build|game|count|all|version|title
+            std::string parts[6], rest = line.substr(41);
+            int count = 0;
+            for (size_t bar; count < 5 && (bar = rest.find('|')) != std::string::npos; rest.erase(0, bar + 1))
+                parts[count++] = rest.substr(0, bar);
+            parts[count] = rest;
+            known.push_back({ line.substr(0, 40), parts[0], count == 5, strtoull(parts[1].c_str(), nullptr, 16), (u32)atoi(parts[2].c_str()), (u32)atoi(parts[3].c_str()), parts[4], parts[5] });
+        }
         at = end + 1;
     }
     return known;
@@ -200,7 +214,14 @@ static void SaveKnown(const std::vector<KnownFile>& known, const std::vector<Onl
         for (const OnlineFile& file : files)
             if (file.Hash == entry.Hash)
             {
-                text += entry.Hash + ' ' + entry.Build + '\n';
+                text += entry.Hash + ' ' + entry.Build;
+                if (entry.HasMore)
+                {
+                    char numbers[48];
+                    snprintf(numbers, sizeof(numbers), "|%016lX|%u|%u|", (unsigned long)entry.Game, entry.Count, entry.All);
+                    text += numbers + entry.Version + '|' + entry.Title;
+                }
+                text += '\n';
                 break;
             }
     Files_Save(KnownPath, text, false);
@@ -216,6 +237,116 @@ static bool LoadFile(const OnlineFile& file, std::string* out)
     return true;
 }
 
+static KnownFile GetKnown(const std::string& hash, const std::string& text)
+{
+    KnownFile entry = { hash, Files_GetField(text, "build"), true, strtoull(Files_GetField(text, "game").c_str(), nullptr, 16) };
+    entry.Count = Trainer_CountPortable(text, &entry.All);
+    entry.Version = Files_GetField(text, "version").substr(0, 40);
+    entry.Title = Files_GetField(text, "title").substr(0, 100);
+    std::erase(entry.Build, '|');
+    std::erase(entry.Version, '|');
+    return entry;
+}
+
+// "Game: Part" and "Game - Part" are the same
+static std::string GetPlainName(const std::string& name)
+{
+    std::string out;
+    for (const char c : name)
+        if (isalnum((u8)c))
+            out += tolower((u8)c);
+    static constexpr char edition[] = "nintendoswitch2edition";
+    if (const size_t at = out.find(edition); at != std::string::npos && at != 0)
+        out.erase(at, sizeof(edition) - 1);
+    return out;
+}
+
+// switch 2 editions have other digits at the start and the end. other regions can have their own id, but not another name
+static bool IsSameGame(const KnownFile& entry)
+{
+    static constexpr u64 mask = 0x00FFFFFFFFFFE000;
+    if (entry.Game != 0 && (entry.Game & mask) == (g_Work.Title & mask))
+        return true;
+    const std::string name = GetPlainName(g_Work.Name);
+    return name.size() > 2 && name == GetPlainName(entry.Title);
+}
+
+// each file is only loaded once, they are small
+static void FindOthers(const std::vector<OnlineFile>& files, std::vector<KnownFile>* known, OnlineView* view)
+{
+    bool is_new = false;
+    size_t loads = 0;
+    for (const OnlineFile& file : files)
+    {
+        auto entry = std::find_if(known->begin(), known->end(), [&](const KnownFile& entry) { return entry.Hash == file.Hash; });
+        if (entry == known->end() || !entry->HasMore)
+        {
+            std::string text;
+            if (loads++ == MaxLoads)
+                break;
+            if (!LoadFile(file, &text))
+            {
+                // without a network the rest fails too. one that github still changes is there the next time
+                if (text.empty())
+                    break;
+                continue;
+            }
+            if (entry != known->end())
+                known->erase(entry);
+            known->push_back(GetKnown(file.Hash, text));
+            entry = known->end() - 1;
+            is_new = true;
+        }
+        if (entry->Count > 0 && IsSameGame(*entry) && strcasecmp(entry->Build.c_str(), g_Work.Build.c_str()) != 0)
+            view->Others.push_back({ file.Name, entry->Title, entry->Version, entry->Build, entry->Count, entry->All });
+    }
+    g_Work.Error.clear(); // it's only an offer
+    if (is_new)
+        SaveKnown(*known, files);
+    std::stable_sort(view->Others.begin(), view->Others.end(), [](const OtherCheats& a, const OtherCheats& b) { return a.Count > b.Count; });
+    if (view->Others.size() > MaxOthers)
+        view->Others.resize(MaxOthers);
+}
+
+// the file belongs to this version then, and says where it's from. see TrainerView::From
+static std::string ChangeBuild(const std::string& text, const std::string& build)
+{
+    const size_t start = text.compare(0, 6, "build=") == 0 ? 0 : text.find("\nbuild=") + 1, end = std::min(text.find_first_of("\r\n", start), text.size());
+    return text.substr(0, start) + "build=" + build + "\nfrom=" + text.substr(start + 6, end - start - 6) + text.substr(end);
+}
+
+static bool SaveFile(const std::string& text)
+{
+    mutexLock(&g_Lock);
+    const bool is_wanted = g_Generation == g_Work.Generation;
+    mutexUnlock(&g_Lock);
+    if (!is_wanted)
+        return false;
+    std::string name;
+    if (const std::string error = Files_SaveCheats(text, &name); !error.empty())
+        return Fail(error);
+    mutexLock(&g_Lock);
+    g_NewFile = name;
+    mutexUnlock(&g_Lock);
+    return true;
+}
+
+static bool GetOther(const std::vector<OnlineFile>& files, OnlineView* view)
+{
+    std::string text;
+    for (const OnlineFile& file : files)
+        if (file.Name == g_Work.Other)
+        {
+            if (!LoadFile(file, &text))
+                return false;
+            if (u32 all; Trainer_CountPortable(text, &all) == 0 || Files_GetField(text, "build").empty())
+                return Fail("This file has no cheats for other versions");
+            view->State = OnlineState::Missing; // the right ones are
+            return SaveFile(ChangeBuild(text, g_Work.Build));
+        }
+    return Fail("GitHub doesn't have this file anymore");
+}
+
 static bool Work(OnlineView* view)
 {
     if (!Overlay_OpenSdCard())
@@ -226,6 +357,8 @@ static bool Work(OnlineView* view)
     const std::vector<OnlineFile> files = ParseList(json);
     if (files.empty())
         return Fail("GitHub sent an answer that isn't valid");
+    if (!g_Work.Other.empty())
+        return GetOther(files, view);
 
     std::vector<KnownFile> known = ReadKnown();
     const auto find_build = [&](const std::string& hash) -> const KnownFile*
@@ -260,8 +393,8 @@ static bool Work(OnlineView* view)
             g_Work.Error.clear();
             continue;
         }
-        const std::string build = Files_GetField(text, "build");
-        known.push_back({ file.Hash, build });
+        known.push_back(GetKnown(file.Hash, text));
+        const std::string build = known.back().Build;
         is_new = true;
         if (strcasecmp(build.c_str(), g_Work.Build.c_str()) == 0)
             found = &file;
@@ -277,6 +410,8 @@ static bool Work(OnlineView* view)
     if (found == nullptr)
     {
         view->State = OnlineState::Missing;
+        if (int others; Files_FindCheats(g_Work.Build, &others).empty())
+            FindOthers(files, &known, view);
         return true;
     }
     view->File = found->Name;
@@ -298,19 +433,8 @@ static bool Work(OnlineView* view)
         return false;
     if (strcasecmp(Files_GetField(text, "build").c_str(), g_Work.Build.c_str()) != 0)
         return Fail("The file on GitHub is for another version than its name says");
-    mutexLock(&g_Lock);
-    const bool is_wanted = g_Generation == g_Work.Generation;
-    mutexUnlock(&g_Lock);
-    if (!is_wanted)
-        return false;
-    std::string name;
-    if (const std::string error = Files_SaveCheats(text, &name); !error.empty())
-        return Fail(error);
     view->State = OnlineState::Same;
-    mutexLock(&g_Lock);
-    g_NewFile = name;
-    mutexUnlock(&g_Lock);
-    return true;
+    return SaveFile(text);
 }
 
 static std::vector<int> GetNumbers(const std::string& version)
@@ -492,12 +616,15 @@ UpdateView Online_GetUpdate()
     return view;
 }
 
-bool Online_Start(const std::string& build, bool updates)
+bool Online_Start(const std::string& build, bool updates, u64 title, const std::string& name, const std::string& other)
 {
     if (!IsFree())
         return false;
     g_Work.Build = build;
     g_Work.Updates = updates;
+    g_Work.Title = title;
+    g_Work.Name = name;
+    g_Work.Other = other;
     mutexLock(&g_Lock);
     g_Work.Generation = ++g_Generation;
     g_View = { .State = OnlineState::Busy, .Build = build };

@@ -26,7 +26,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ## Cheats included
 
-377 cheats for 15 games. Each file only works with the version of the game that has this build ID, and the menu shows the ID of the one that is open.
+415 cheats for 16 games. Each file is for the version of the game that has this build ID, and the menu shows the ID of the one that is open.
 
 | Game | Build ID | Cheats | Some of them |
 | --- | --- | --- | --- |
@@ -42,10 +42,13 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
 | Splatoon Raiders | `663C2E087A083F05` | 28 | Infinite Ink, One-Hit Kill, Rapid Fire, Unlock All Gadgets |
 | Super Mario Bros. Wonder | `EC47E6F8846D2A7B` | 25 | Choose Power-Up, Moon Jump, Infinite Lives, Unlock All Badges |
+| Super Smash Bros. Ultimate | `21450C647B8C5940` | 38 | God Mode, Inf Stocks, One-Hit KO, Unlock All Fighters |
 | The Legend of Zelda: Breath of the Wild 1.9.0 (Switch 2 Edition) | `417ADA05F4C747CD` | 38 | Multi Jump, Unbreakable Equipment, Get Armor, No Champion Cooldown |
 | The Legend of Zelda: Ocarina of Time | `33FA6C2C23848282` | 20 | Multi Jump, Inf Magic, Get Items, Get Masks |
 | The Legend of Zelda: Tears of the Kingdom | `6FC84352F8FF2990` | 23 | Unbreakable Equipment, Inf Battery, Multi Jump, Get Swords |
 | Yoshi and the Mysterious Book | `893C30E75521AFB8` | 20 | Infinite Flutter, Yoshi Size, Infinite Eggs, Moon Jump |
+
+**Another version or region?** If GitHub has none for yours, the menu offers those for another version of the same game. They find their place in the code with patterns, so many can still work, but nobody tested that: they may do nothing, or close the game. Save first. Cheats that need fixed addresses are left out.
 
 Some of them have only been tried a little. If one doesn't work, [open an issue](https://github.com/Talixme/TalNX2/issues) with the game and the build ID.
 
@@ -107,7 +110,7 @@ In a hook, `original` is the replaced instruction, `return` goes back to the gam
 
 **From GitHub:** when you open the menu in a game that you have no cheats for, the plugin looks in [Cheats](Cheats) and gets the file for the version that is open. If GitHub has another one than your SD card, a blue button says *Update cheats from GitHub*. It never replaces yours before you press it, and the old one stays with `.bak` at the end. It looks at the names on GitHub, and only loads the file it needs. The console needs to reach `api.github.com` and `raw.githubusercontent.com`. It connects to nothing else. Turn off *Get cheats from GitHub* in the options if you don't want that.
 
-**Your own:** put `.tnx` files in `/talnx2/cheats` on the SD card. The menu shows the one for the version of the game that is open. Everything starts off. Each one only works with the build ID it was made for.
+**Your own:** put `.tnx` files in `/talnx2/cheats` on the SD card. The menu shows the one for the version of the game that is open. Everything starts off. Each one is for the build ID it was made for.
 
 **Names:** `Title_BuildID.tnx`, like `Mario Kart World_D00E4F399E411D06.tnx`. The plugin gives files with another name theirs. If there are several for the same version, the newest stays, and the others get `.bak` at the end.
 

@@ -42,6 +42,7 @@ struct Cheat
     bool                HasNewValue = false;
     bool                IsWaiting = false; // the game was paused. it's tried again until that works
     bool                IsPartly = false;  // some of it may be in the game, although it isn't applied
+    bool                IsForeign = false; // for another version of the game
     u32                 ChangeId = 0;
 };
 
@@ -342,6 +343,8 @@ static std::string Parse(const std::string& text, TrainerView* view, std::vector
                 view->BuildId = value;
             else if (key == "version")
                 view->Version = value;
+            else if (key == "from")
+                view->From = value;
             continue;
         }
         if (!is_known)
@@ -396,6 +399,47 @@ static std::string Parse(const std::string& text, TrainerView* view, std::vector
     for (Cheat& cheat : *cheats)
         ReadNote(&cheat.View);
     return is_known ? "" : "This isn't a trainer of this version";
+}
+
+// the same number in the game's code means something else in another version
+static bool IsPortable(const Cheat& cheat)
+{
+    for (const Action& action : cheat.Actions)
+        if ((action.Kind != Action_Patch && action.Kind != Action_Cave) || action.Where.Pattern.empty() ||
+            std::any_of(action.Relocs.begin(), action.Relocs.end(), [](const TalReloc& reloc) { return reloc.Kind == TalReloc_Branch; }))
+            return false;
+    return true;
+}
+
+// a switch inside of one that can't work goes too. returns how many
+static u32 RemoveOthers(std::vector<Cheat>* cheats)
+{
+    std::vector<Cheat> left;
+    std::vector<int> places;
+    for (Cheat& cheat : *cheats)
+    {
+        const int parent = cheat.View.Parent;
+        const bool stays = IsPortable(cheat) && (parent < 0 || places[parent] >= 0);
+        places.push_back(stays ? (int)left.size() : -1);
+        if (!stays)
+            continue;
+        cheat.IsForeign = true;
+        cheat.View.Parent = parent < 0 ? -1 : places[parent];
+        left.push_back(std::move(cheat));
+    }
+    const u32 count = cheats->size() - left.size();
+    *cheats = std::move(left);
+    return count;
+}
+
+u32 Trainer_CountPortable(const std::string& text, u32* all)
+{
+    TrainerView view;
+    std::vector<Cheat> cheats;
+    if (!Parse(text, &view, &cheats).empty())
+        return *all = 0;
+    *all = cheats.size();
+    return *all - RemoveOthers(&cheats);
 }
 
 // ---- in the game
@@ -474,14 +518,15 @@ static u64 FindPattern(const std::string& pattern, const GameInfo& game)
 }
 
 // at the known place, or where the pattern is after an update of the game
-static std::string FindSite(const Site& site, const std::vector<u8>& off, const std::vector<u8>& on, const GameInfo& game, u64* out)
+static std::string FindSite(const Site& site, const std::vector<u8>& off, const std::vector<u8>& on, const GameInfo& game, bool is_foreign, u64* out)
 {
     std::vector<u8> now(off.size());
     const auto is_right = [&](u64 address) { return ReadCode(address, now.data(), now.size()) == 0 && (now == off || now == on); };
     // only a place that is right may be written to later
     *out = 0;
     const u64 known = game.Main + site.Offset;
-    if (is_right(known))
+    // in another version a few bytes can be the same there by chance
+    if (!is_foreign && is_right(known))
     {
         *out = known;
         return "";
@@ -543,7 +588,7 @@ static std::string TurnOn(Action& action, const Cheat& cheat, const GameInfo& ga
         return SetFreeze(action, cheat, game, true);
     if (action.Kind == Action_Patch)
     {
-        if (const std::string error = FindSite(action.Where, action.Off, action.On, game, &action.Address); !error.empty())
+        if (const std::string error = FindSite(action.Where, action.Off, action.On, game, cheat.IsForeign, &action.Address); !error.empty())
             return error;
         u64 detail;
         const u32 error = WriteCode(action.Address, action.On, &detail);
@@ -554,7 +599,7 @@ static std::string TurnOn(Action& action, const Cheat& cheat, const GameInfo& ga
     Run(stop);
     std::vector<u8> off(4);
     memcpy(off.data(), &action.Expected, 4);
-    if (const std::string error = FindSite(action.Where, off, off, game, &action.Address); !error.empty())
+    if (const std::string error = FindSite(action.Where, off, off, game, cheat.IsForeign, &action.Address); !error.empty())
         return error;
     std::vector<u8> input(action.Words.size() * 4 + action.Relocs.size() * sizeof(TalReloc));
     memcpy(input.data(), action.Words.data(), action.Words.size() * 4);
@@ -814,6 +859,8 @@ std::string Trainer_Load(const std::string& text)
     const std::string error = Parse(text, &view, &cheats);
     if (!error.empty())
         return error;
+    if (!view.From.empty())
+        view.Hidden = RemoveOthers(&cheats);
     const Locked locked;
     for (const Cheat& cheat : g_Trainer.Cheats)
         if (cheat.View.IsApplied || cheat.IsPartly)

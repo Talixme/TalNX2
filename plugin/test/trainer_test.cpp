@@ -64,6 +64,29 @@ static void Write(const std::string& path, const std::string& text, int age)
 
 int main()
 {
+    // for another version of the game: only what finds its place with a pattern, and never at the old one
+    {
+        const std::string site = "10|44 33 22 11|0;", cave = "11223344;1F2003D51F2003D51F2003D500000014;";
+        const std::string cheats = "[cheat]\nname=Pattern\ncave=" + site + cave + "0:1:0,3:2:0;\n[cheat]\nname=Target\ncave=" + site + cave + "0:0:1234,3:2:0;\n[cheat]\nname=Inside\nparent=1\npatch=" + site +
+            "44332211;00000000\n[cheat]\nname=Place\npatch=10;44332211;00000000\n[cheat]\nname=Pointer\nfreeze=60;;s32;1\n[cheat]\nname=Group\n[cheat]\nname=Patch\nparent=5\npatch=" + site + "44332211;00000000\n";
+        u32 all;
+        Check(Trainer_CountPortable("tnx=1\nbuild=1\n" + cheats, &all) == 3 && all == 7, "what can work in another version");
+        Check(Trainer_CountPortable("nothing", &all) == 0 && all == 0, "a wrong file");
+        Check(Trainer_Load("tnx=1\nbuild=1111111111111111\nfrom=0123456789ABCDEF\n" + cheats).empty(), "from another version");
+        const TrainerView view = Trainer_Get();
+        Check(view.Cheats.size() == 3 && view.Hidden == 4 && view.From == "0123456789ABCDEF" && view.Cheats[1].Name == "Group" && view.Cheats[2].Parent == 1, "the others aren't there");
+        Trainer_SetOn(0, true);
+        Work();
+        Check(!Trainer_Get().Cheats[0].IsApplied && Trainer_Get().Cheats[0].Error == "Pattern not found in this version", "the old place doesn't count, although it looks right");
+        Trainer_SetOn(0, false);
+        Check(Trainer_Load("tnx=1\nbuild=1111111111111111\n" + cheats).empty() && Trainer_Get().Cheats.size() == 7, "in its own version all are there");
+        Trainer_SetOn(0, true); Work(); Check(Trainer_Get().Cheats[0].IsApplied, "and the old place counts");
+        Trainer_SetOn(0, false); Work();
+        Trainer_Unload(); Work(); Trainer_SetLast("0000000000000000", ""); g_Caves.clear();
+        std::string build, text;
+        Trainer_TakeLast(&build, &text);
+    }
+
     std::string build, text;
     Check(Trainer_Load(File()).empty(), "loads");
     TrainerView view = Trainer_Get();

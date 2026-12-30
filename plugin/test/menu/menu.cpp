@@ -25,6 +25,8 @@ ServerState Server_GetState() { return { "192.168.1.60", "192.168.1.20", "" }; }
 GameInfo Engine_GetInfo() { return {}; }
 u32 Engine_Run(Command&) { return 0; }
 #include "../../icon.cpp"
+std::string Files_Delete(const std::string&) { return ""; }
+std::string Remote_GetName(u64, std::string*) { return ""; }
 bool Install_IsAdded(u64) { return false; }
 std::string Install_Add(u64) { return ""; }
 std::string Install_AddToFlow(u64*) { return ""; }
@@ -46,7 +48,7 @@ const char* GetErrorText(u32) { return "The helper isn't in this game"; }
 void Scan_End() {}
 static OnlineView g_Online;
 OnlineView Online_Get() { return g_Online; }
-bool Online_Start(const std::string&, bool) { return true; }
+bool Online_Start(const std::string&, bool, u64, const std::string&, const std::string&) { return true; }
 bool Online_TakeFile(std::string*) { return false; }
 void Online_Reset() {}
 static UpdateView g_New;
@@ -253,5 +255,19 @@ int main()
     }
     // none
     g_View = {}; g_OtherFiles = 2; g_Online.State = OnlineState::Missing; Frames(4); Save("g1");
+    // for another version
+    g_OtherFiles = 0;
+    g_Online.Others = { { "a.tnx", "Test Game", "1.2.1", "6FC84352F8FF2990", 14, 23 }, { "b.tnx", "Test Game", "", "D00E4F399E411D06", 1, 1 } };
+    Frames(4); Save("o1");
+    Tap(left + 100, 460); printf("other: %s\n", g_WantedOther.c_str());
+    for (int y = 300; y < 560 && g_WantedOther.empty(); y += 8) Tap(left + 100, y);
+    Check(g_WantedOther == "a.tnx", "gets the first one"); g_WantedOther.clear();
+    g_View = { .Title = "Test Game", .Author = "Talixme" }; g_View.From = "6FC84352F8FF2990"; g_View.Version = "1.2.1"; g_View.Hidden = 9;
+    Add("Inf HP", "Player", -1, "Hits still land"); Add("Rupees", "Items", -1, "").ChangesSave = true;
+    Frames(4); Save("o2");
+    Press(HidNpadButton_Plus); Save("o3"); g_WantsNoOther = false;
+    for (int i = 0; i < 9; i++) Press(HidNpadButton_Down);
+    Press(HidNpadButton_A); Check(g_WantsNoOther, "removes them"); Press(HidNpadButton_B);
+    Press(HidNpadButton_R); Press(HidNpadButton_A); Save("o4"); Check(HasPopup(), "asks before it changes the save");
     printf("sets %d\n", g_Set);
 }

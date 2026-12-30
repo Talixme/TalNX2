@@ -26,7 +26,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ## Cheats incluidos
 
-377 cheats para 15 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+415 cheats para 16 juegos. Cada archivo es para la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
 
 | Juego | Build ID | Cheats | Algunos de ellos |
 | --- | --- | --- | --- |
@@ -42,10 +42,13 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
 | Splatoon Raiders | `663C2E087A083F05` | 28 | Infinite Ink, One-Hit Kill, Rapid Fire, Unlock All Gadgets |
 | Super Mario Bros. Wonder | `EC47E6F8846D2A7B` | 25 | Choose Power-Up, Moon Jump, Infinite Lives, Unlock All Badges |
+| Super Smash Bros. Ultimate | `21450C647B8C5940` | 38 | God Mode, Inf Stocks, One-Hit KO, Unlock All Fighters |
 | The Legend of Zelda: Breath of the Wild 1.9.0 (Switch 2 Edition) | `417ADA05F4C747CD` | 38 | Multi Jump, Unbreakable Equipment, Get Armor, No Champion Cooldown |
 | The Legend of Zelda: Ocarina of Time | `33FA6C2C23848282` | 20 | Multi Jump, Inf Magic, Get Items, Get Masks |
 | The Legend of Zelda: Tears of the Kingdom | `6FC84352F8FF2990` | 23 | Unbreakable Equipment, Inf Battery, Multi Jump, Get Swords |
 | Yoshi and the Mysterious Book | `893C30E75521AFB8` | 20 | Infinite Flutter, Yoshi Size, Infinite Eggs, Moon Jump |
+
+**¿Otra versión o región?** Si GitHub no tiene para la tuya, el menú ofrece los de otra versión del mismo juego. Encuentran su sitio en el código con patrones, así que muchos pueden funcionar, pero nadie lo ha probado: puede que no hagan nada o que cierren el juego. Guarda antes. Los que necesitan direcciones fijas se quedan fuera.
 
 Algunos se han probado poco. Si uno no funciona, [abre un issue](https://github.com/Talixme/TalNX2/issues) con el juego y el build ID.
 
@@ -107,7 +110,7 @@ En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, 
 
 **Desde GitHub:** cuando abres el menú en un juego para el que no tienes cheats, el plugin busca en [Cheats](Cheats) y descarga el archivo de la versión que está abierta. Si el de GitHub es distinto del de tu SD, un botón azul dice *Update cheats from GitHub*. Nunca cambia el tuyo sin que lo pulses, y el antiguo se queda con `.bak` al final. Mira los nombres en GitHub y solo descarga el archivo que necesita. La consola tiene que poder llegar a `api.github.com` y `raw.githubusercontent.com`. No se conecta a nada más. Si no lo quieres, apaga *Get cheats from GitHub* en las opciones.
 
-**Los tuyos:** pon archivos `.tnx` en `/talnx2/cheats` de la SD. El menú muestra el de la versión del juego que está abierta. Todo empieza apagado. Cada uno solo funciona con el build ID para el que se hizo.
+**Los tuyos:** pon archivos `.tnx` en `/talnx2/cheats` de la SD. El menú muestra el de la versión del juego que está abierta. Todo empieza apagado. Cada uno es para el build ID para el que se hizo.
 
 **Nombres:** `Título_BuildID.tnx`, como `Mario Kart World_D00E4F399E411D06.tnx`. El plugin renombra los que se llamen de otra forma. Si hay varios para la misma versión, se queda el más nuevo y los demás pasan a `.bak`.
 

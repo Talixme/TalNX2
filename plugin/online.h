@@ -3,6 +3,7 @@
 #pragma once
 #include <string>
 #include <switch.h>
+#include <vector>
 
 enum class OnlineState
 {
@@ -14,16 +15,25 @@ enum class OnlineState
     Failed,
 };
 
+// cheats for another version of the same game
+struct OtherCheats
+{
+    std::string File, Title, Version, Build; // the version can be empty
+    u32         Count, All; // how many of all can work
+};
+
 struct OnlineView
 {
     OnlineState State = OnlineState::None;
     std::string Build, File; // what it looked for, and the name on github
     std::string Error;       // for Failed
+    std::vector<OtherCheats> Others; // for Missing, if there is no file on the card either
 };
 
 // looks in another thread, and gets the file if there is none on the card yet. if updates, it also takes the place of the
 // one that is there. false if it's still busy
-bool        Online_Start(const std::string& build, bool updates);
+// title and name of the game are for cheats of other versions. other is the name on github of such a file, and gets it
+bool        Online_Start(const std::string& build, bool updates, u64 title = 0, const std::string& name = "", const std::string& other = "");
 OnlineView  Online_Get();
 // the file that is new on the card since the last call
 bool        Online_TakeFile(std::string* name);

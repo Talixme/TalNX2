@@ -5,6 +5,7 @@
 #include "install.h"
 #include "log.h"
 #include "nx2-imgui/overlay.h"
+#include "remote.h"
 #include "online.h"
 #include "scan.h"
 #include "server.h"
@@ -19,7 +20,7 @@
 
 extern "C" { size_t __nx_heap_size = 0xA00000; }
 
-extern const char AppVersion[] = "1.10.5";
+extern const char AppVersion[] = "1.11.0";
 static constexpr u64 LookAgainNs = 600000000000; // on github, when the menu opens again
 static constexpr u64 StopNs = 4000000000; // kaihen gives a plugin 5 seconds to end
 
@@ -42,6 +43,8 @@ static std::atomic<bool> g_WantsFiles, g_WantsReload;
 static u64 g_Title; // of g_Game, see Install_FindTitle
 static std::atomic<u32> g_BarColor = Icon_DefaultColor; // from the icon of the game
 static std::atomic<int> g_WantedFile = -1;
+static std::string g_WantedOther; // cheats for another version, the name on github. with the lock
+static std::atomic<bool> g_WantsNoOther; // removes them
 
 static std::atomic<bool> g_IsRight = true, g_SavesSide; // the side of the screen where the menu is
 static void LoadSide();
@@ -179,6 +182,7 @@ static void WorkThread(void*)
                 g_Message.clear();
                 g_FileName.clear();
                 g_Files.clear();
+                g_WantedOther.clear();
                 g_OtherFiles = 0;
                 mutexUnlock(&g_Lock);
             }
@@ -234,9 +238,37 @@ static void WorkThread(void*)
         if (g_WantsLook.exchange(false))
             looks_cheats = looks_version = was_asked = true;
         const bool is_online = !Server_GetState().Address.empty(), updates = g_WantsUpdate.exchange(false);
-        if (const std::string build = g_Game.BuildId; !build.empty() && ((looks_cheats && (is_online || was_asked)) || updates))
+        if (g_WantsNoOther.exchange(false) && is_loaded && !Trainer_Get().From.empty() && !g_FileName.empty())
         {
-            if (Online_Start(build, updates))
+            const std::string error = Files_Delete(std::string(CheatFolder) + '/' + g_FileName);
+            SetMessage(error);
+            Trainer_Unload();
+            mutexLock(&g_Lock);
+            g_FileName.clear();
+            mutexUnlock(&g_Lock);
+            FindFiles(Engine_GetInfo().BuildId);
+            looks_cheats = was_asked = true; // offers them again
+        }
+        mutexLock(&g_Lock);
+        const std::string other = g_WantedOther;
+        mutexUnlock(&g_Lock);
+        if (const std::string build = g_Game.BuildId; !build.empty() && !other.empty() && Online_Start(build, false, g_Title, "", other))
+        {
+            mutexLock(&g_Lock);
+            g_WantedOther.clear();
+            mutexUnlock(&g_Lock);
+        }
+        else if (!build.empty() && ((looks_cheats && (is_online || was_asked)) || updates))
+        {
+            static u64 named;
+            static std::string game_name; // finds cheats for other versions and regions
+            if (named != g_Title)
+            {
+                named = g_Title;
+                game_name.clear();
+                Remote_GetName(named, &game_name);
+            }
+            if (Online_Start(build, updates, g_Title, game_name))
             {
                 looks_cheats = was_asked = false;
                 cheats_at = now;
@@ -411,7 +443,7 @@ static void DrawHeader(const GameInfo& game, const TrainerView& trainer)
         char id[32];
         snprintf(id, sizeof(id), "%016lX", (unsigned long)g_Title);
         add(id);
-        add(trainer.Version.empty() ? game.BuildId : trainer.Version);
+        add(trainer.Version.empty() || !trainer.From.empty() ? game.BuildId : trainer.Version);
         add(trainer.Author.empty() ? "" : "by " + trainer.Author);
     }
     const float y = ImGui::GetWindowPos().y + BarHeight + BarGap + 14;
@@ -519,7 +551,7 @@ static void DrawValue(u32 cheat, u32 index, const CheatValue& value, float inden
 }
 
 // a tap next to it or b says no
-static void DrawSaveQuestion(u32 index, const CheatView& cheat)
+static void DrawSaveQuestion(u32 index, const CheatView& cheat, bool is_other)
 {
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos(ImVec2(ImFloor(screen.x / 2), ImFloor(screen.y / 2)), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -531,7 +563,7 @@ static void DrawSaveQuestion(u32 index, const CheatView& cheat)
         ImGui::PushFont(g_BoldFont, HeadText);
         ImGui::TextUnformatted(cheat.Name.c_str());
         ImGui::PopFont();
-        ImGui::TextColored(ImColor(BusyColor), "This changes your save for good. Turning it off doesn't undo it. Make a copy of your save first.");
+        ImGui::TextColored(ImColor(BusyColor), is_other ? "This changes your save for good, and it was made for another version. It can damage your save. Make a copy of it first." : "This changes your save for good. Turning it off doesn't undo it. Make a copy of your save first.");
         if (ImGui::Button("Cancel", ImVec2((width - Gap) / 2, ControlHeight)))
             ImGui::CloseCurrentPopup();
         ImGui::SetItemDefaultFocus();
@@ -547,7 +579,7 @@ static void DrawSaveQuestion(u32 index, const CheatView& cheat)
     ImGui::PopStyleVar();
 }
 
-static void DrawCheat(u32 index, const CheatView& cheat, int depth)
+static void DrawCheat(u32 index, const CheatView& cheat, int depth, bool is_other)
 {
     static constexpr float step = 18;
     const float indent = depth * step;
@@ -564,7 +596,7 @@ static void DrawCheat(u32 index, const CheatView& cheat, int depth)
             Trainer_SetOn(index, !cheat.IsOn);
     }
     const float end = ImGui::GetCursorPosY() + more;
-    DrawSaveQuestion(index, cheat);
+    DrawSaveQuestion(index, cheat, is_other);
     ImGui::SetCursorPos(ImVec2(start.x, end - more));
     for (u32 i = 0; i < cheat.Values.size(); i++)
         DrawValue(index, i, cheat.Values[i], indent);
@@ -669,6 +701,8 @@ static void DrawTrainer(const TrainerView& trainer, float height)
         if (ImGui::Button(((trainer.LastCount == 1 ? "Turn on the last cheat" : "Turn on the last " + std::to_string(trainer.LastCount) + " cheats") + "###last").c_str(), ImVec2(Width, ControlHeight)))
             Trainer_TurnOnLast();
     }
+    if (!trainer.From.empty())
+        SmallHint(("Made for " + (trainer.Version.empty() ? "build " + trainer.From : "version " + trainer.Version) + ", not for the one you have. They may not work, or close the game.").c_str(), BusyColor);
     const std::vector<std::string> tabs = GetTabs(trainer);
     g_TabCount = tabs.size();
     if (g_TabGeneration != trainer.Generation || g_Tab >= g_TabCount)
@@ -688,7 +722,7 @@ static void DrawTrainer(const TrainerView& trainer, float height)
         int depth = 0;
         for (int parent = trainer.Cheats[i].Parent; parent >= 0 && depth < 4; parent = trainer.Cheats[parent].Parent)
             depth++;
-        DrawCheat(i, trainer.Cheats[i], depth);
+        DrawCheat(i, trainer.Cheats[i], depth, !trainer.From.empty());
     }
     EndList();
     ImGui::PopID();
@@ -750,6 +784,26 @@ static void DrawOnline(const GameInfo& game, bool has_cheats)
     ImGui::EndDisabled();
     if (view.State == OnlineState::Failed)
         SmallHint(view.Error.c_str());
+    if (has_cheats || view.State != OnlineState::Missing || view.Others.empty())
+        return;
+    ImGui::Dummy(ImVec2(0, 4));
+    DrawText(ImGui::GetCursorScreenPos(), ImGui::GetCursorScreenPos().x + Width, g_BoldFont, HeadText, IM_COL32_WHITE, "For another version or region");
+    ImGui::Dummy(ImVec2(Width, HeadText + 2));
+    SmallHint("They weren't made for the version you have. They may not work, or close the game. Save first.", BusyColor);
+    for (const OtherCheats& other : view.Others)
+    {
+        const std::string from = other.Version.empty() ? "build " + other.Build : "version " + other.Version;
+        ImGui::PushID(other.File.c_str());
+        if (ImGui::Button(("Try " + std::to_string(other.Count) + (other.Count == 1 ? " cheat" : " cheats") + " from " + from).c_str(), ImVec2(Width, ControlHeight)))
+        {
+            mutexLock(&g_Lock);
+            g_WantedOther = other.File;
+            mutexUnlock(&g_Lock);
+        }
+        ImGui::PopID();
+        if (other.Count < other.All)
+            SmallHint(("The other " + std::to_string(other.All - other.Count) + " only work in their own version").c_str());
+    }
 }
 
 static void DrawUpdate()
@@ -771,7 +825,7 @@ static void DrawUpdate()
     SmallHint(view.State == UpdateState::Failed ? view.Error.c_str() : "The game stays open, but cheats turn off");
 }
 
-static void DrawOptions(const GameInfo& game, float height)
+static void DrawOptions(const GameInfo& game, bool is_other, float height)
 {
     BeginList("options", height);
     if (Card("right", "Menu on the right side", "R3 does the same", DimColor, Card_Switch, g_IsRight))
@@ -795,6 +849,12 @@ static void DrawOptions(const GameInfo& game, float height)
     {
         if (Card("reload", "Reload cheat files", "After you changed one on the SD card", DimColor, Card_Action, false))
             g_WantsReload = true;
+        ImGui::Dummy(ImVec2(0, 0));
+    }
+    if (is_other)
+    {
+        if (Card("no other", "Remove the cheats of the other version", "Then you can choose again", DimColor, Card_Action, false))
+            g_WantsNoOther = true;
         ImGui::Dummy(ImVec2(0, 0));
     }
     if (game.Pid == 0 && Card("remove", "Remove helper from all games", "", DimColor, Card_Action, false))
@@ -914,12 +974,12 @@ static void OnDrawMenu()
             SmallHint(message.c_str(), BusyColor);
         const float height = ImGui::GetWindowHeight() - PanelPadding - FooterHeight - ImGui::GetCursorPosY();
         if (g_ShowsOptions)
-            DrawOptions(game, height);
+            DrawOptions(game, !trainer.From.empty(), height);
         else if (has_cheats)
             DrawTrainer(trainer, height);
         else if (game.Pid == 0)
             SmallHint("Start a game, then open this menu again.");
-        else if (game.Error == TalError_None)
+        else if (game.Error == TalError_None && Online_Get().Others.empty())
         {
             ImGui::TextUnformatted("No cheats for this version of the game");
             SmallHint((std::string("Get them from GitHub, send them from the PC, or put .tnx files into ") + CheatFolder + " on the SD card.").c_str());

@@ -1,5 +1,6 @@
 // looks for cheats on the real github, with curl instead of the console's network. needs a folder called sdmc: to work in
 #include "../../../tests/check.h"
+#include "../engine.h"
 #include "../files.h"
 #include "../install.h"
 #include "../online.h"
@@ -44,6 +45,9 @@ bool Http_Get(HttpDownload* download)
 }
 void Http_Cancel(HttpDownload* download) { download->IsCancelled = true; }
 void Overlay_Log(const char*, ...) {}
+u32 Engine_Run(Command&) { return 1; }
+GameInfo Engine_GetInfo() { return {}; }
+const char* GetErrorText(u32) { return ""; }
 bool Overlay_OpenSdCard() { return true; }
 
 static std::string Read(const std::string& path)
@@ -149,6 +153,34 @@ int main()
     for (const char* build : { "E25C90C1C1366388", "6FC84352F8FF2990", "33FA6C2C23848282", "24B7F2793553D9D2", "663C2E087A083F05" })
         Check(Look(build).State == OnlineState::Same && g_Loaded.size() == 2 && Files_FindCheats(build, &others).size() == 1, "the others");
     Check(others == 5, "for other games");
+
+    // cheats of another version
+    const auto look = [&](const char* build, u64 title, const char* game, const char* other = "")
+    {
+        g_Loaded.clear();
+        while (!Online_Start(build, false, title, game, other)) svcSleepThread(1000000);
+        while (Online_Get().State == OnlineState::Busy) svcSleepThread(1000000);
+        const OnlineView view = Online_Get();
+        printf("%s: state %d, error \"%s\", %zu downloads\n", build, (int)view.State, view.Error.c_str(), g_Loaded.size());
+        for (const OtherCheats& o : view.Others) printf("  %s | %s | %s: %u of %u\n", o.File.c_str(), o.Version.c_str(), o.Build.c_str(), o.Count, o.All);
+        return view;
+    };
+    while (Online_TakeFile(&name)) {}
+    view = look("1111111111111111", 0x0100F2C0115B6000, "");
+    Check(view.State == OnlineState::Missing && view.Others.size() == 1 && view.Others[0].Build == "6FC84352F8FF2990" && view.Others[0].Count < view.Others[0].All, "the same game with another id");
+    Check(look("1111111111111111", 0x0100152000022000, "").Others.size() == 2 && g_Loaded.size() == 1, "two versions, and all are known now");
+    Check(look("1111111111111111", 0x0123456789ABC000, "Super Mario Bros.\xE2\x84\xA2 Wonder \xE2\x80\x93 Nintendo Switch 2 Edition").Others.size() == 1, "by its name, from another region");
+    Check(look("1111111111111111", 0x0123456789ABC000, "Another Game").Others.empty() && look("1111111111111111", 0x0123456789ABC000, "").Others.empty(), "another game");
+    Check(!Online_TakeFile(&name), "nothing by itself");
+    const std::string zelda = "The Legend of Zelda - Tears of the Kingdom_6FC84352F8FF2990.tnx";
+    view = look("1111111111111111", 0x0100F2C0115B6000, "", zelda.c_str());
+    Check(view.State == OnlineState::Missing && Online_TakeFile(&name) && name == "The Legend of Zelda - Tears of the Kingdom_1111111111111111.tnx", "gets it");
+    const std::string changed = Read(folder + name);
+    Check(Files_GetField(changed, "build") == "1111111111111111" && Files_GetField(changed, "from") == "6FC84352F8FF2990" && Files_GetField(changed, "game") == "0400F2C0115B6001", "says where it's from");
+    Check(changed.size() == Read(folder + zelda).size() + 22, "and nothing else is different");
+    Check(look("1111111111111111", 0x0100F2C0115B6000, "").Others.empty(), "no offer when there is a file");
+    Check(look("1111111111111112", 0, "", "nothing.tnx").State == OnlineState::Failed, "a file that isn't there");
+    Files_Delete(folder + name);
 
     // a list with 5000 names takes one request, and only one file is loaded
     const std::string hash = Online_GetHash(right);
