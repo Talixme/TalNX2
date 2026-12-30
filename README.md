@@ -14,7 +14,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 *A promo image, made by the program. This game doesn't exist.*
 
-- **Cheats without the PC:** the menu gets the cheats for your game from this page by itself, if there are any. See [the games](#cheats-included).
+- **Cheats without the PC:** the menu gets the cheats for your game from this page by itself, if there are any. It has tabs, stands at the left or right side of the screen, and remembers what was on. If there are only cheats for another version or region of your game, it can try those, with a warning. See [the games](#cheats-included).
 - **Works with NUP and LayeredFS:** games that nx2-flow starts straight from the NUP (Game loader), and games with LayeredFS. Switch 1 games too, also 32-bit ones.
 - **The helper needs no restart:** neither the console nor the game. With a NUP it goes into the game that is already open, and with LayeredFS it's there before the game starts.
 - **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
