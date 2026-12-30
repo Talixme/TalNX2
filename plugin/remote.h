@@ -14,7 +14,9 @@ struct PadInput
 std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size);
 // presses this and lets go after the time. it's a controller of its own, that stays connected until Remote_RemovePad
 std::string Remote_Press(const PadInput& input);
-std::string Remote_RemovePad();
+std::string Remote_RemovePad(u64 handle = 0); // 0 is the own one
+// all controllers, for people to read. adds the one of this too
+std::string Remote_ListPads(std::string* out);
 // what the home menu calls a title
 std::string Remote_GetName(u64 title, std::string* name);
 // also when the game hangs and the HOME button does nothing. what it hasn't saved is lost

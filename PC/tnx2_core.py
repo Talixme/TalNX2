@@ -39,8 +39,8 @@ OP_HELLO, OP_INSTALL, OP_REMOVE, OP_DIRECT = 100, 101, 102, 103
 OP_LOAD, OP_TRAINER, OP_SET_ON, OP_SET_VALUE, OP_CLOSE = 110, 111, 112, 113, 114
 OP_LIST_FILES, OP_READ_FILE, OP_WRITE_FILE, OP_DELETE_FILE, OP_SCREENSHOT, OP_PRESS, OP_REMOVE_PAD = 120, 121, 122, 123, 130, 131, 132
 OP_SCAN_START, OP_SCAN_NEXT, OP_SCAN_WORK, OP_SCAN_GO, OP_SCAN_CANCEL, OP_SCAN_END, OP_SCAN_READ = range(140, 147)
-OP_GET_NAME, OP_CLOSE_GAME, OP_PROCESSES = 133, 134, 135
-VERSION = "1.10.1"  # of the program, and of the plugin that comes with it
+OP_GET_NAME, OP_CLOSE_GAME, OP_PROCESSES, OP_LIST_PADS = 133, 134, 135, 136
+VERSION = "1.10.3"  # of the program, and of the plugin that comes with it
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
 CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
@@ -510,8 +510,11 @@ class Client:
             bits |= BUTTONS[name.upper()]
         self.call(OP_PRESS, bits, *(int(max(-1, min(1, v)) * 0x7FFF) for v in (*left, *right)), hold_ms)
 
-    def remove_pad(self):
-        self.call(OP_REMOVE_PAD)
+    def remove_pad(self, handle=0):
+        self.call(OP_REMOVE_PAD, handle)
+
+    def pads(self):
+        return self.call(OP_LIST_PADS)[1].decode("utf-8", "replace")
 
     def close_game(self):
         """Also when it hangs and the HOME button does nothing. What it hasn't saved is lost."""

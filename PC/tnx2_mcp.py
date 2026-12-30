@@ -266,7 +266,7 @@ def direct_read(app, address: str, size: int = 256):
 
 @tool
 def console_screenshot(app):
-    """Takes a picture of what is on the console's screen, and saves it in the Screenshots folder too. The TalNX2 menu isn't in it."""
+    """Takes a picture of what is on the console's screen, and saves it in the Screenshots folder too. It takes a second, and doesn't need the virtual controller. The TalNX2 menu isn't in it."""
     data = client_of(app, False).screenshot()
     path = os.path.join(folder("Screenshots"), time.strftime("%Y-%m-%d %H.%M.%S.jpg"))
     with open(path, "wb") as f:
@@ -276,7 +276,7 @@ def console_screenshot(app):
 
 @tool
 def console_press(app, buttons: list = None, left_x: float = 0, left_y: float = 0, right_x: float = 0, right_y: float = 0, hold_ms: int = 100, then_screenshot: bool = False):
-    """Presses buttons of a virtual controller, all at once, and lets go. The first time it's added as one more controller, so a game for one player may ask which one to use.
+    """Presses buttons of a virtual controller, all at once, and lets go. The first time it's added as one more controller. Most games for one player then stop and ask which one to use, and nothing else works until that's answered: press L and R together, then A, and look at a picture. After console_remove_controller the game asks again, and the user does the same on theirs.
     buttons: Of A B X Y L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN LSTICK RSTICK HOME CAPTURE
     left_x: Sticks go from -1 to 1, and up is 1
     hold_ms: Up to 5000"""
@@ -288,9 +288,38 @@ def console_press(app, buttons: list = None, left_x: float = 0, left_y: float = 
 
 
 @tool
-def console_remove_controller(app):
-    """Takes the virtual controller of console_press away again."""
-    client_of(app, False).remove_pad()
+def console_play(app, steps: list, then_screenshot: bool = True):
+    """Presses several things one after the other, to walk somewhere or go through a menu, and shows the screen at the end. See console_press for the first time.
+    steps: Up to 60 of {"buttons": ["A"], "left_x": 0, "left_y": 1, "right_x": 0, "right_y": 0, "hold_ms": 100, "wait_ms": 200}. All can be left out, and wait_ms is the pause after it. Together up to 40 seconds"""
+    client = client_of(app, False)
+    total = 0
+    if len(steps) > 60:
+        raise ToolError("Up to 60 steps")
+    for step in steps:
+        extra = set(step) - {"buttons", "left_x", "left_y", "right_x", "right_y", "hold_ms", "wait_ms"} if isinstance(step, dict) else {"it isn't an object"}
+        if extra:
+            raise ToolError("A step can't have: %s" % ", ".join(sorted(extra)))
+        total += max(20, min(5000, step.get("hold_ms", 100))) + max(0, step.get("wait_ms", 200))
+    if total > 40000:
+        raise ToolError("That takes %d seconds, and 40 is the most" % (total // 1000))
+    for step in steps:
+        if step.get("buttons") or any(step.get(k) for k in ("left_x", "left_y", "right_x", "right_y")):
+            client.press(step.get("buttons") or [], (step.get("left_x", 0), step.get("left_y", 0)), (step.get("right_x", 0), step.get("right_y", 0)), max(20, min(5000, step.get("hold_ms", 100))))
+        time.sleep(max(0, step.get("wait_ms", 200)) / 1000)
+    return console_screenshot(app) if then_screenshot else "Done"
+
+
+@tool
+def console_controllers(app):
+    """Lists all controllers of the console, and what is pressed on them. "own" is the virtual one, 0 when it isn't added."""
+    return client_of(app, False).pads()
+
+
+@tool
+def console_remove_controller(app, handle: str = "0"):
+    """Takes the virtual controller of console_press away again. A game for one player then asks which one to use, and the user presses L and R and then A on theirs.
+    handle: Only for an old virtual one that is still in console_controllers but isn't "own", in hex"""
+    client_of(app, False).remove_pad(int(handle, 16))
     return "Removed"
 
 

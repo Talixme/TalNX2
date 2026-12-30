@@ -17,8 +17,12 @@ bool Overlay_ReplaceFile(const char* path, const char*, const void* data, size_t
 GameInfo Engine_GetInfo() { GameInfo info = {}; info.Pid = 1; info.Main = 0x1000; return info; }
 static std::vector<std::vector<u32>> g_Caves; // the words of each time that one was turned on
 static u32 g_LastSet;
+static bool g_IsPaused;
+static int g_AnswersLeft = -1; // the game is paused after that many commands
 u32 Engine_Run(Command& command)
 {
+    if (g_AnswersLeft > 0 && --g_AnswersLeft == 0) { g_AnswersLeft = -1; g_IsPaused = true; }
+    if (g_IsPaused) return TalError_Timeout;
     if (command.Op == TalOp_CaveOn) { const u32* words = (const u32*)command.Input; g_Caves.push_back({ words, words + command.Args[3] }); }
     if (command.Op == TalOp_CaveSet) g_LastSet = command.Args[2];
     if (command.Op == TalOp_Read && command.OutputSize == 4) { const u32 code = 0x11223344; memcpy(command.Output, &code, 4); }
@@ -130,6 +134,40 @@ int main()
     const float two = 2; u32 bits; memcpy(&bits, &two, 4);
     Trainer_SetValue(0, 0, bits); Trainer_SetOn(0, true); Work();
     Check(On() == "1" && g_Caves.size() == 2 && g_Caves[1] == g_Caves[0] && g_LastSet == bits, "the same words again, so that the helper uses the same place, and then the new value");
+
+    // a paused game doesn't answer. the cheat stays on, and works when the game goes on
+    const auto update = [](int times) { while (times-- > 0) Trainer_Update(); };
+    Trainer_SetOn(0, false); Work();
+    g_IsPaused = true;
+    Trainer_SetOn(0, true); update(50);
+    Check(Trainer_Get().Cheats[0].IsOn && !Trainer_Get().Cheats[0].IsApplied && Trainer_Get().Cheats[0].Error.find("Waiting") == 0, "waits for a paused game");
+    g_IsPaused = false; update(50);
+    Check(On() == "1" && Trainer_Get().Cheats[0].Error.empty(), "and goes on with it");
+    g_IsPaused = true;
+    Trainer_SetValue(0, 0, 0x40400000); update(50);
+    g_IsPaused = false; update(50);
+    Check(On() == "1" && g_LastSet == 0x40400000 && Trainer_Get().Cheats[0].Error.empty(), "a value of a paused game");
+    g_IsPaused = true;
+    Trainer_SetOn(0, false); update(50);
+    g_IsPaused = false; update(50);
+    Check(On() == "0" && Trainer_Get().Cheats[0].Error.empty(), "off in a paused game");
+    g_IsPaused = true;
+    Trainer_SetOn(0, true); update(50); Trainer_SetOn(0, false);
+    g_IsPaused = false; update(50);
+    Check(On() == "0" && Trainer_Get().Cheats[0].Error.empty(), "on and off again while it's paused");
+    for (int answers = 1; answers < 6; answers++)
+    {
+        g_AnswersLeft = answers;
+        Trainer_SetOn(0, true); update(50);
+        g_AnswersLeft = -1; g_IsPaused = false; update(50);
+        Check(On() == "1" && Trainer_Get().Cheats[0].Error.empty(), "paused in the middle of it");
+        Trainer_SetOn(0, false); update(50);
+        Check(On() == "0", "off after that");
+    }
+    // other errors are still errors
+    Check(Trainer_Load("tnx=1\ntitle=Game\nbuild=3333333333333333\n[cheat]\nname=Other\ncave=100;55667788;1F2003D5;;\n").empty(), "loads another cave");
+    Trainer_SetOn(0, true); update(50);
+    Check(On() == "0" && !Trainer_Get().Cheats[0].Error.empty(), "code that is different");
 
     // the logs are like those of nx2-flow 0.9.2
     GameInfo game = {};

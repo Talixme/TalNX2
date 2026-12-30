@@ -40,6 +40,8 @@ struct Cheat
     CheatView           View;
     std::vector<Action> Actions;
     bool                HasNewValue = false;
+    bool                IsWaiting = false; // the game was paused. it's tried again until that works
+    bool                IsPartly = false;  // some of it may be in the game, although it isn't applied
     u32                 ChangeId = 0;
 };
 
@@ -408,17 +410,27 @@ static std::string Fail(u32 error, u64 detail = 0)
     return text;
 }
 
+// a paused game doesn't answer. only the thread of Trainer_Update uses it
+static bool g_HasTimedOut;
+
+static u32 Run(Command& command)
+{
+    const u32 error = Engine_Run(command);
+    g_HasTimedOut |= error == TalError_Timeout;
+    return error;
+}
+
 static u32 ReadCode(u64 address, void* out, u32 size)
 {
     Command command = { .Op = TalOp_Read, .Args = { address, size }, .Output = out, .OutputSize = size };
-    const u32 error = Engine_Run(command);
+    const u32 error = Run(command);
     return error != 0 ? error : command.Rets[1] != 0 ? (u32)TalError_Unreadable : 0;
 }
 
 static u32 WriteCode(u64 address, const std::vector<u8>& bytes, u64* detail)
 {
     Command command = { .Op = TalOp_Write, .Args = { address, bytes.size() }, .Input = bytes.data(), .InputSize = (u32)bytes.size() };
-    const u32 error = Engine_Run(command);
+    const u32 error = Run(command);
     *detail = command.Rets[0];
     return error;
 }
@@ -451,7 +463,7 @@ static u64 FindPattern(const std::string& pattern, const GameInfo& game)
         std::vector<u64> matches(TalOutputSize / 8);
         Command command = { .Op = TalOp_Pattern, .Args = { address, game.MainEnd, length, TalScan_Code }, .Input = bytes.data(), .InputSize = (u32)bytes.size(),
             .Output = matches.data(), .OutputSize = TalOutputSize };
-        if (Engine_Run(command) != 0 || (command.Rets[0] <= address && command.Rets[1] == 0))
+        if (Run(command) != 0 || (command.Rets[0] <= address && command.Rets[1] == 0))
             return 0;
         address = command.Rets[0];
         if (command.Rets[1] != 0 && count == 0)
@@ -466,14 +478,25 @@ static std::string FindSite(const Site& site, const std::vector<u8>& off, const 
 {
     std::vector<u8> now(off.size());
     const auto is_right = [&](u64 address) { return ReadCode(address, now.data(), now.size()) == 0 && (now == off || now == on); };
-    *out = game.Main + site.Offset;
-    if (is_right(*out))
+    // only a place that is right may be written to later
+    *out = 0;
+    const u64 known = game.Main + site.Offset;
+    if (is_right(known))
+    {
+        *out = known;
         return "";
+    }
+    if (g_HasTimedOut)
+        return Fail(TalError_Timeout);
     if (site.Pattern.empty())
         return "The game's code is different";
     const u64 found = FindPattern(site.Pattern, game);
-    *out = found + site.Delta;
-    return found != 0 && is_right(*out) ? "" : "Pattern not found in this version";
+    if (found != 0 && is_right(found + site.Delta))
+    {
+        *out = found + site.Delta;
+        return "";
+    }
+    return g_HasTimedOut ? Fail(TalError_Timeout) : "Pattern not found in this version";
 }
 
 static u32 GetWordSize(const CheatValue& v) { return TalSizes[v.Type] == 8 ? 8 : 4; }
@@ -487,7 +510,7 @@ static std::string SetCaveValues(const Action& action, const Cheat& cheat)
     {
         const CheatValue& v = cheat.View.Values[value];
         Command command = { .Op = TalOp_CaveSet, .Args = { action.Slot, word, GetWordBits(v), GetWordSize(v) } };
-        if (const u32 error = Engine_Run(command); error != 0)
+        if (const u32 error = Run(command); error != 0)
             return Fail(error, command.Rets[0]);
     }
     return "";
@@ -504,13 +527,13 @@ static std::string SetFreeze(const Action& action, const Cheat& cheat, const Gam
     if (action.Kind == Action_Once)
     {
         command.Op = TalOp_Resolve;
-        if (const u32 error = Engine_Run(command); error != 0)
+        if (const u32 error = Run(command); error != 0)
             return Fail(error);
         if (command.Rets[0] == 0)
             return "The pointer isn't there right now";
         command = { .Op = TalOp_Write, .Args = { command.Rets[0], TalSizes[chain.Type] }, .Input = &chain.Value, .InputSize = 8 };
     }
-    const u32 error = Engine_Run(command);
+    const u32 error = Run(command);
     return error != 0 ? Fail(error, command.Rets[0]) : "";
 }
 
@@ -526,6 +549,9 @@ static std::string TurnOn(Action& action, const Cheat& cheat, const GameInfo& ga
         const u32 error = WriteCode(action.Address, action.On, &detail);
         return error != 0 ? Fail(error, detail) : "";
     }
+    // it may still be there from before the plugin was restarted, or the game was paused
+    Command stop = { .Op = TalOp_CaveOff, .Args = { action.Slot } };
+    Run(stop);
     std::vector<u8> off(4);
     memcpy(off.data(), &action.Expected, 4);
     if (const std::string error = FindSite(action.Where, off, off, game, &action.Address); !error.empty())
@@ -549,12 +575,9 @@ static std::string TurnOn(Action& action, const Cheat& cheat, const GameInfo& ga
         reloc.Target += game.Main;
         memcpy(&input[action.Words.size() * 4 + i * sizeof(reloc)], &reloc, sizeof(reloc));
     }
-    // it may still be there from before the plugin was restarted
-    Command stop = { .Op = TalOp_CaveOff, .Args = { action.Slot } };
-    Engine_Run(stop);
     Command command = { .Op = TalOp_CaveOn, .Args = { action.Slot, action.Address, action.Expected, action.Words.size(), action.Relocs.size() },
         .Input = input.data(), .InputSize = (u32)input.size() };
-    if (const u32 error = Engine_Run(command); error != 0)
+    if (const u32 error = Run(command); error != 0)
         return Fail(error, command.Rets[0]);
     return SetCaveValues(action, cheat);
 }
@@ -570,7 +593,7 @@ static std::string TurnOff(const Action& action, const Cheat& cheat, const GameI
     else if (action.Kind == Action_Cave)
     {
         Command command = { .Op = TalOp_CaveOff, .Args = { action.Slot } };
-        error = Engine_Run(command);
+        error = Run(command);
         detail = command.Rets[0];
         if (error == TalError_NotOn)
             error = 0;
@@ -581,6 +604,7 @@ static std::string TurnOff(const Action& action, const Cheat& cheat, const GameI
 static std::string Apply(Cheat& cheat, bool on, const GameInfo& game)
 {
     std::string error;
+    g_HasTimedOut = false;
     if (on && cheat.View.IsApplied) // only another value
     {
         for (const Action& action : cheat.Actions)
@@ -604,6 +628,7 @@ static std::string Apply(Cheat& cheat, bool on, const GameInfo& game)
             for (size_t j = 0; j <= i; j++)
                 if (j < i || cheat.Actions[j].Kind == Action_Cave)
                     TurnOff(cheat.Actions[j], cheat, game);
+            cheat.IsPartly = g_HasTimedOut;
             return error;
         }
     else
@@ -611,6 +636,7 @@ static std::string Apply(Cheat& cheat, bool on, const GameInfo& game)
             if (const std::string failed = TurnOff(cheat.Actions[i], cheat, game); !failed.empty())
                 error = failed;
     cheat.View.IsApplied = on || !error.empty();
+    cheat.IsPartly = false;
     return error;
 }
 
@@ -771,6 +797,7 @@ void Trainer_TurnOnLast()
         {
             cheat.View.IsOn = true;
             cheat.View.Error.clear();
+            cheat.IsWaiting = false;
             cheat.ChangeId++;
         }
     g_Last.Offered.clear();
@@ -789,7 +816,7 @@ std::string Trainer_Load(const std::string& text)
         return error;
     const Locked locked;
     for (const Cheat& cheat : g_Trainer.Cheats)
-        if (cheat.View.IsApplied)
+        if (cheat.View.IsApplied || cheat.IsPartly)
             g_Leaving.push_back(cheat);
     view.Generation = g_Trainer.View.Generation + 1;
     g_Trainer.View = view;
@@ -802,7 +829,7 @@ void Trainer_Unload()
 {
     const Locked locked;
     for (const Cheat& cheat : g_Trainer.Cheats)
-        if (cheat.View.IsApplied)
+        if (cheat.View.IsApplied || cheat.IsPartly)
             g_Leaving.push_back(cheat);
     const u32 generation = g_Trainer.View.Generation + 1;
     g_Trainer.View = {};
@@ -818,7 +845,7 @@ void Trainer_Forget()
     g_Last.Offered = g_Last.On;
     for (Cheat& cheat : g_Trainer.Cheats)
     {
-        cheat.View.IsOn = cheat.View.IsApplied = cheat.HasNewValue = false;
+        cheat.View.IsOn = cheat.View.IsApplied = cheat.HasNewValue = cheat.IsWaiting = cheat.IsPartly = false;
         cheat.View.Error.clear();
         for (Action& action : cheat.Actions)
             action.Address = 0;
@@ -833,6 +860,7 @@ bool Trainer_SetOn(u32 index, bool on)
     Cheat& cheat = g_Trainer.Cheats[index];
     cheat.View.IsOn = on;
     cheat.View.Error.clear();
+    cheat.IsWaiting = false;
     cheat.ChangeId++;
     std::erase(g_Last.Offered, GetKey(index));
     Remember();
@@ -857,8 +885,14 @@ bool Trainer_SetValue(u32 index, u32 value, u64 bits)
     return true;
 }
 
+static constexpr u32 WaitCalls = 10; // half a second, the thread sleeps between calls that did nothing
+
 bool Trainer_Update()
 {
+    static u32 calls_left;
+    const bool tries_again = calls_left == 0;
+    if (!tries_again)
+        calls_left--;
     Cheat work;
     size_t index = 0;
     bool wants_on = false, is_leaving = false;
@@ -882,9 +916,9 @@ bool Trainer_Update()
                 {
                     Cheat& cheat = g_Trainer.Cheats[index];
                     wants_on = IsWanted(index);
-                    if (wants_on != on || !cheat.View.Error.empty())
+                    if (wants_on != on || (cheat.IsWaiting ? !tries_again : !cheat.View.Error.empty()))
                         continue;
-                    if (wants_on != cheat.View.IsApplied || (wants_on && cheat.HasNewValue))
+                    if (wants_on != cheat.View.IsApplied || (wants_on ? cheat.HasNewValue : cheat.IsPartly))
                         return true;
                 }
                 return false;
@@ -903,13 +937,24 @@ bool Trainer_Update()
     if (is_leaving || generation != g_Trainer.View.Generation || index >= g_Trainer.Cheats.size())
     {
         // another file came meanwhile
-        if (!is_leaving && work.View.IsApplied)
+        if (!is_leaving && (work.View.IsApplied || work.IsPartly))
             g_Leaving.push_back(work);
         return true;
     }
     Cheat& cheat = g_Trainer.Cheats[index];
     cheat.Actions = work.Actions;
     cheat.View.IsApplied = work.View.IsApplied;
+    cheat.IsPartly = work.IsPartly;
+    if (!error.empty() && (game.Error == TalError_Timeout || (game.Error == 0 && g_HasTimedOut)))
+    {
+        // it stays on, and the game gets it when it goes on
+        calls_left = WaitCalls;
+        cheat.HasNewValue |= wants_on && work.View.IsApplied;
+        cheat.IsWaiting = cheat.ChangeId == work.ChangeId;
+        cheat.View.Error = cheat.IsWaiting ? "Waiting for the game, it's paused" : "";
+        return false;
+    }
+    cheat.IsWaiting = false;
     cheat.View.Error = error;
     if (!error.empty() && wants_on && !work.View.IsApplied)
         cheat.View.IsOn = false;

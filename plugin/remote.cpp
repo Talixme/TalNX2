@@ -1,8 +1,11 @@
 #include "remote.h"
 #include "engine.h"
+#include <dirent.h>
 #include <malloc.h>
+#include <nx2-imgui/overlay.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 static constexpr u64 WaitNs = 9000000000;
 
@@ -15,7 +18,7 @@ static std::string Fail(const char* what, Result rc)
 
 // ---- a service that doesn't answer may only stop this thread, and not the server
 
-enum JobKind { Job_None, Job_Screenshot, Job_Press, Job_RemovePad, Job_GetName, Job_CloseGame };
+enum JobKind { Job_None, Job_Screenshot, Job_Press, Job_RemovePad, Job_GetName, Job_CloseGame, Job_ListPads };
 static Mutex g_Lock;
 static struct
 {
@@ -27,39 +30,98 @@ static struct
     u32         Size;
 } g_Job;
 static Thread g_Thread;
-static u8     g_Picture[CAPSSC_JPEG_BUFFER_SIZE] __attribute__((aligned(0x1000)));
+static u8     g_Picture[0x100000]; // most have 0.3 mb
 
+static constexpr char Album[] = "sdmc:/Nintendo/Album";
+
+// the last name in a folder, by its order. pictures and their folders are called by date and time
+static std::string FindLast(const std::string& folder)
+{
+    std::string last;
+    if (DIR* dir = opendir(folder.c_str()))
+    {
+        while (const dirent* entry = readdir(dir))
+            if (entry->d_name[0] != '.' && last < entry->d_name)
+                last = entry->d_name;
+        closedir(dir);
+    }
+    return last;
+}
+
+static std::string FindLastPicture()
+{
+    std::string path = Album;
+    for (int i = 0; i < 4; i++) // year, month, day, file
+    {
+        const std::string name = FindLast(path);
+        if (name.empty())
+            return "";
+        path += '/' + name;
+    }
+    return path;
+}
+
+static Result SetCaptureButton(bool down)
+{
+    // not in libounce, but they are next to those of the sleep button
+    const u64 buttons = 1;
+    return down ? serviceDispatchIn(hiddbgGetServiceSession(), 131, buttons) : serviceDispatch(hiddbgGetServiceSession(), 132);
+}
+
+// caps:sc refuses all pictures on this console, 0x668ce. so this presses the capture button, which works in all games that allow
+// it, and takes the picture out of the album again
 static std::string TakeScreenshot(u32* size)
 {
-    Result rc = capsscInitialize();
+    if (!Overlay_OpenSdCard())
+        return "Can't open the SD card";
+    const std::string before = FindLastPicture();
+    Result rc = hiddbgInitialize();
     if (R_FAILED(rc))
-        return Fail("The console doesn't let plugins take pictures", rc);
-    u64 written = 0;
-    // the first one is what screenshots of the user show
-    std::string errors;
-    for (const ViLayerStack stack : { ViLayerStack_Screenshot, ViLayerStack_Default, ViLayerStack_LastFrame, ViLayerStack_ApplicationForDebug, ViLayerStack_Lcd, ViLayerStack_Recording })
+        return Fail("The console doesn't let plugins press the capture button", rc);
+    rc = SetCaptureButton(true);
+    if (R_SUCCEEDED(rc))
+        svcSleepThread(100000000); // a long one records a video
+    const Result released = SetCaptureButton(false);
+    hiddbgExit();
+    if (R_FAILED(rc) || R_FAILED(released))
+        return Fail("Can't press the capture button", R_FAILED(rc) ? rc : released);
+
+    std::string path;
+    long last_size = 0;
+    for (int i = 0; i < 60; i++)
     {
-        rc = capsscCaptureJpegScreenShot(&written, g_Picture, sizeof(g_Picture), stack, 1000000000);
-        if (R_SUCCEEDED(rc) && written != 0)
+        svcSleepThread(100000000);
+        const std::string now = FindLastPicture();
+        struct stat info;
+        if (now <= before || now.size() < 4 || now.compare(now.size() - 4, 4, ".jpg") != 0 || stat(now.c_str(), &info) != 0)
+            continue;
+        // once it doesn't grow anymore
+        if (now == path && info.st_size != 0 && info.st_size == last_size)
             break;
-        char text[32];
-        snprintf(text, sizeof(text), " %d:0x%x", (int)stack, rc);
-        errors += text;
+        path = now;
+        last_size = info.st_size;
     }
-    capsscExit();
-    if (R_SUCCEEDED(rc) && written == 0)
-        return "Can't take a picture of this screen," + errors;
-    if (R_FAILED(rc))
-        return "This game doesn't let the console take pictures," + errors;
-    if (R_FAILED(rc) || written == 0 || written > sizeof(g_Picture))
-        return Fail("Can't take a picture of this screen", rc);
-    *size = written;
+    if (path.empty())
+        return "The console saved no picture on the SD card. This game may not allow them, or the album is set to be in the console's own memory";
+    const std::string shown = path.substr(5);
+    if ((size_t)last_size > sizeof(g_Picture))
+        return "The picture is too large, but it's in the album: " + shown;
+    FILE* f = fopen(path.c_str(), "rb");
+    const size_t read = f != nullptr ? fread(g_Picture, 1, last_size, f) : 0;
+    if (f != nullptr)
+        fclose(f);
+    if (read != (size_t)last_size || read < 4 || g_Picture[0] != 0xFF || g_Picture[1] != 0xD8)
+        return "Can't read the picture, but it's in the album: " + shown;
+    // only the one that this took
+    remove(path.c_str());
+    fsdevCommitDevice("sdmc");
+    *size = read;
     return "";
 }
 
 static struct
 {
-    bool                IsOpen;
+    bool                IsOpen, IsAdded;
     void*               Memory;
     HiddbgHdlsSessionId Session;
     HiddbgHdlsHandle    Handle;
@@ -69,7 +131,8 @@ static std::string RemovePad()
 {
     if (!g_Pad.IsOpen)
         return "";
-    hiddbgDetachHdlsVirtualDevice(g_Pad.Handle);
+    if (g_Pad.IsAdded)
+        hiddbgDetachHdlsVirtualDevice(g_Pad.Handle);
     hiddbgReleaseHdlsWorkBuffer(g_Pad.Session);
     hiddbgExit();
     free(g_Pad.Memory);
@@ -77,15 +140,14 @@ static std::string RemovePad()
     return "";
 }
 
-static std::string AddPad()
+// what is needed to see the controllers and to add one
+static std::string OpenPads()
 {
-    bool is_there = false;
-    if (g_Pad.IsOpen && R_SUCCEEDED(hiddbgIsHdlsVirtualDeviceAttached(g_Pad.Session, g_Pad.Handle, &is_there)) && is_there)
+    if (g_Pad.IsOpen)
         return "";
-    RemovePad();
     Result rc = hiddbgInitialize();
     if (R_FAILED(rc))
-        return Fail("The console doesn't let plugins add a controller", rc);
+        return Fail("The console doesn't let plugins use its controllers", rc);
     static constexpr size_t size = 0x1000;
     g_Pad.Memory = memalign(0x1000, size);
     if (g_Pad.Memory == nullptr)
@@ -95,26 +157,82 @@ static std::string AddPad()
     }
     memset(g_Pad.Memory, 0, size);
     rc = hiddbgAttachHdlsWorkBuffer(&g_Pad.Session, g_Pad.Memory, size);
-    if (R_SUCCEEDED(rc))
-    {
-        HiddbgHdlsDeviceInfo info = {};
-        info.deviceType = HidDeviceType_FullKey3;
-        info.npadInterfaceType = HidNpadInterfaceType_Bluetooth;
-        info.singleColorBody = info.colorLeftGrip = info.colorRightGrip = 0xFF2D2D2D;
-        info.singleColorButtons = 0xFFE6E6E6;
-        rc = hiddbgAttachHdlsVirtualDevice(&g_Pad.Handle, &info);
-        if (R_FAILED(rc))
-            hiddbgReleaseHdlsWorkBuffer(g_Pad.Session);
-    }
     if (R_FAILED(rc))
     {
         hiddbgExit();
         free(g_Pad.Memory);
         g_Pad = {};
-        return Fail("Can't add a controller", rc);
+        return Fail("Can't use the controllers", rc);
     }
     g_Pad.IsOpen = true;
+    return "";
+}
+
+static std::string AddPad()
+{
+    bool is_there = false;
+    if (g_Pad.IsAdded && R_SUCCEEDED(hiddbgIsHdlsVirtualDeviceAttached(g_Pad.Session, g_Pad.Handle, &is_there)) && is_there)
+        return "";
+    RemovePad();
+    if (const std::string error = OpenPads(); !error.empty())
+        return error;
+    HiddbgHdlsDeviceInfo info = {};
+    info.deviceType = HidDeviceType_FullKey3;
+    info.npadInterfaceType = HidNpadInterfaceType_Bluetooth;
+    info.singleColorBody = info.colorLeftGrip = info.colorRightGrip = 0xFF2D2D2D;
+    info.singleColorButtons = 0xFFE6E6E6;
+    const Result rc = hiddbgAttachHdlsVirtualDevice(&g_Pad.Handle, &info);
+    if (R_FAILED(rc))
+    {
+        RemovePad();
+        return Fail("Can't add a controller", rc);
+    }
+    g_Pad.IsAdded = true;
     svcSleepThread(1500000000); // until the game has seen it
+    return "";
+}
+
+// one that is still there from before the plugin was started again
+static std::string RemoveOldPad(u64 handle)
+{
+    const bool was_open = g_Pad.IsOpen;
+    if (const std::string error = OpenPads(); !error.empty())
+        return error;
+    const HiddbgHdlsHandle old = { handle };
+    const Result rc = hiddbgDetachHdlsVirtualDevice(old);
+    if (!was_open)
+        RemovePad();
+    return R_FAILED(rc) ? Fail("Can't remove this controller", rc) : "";
+}
+
+static std::string ListPads(std::string* out)
+{
+    const bool was_open = g_Pad.IsOpen;
+    if (const std::string error = OpenPads(); !error.empty())
+        return error;
+    static HiddbgHdlsStateList list;
+    static HiddbgHdlsNpadAssignment order;
+    list = {};
+    order = {};
+    const Result rc = hiddbgDumpHdlsStates(g_Pad.Session, &list), second = hiddbgDumpHdlsNpadAssignmentState(g_Pad.Session, &order);
+    char line[256];
+    snprintf(line, sizeof(line), "states 0x%x, %d. order 0x%x, %d. own %lx\n", rc, list.total_entries, second, order.total_entries, g_Pad.IsAdded ? g_Pad.Handle.handle : 0);
+    if (!was_open)
+        RemovePad();
+    *out = line;
+    for (int i = 0; i < 16 && i < list.total_entries; i++)
+    {
+        const auto& e = list.entries[i];
+        snprintf(line, sizeof(line), "pad %lx type %d interface %d buttons %lx left %d %d right %d %d\n", e.handle.handle, e.device.deviceType, e.device.npadInterfaceType, e.state.buttons,
+            e.state.analog_stick_l.x, e.state.analog_stick_l.y, e.state.analog_stick_r.x, e.state.analog_stick_r.y);
+        *out += line;
+    }
+    for (int i = 0; i < 16 && i < order.total_entries; i++)
+    {
+        const auto& e = order.entries[i];
+        snprintf(line, sizeof(line), "order %lx: %x %x %lx %x\n", e.handle.handle, e.unk_x8, e.unk_xc, e.unk_x10, e.unk_x18);
+        *out += line;
+    }
     return "";
 }
 
@@ -198,7 +316,7 @@ static void WorkThread(void*)
         }
         u32 size = 0;
         std::string name;
-        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_Screenshot ? TakeScreenshot(&size) : kind == Job_Press ? Press(input) : kind == Job_CloseGame ? CloseGame(title) : RemovePad();
+        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_ListPads ? ListPads(&name) : kind == Job_Screenshot ? TakeScreenshot(&size) : kind == Job_Press ? Press(input) : kind == Job_CloseGame ? CloseGame(title) : title != 0 ? RemoveOldPad(title) : RemovePad();
         mutexLock(&g_Lock);
         g_Job.Error = error;
         g_Job.Name = name;
@@ -255,8 +373,9 @@ std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size)
 }
 
 std::string Remote_Press(const PadInput& input) { return Run(Job_Press, input, nullptr); }
-std::string Remote_RemovePad() { return Run(Job_RemovePad, {}, nullptr); }
+std::string Remote_RemovePad(u64 handle) { return handle == 0 && !g_Job.HasThread ? "" : Run(Job_RemovePad, {}, nullptr, handle); }
 std::string Remote_GetName(u64 title, std::string* name) { return Run(Job_GetName, {}, nullptr, title, name); }
+std::string Remote_ListPads(std::string* out) { return Run(Job_ListPads, {}, nullptr, 0, out); }
 std::string Remote_CloseGame(u64 pid) { return Run(Job_CloseGame, {}, nullptr, pid); }
 
 u32 Remote_ListProcesses(u64* out, u32 most)
