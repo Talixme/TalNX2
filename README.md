@@ -26,12 +26,13 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ## Cheats included
 
-415 cheats for 16 games. Each file is for the version of the game that has this build ID, and the menu shows the ID of the one that is open.
+474 cheats for 17 games. Each file is for the version of the game that has this build ID, and the menu shows the ID of the one that is open.
 
 | Game | Build ID | Cheats | Some of them |
 | --- | --- | --- | --- |
 | Bayonetta 3 (Switch 1 game) | `B47CC79B88B7091E` | 28 | Infinite Witch Time, Infinite Magic, One-Hit Kill, Unlock All Skills |
 | Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
+| Elden Ring Tarnished Edition | `AE47A0F46AFA8322` | 59 | Inf HP, Movement Speed, Give All Weapons, Full Map |
 | Fire Emblem: Fortune's Weave | `DB93B0125F485060` | 36 | Act Again, Always Critical, EXP Multiplier, Free Shopping And Services |
 | Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
 | Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
@@ -57,7 +58,7 @@ Some of them have only been tried a little. If one doesn't work, [open an issue]
 - **The plugin has no password.** While it runs, any device on your local network can read and change the running game, take screenshots, press buttons, and replace this plugin's own file. It refuses addresses from outside the local network. Only use it on a network you trust, and never forward its port.
 - **Don't play online** with the helper or cheats on.
 - Save your game first. *Watch* and *Break On Write/Access* have closed a game on a real console.
-- For Switch 2 and Switch 1 games. So far, two Switch 1 games were tried: Bayonetta 3 and Mario Kart 8 Deluxe. In nx2-flow, use LayeredFS over another Switch 1 game for them. With the Game loader, Bayonetta 3 hung and Mario Kart 8 Deluxe closed at the start.
+- For Switch 2 and Switch 1 games. So far, three Switch 1 games were tried: Bayonetta 3, Mario Kart 8 Deluxe and Super Smash Bros. Ultimate. In nx2-flow, use LayeredFS over another Switch 1 game for them. With the Game loader, Bayonetta 3 hung and Mario Kart 8 Deluxe closed at the start.
 - 32-bit games are new in 1.10, and only tried with Mario Kart 8 Deluxe from the game card. Breakpoints, *Watch* and *Break On Write/Access* don't work in them, and the Game loader of nx2-flow can't run them.
 
 ## Update
