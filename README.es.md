@@ -6,7 +6,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ![El menú de TalNX2 en la consola con los cheats de Tears of the Kingdom](docs/console-menu.png)
 
-*El menú de la consola, con los cheats de Tears of the Kingdom. Dibujado en un PC con el código del propio menú, porque las capturas de la consola no incluyen los overlays.*
+*El menú de la consola, con los cheats de Tears of the Kingdom, y sus opciones. El juego se ve un poco por detrás, y con R3 pasa al otro lado de la pantalla. Dibujado en un PC con el código del propio menú, porque las capturas de la consola no incluyen los overlays.*
 
 ![La pestaña Search del programa de Windows](docs/search.png)
 
@@ -26,12 +26,13 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ## Cheats incluidos
 
-341 cheats para 14 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+377 cheats para 15 juegos. Cada archivo solo funciona con la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
 
 | Juego | Build ID | Cheats | Algunos de ellos |
 | --- | --- | --- | --- |
 | Bayonetta 3 (juego de Switch 1) | `B47CC79B88B7091E` | 28 | Infinite Witch Time, Infinite Magic, One-Hit Kill, Unlock All Skills |
 | Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
+| Fire Emblem: Fortune's Weave | `DB93B0125F485060` | 36 | Act Again, Always Critical, EXP Multiplier, Free Shopping And Services |
 | Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
 | Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
 | Mario Kart 8 Deluxe sin actualizar (juego de Switch 1, 32 bits) | `6A85262F21B90364` | 1 | Max Speed |
@@ -58,9 +59,9 @@ Algunos se han probado poco. Si uno no funciona, [abre un issue](https://github.
 
 ## Actualizar
 
-El título del menú y el de la ventana muestran la versión. Desde la 1.9, los dos se pueden actualizar desde [Releases](https://github.com/Talixme/TalNX2/releases):
+Las opciones del menú (pulsa +) y el título de la ventana muestran la versión. Desde la 1.9, los dos se pueden actualizar desde [Releases](https://github.com/Talixme/TalNX2/releases):
 
-- **Consola:** al abrir el menú sale un botón azul si hay una versión nueva. Descarga el plugin y lo arranca. El juego sigue abierto, pero los cheats se apagan. Solo lo mira con *Auto-get from GitHub* encendido, o cuando pulsas el botón de GitHub.
+- **Consola:** al abrir el menú sale un botón azul si hay una versión nueva. Descarga el plugin y lo arranca. El juego sigue abierto, pero los cheats se apagan. Solo lo mira con *Get cheats from GitHub* encendido, o cuando pulsas *Look for cheats on GitHub*. Las dos cosas están en las opciones.
 - **PC:** abajo sale *Update To*. El programa descarga el zip, lo comprueba y se vuelve a abrir. Tus cheats y ajustes se quedan, y los archivos anteriores van a `Old`. Haz clic en las versiones de al lado para volver a mirar. Después, *Update Plugin* pone esa misma versión en la consola.
 
 ## Necesitas
@@ -76,7 +77,7 @@ El título del menú y el de la ventana muestran la versión. Desde la 1.9, los 
 1. Descarga el zip de Releases y extráelo. Deja `PC` y `SD` juntas: *Update Plugin* necesita las dos.
 2. Copia `SD/kaihen` a la raíz de la SD. El plugin queda en `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Recarga kaiHEN (kaiHEN Updater > Reload kaiHEN).
-4. Abre un juego y el menú: mantén C, o pulsa ZL + ZR + -. TalNX2 muestra la IP de la consola. Dentro, pulsa B para cerrar el menú.
+4. Abre un juego y el menú: mantén C, o pulsa ZL + ZR + -. TalNX2 muestra la IP de la consola. Dentro, pulsa B para volver, + para las opciones y R3 para pasar el menú al otro lado.
 
 **PC**
 
@@ -86,9 +87,9 @@ El título del menú y el de la ventana muestran la versión. Desde la 1.9, los 
 **El helper** es un módulo pequeño que funciona dentro del juego. El plugin lo pone solo:
 
 - **NUP, con el Game loader de nx2-flow:** entra solo en el juego abierto, sin reiniciarlo. *Mods* y *Code mods* tienen que estar activados en las opciones del juego.
-- **LayeredFS:** el plugin lo añade a todos los juegos de la carpeta de nx2-flow antes de que los abras, así que no hay que reiniciar nada. Se puede apagar con *Helper in all games*. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
+- **LayeredFS:** el plugin lo añade a todos los juegos de la carpeta de nx2-flow antes de que los abras, así que no hay que reiniciar nada. Se puede apagar con *Helper in all games*, en las opciones del menú. Necesita `attach = 1` en `[modules]`, en `/kaihen/config/kaihen.ini`.
 - **Solo si el menú muestra *Add helper to this game***, por ejemplo en un juego instalado sin carpeta en nx2-flow, o en uno que ya estaba abierto antes de instalar el plugin: púlsalo, cierra el juego y ábrelo otra vez. Es una vez por juego, y nunca hay que reiniciar la consola.
-- **Juegos de Switch 1 instalados y cartuchos:** el menú muestra dos botones, porque la consola no dice de qué tipo es el juego. La mayoría son de 64 bits. Con el helper equivocado el juego no arranca: pulsa *Remove helper from all games* en el menú sin ningún juego abierto, vuelve a encender *Helper in all games* si lo usas y pon el otro. Mario Kart 8 Deluxe es de 32 bits sin actualizar y de 64 en la 4.0.1, así que cambia el helper si lo actualizas.
+- **Juegos de Switch 1 instalados y cartuchos:** el menú muestra dos botones, porque la consola no dice de qué tipo es el juego. La mayoría son de 64 bits. Con el helper equivocado el juego no arranca: pulsa *Remove helper from all games* en las opciones del menú sin ningún juego abierto, vuelve a encender *Helper in all games* si lo usas y pon el otro. Mario Kart 8 Deluxe es de 32 bits sin actualizar y de 64 en la 4.0.1, así que cambia el helper si lo actualizas.
 
 ## Crear un cheat
 
@@ -104,7 +105,7 @@ En un hook, `original` es la instrucción sustituida, `return` vuelve al juego, 
 
 ## Usar cheats sin el PC
 
-**Desde GitHub:** cuando abres el menú en un juego para el que no tienes cheats, el plugin busca en [Cheats](Cheats) y descarga el archivo de la versión que está abierta. Si el de GitHub es distinto del de tu SD, el botón dice *Update cheats from GitHub*. Nunca cambia el tuyo sin que lo pulses, y el antiguo se queda con `.bak` al final. Mira los nombres en GitHub y solo descarga el archivo que necesita. La consola tiene que poder llegar a `api.github.com` y `raw.githubusercontent.com`. No se conecta a nada más. Si no lo quieres, apaga *Auto-get from GitHub*.
+**Desde GitHub:** cuando abres el menú en un juego para el que no tienes cheats, el plugin busca en [Cheats](Cheats) y descarga el archivo de la versión que está abierta. Si el de GitHub es distinto del de tu SD, un botón azul dice *Update cheats from GitHub*. Nunca cambia el tuyo sin que lo pulses, y el antiguo se queda con `.bak` al final. Mira los nombres en GitHub y solo descarga el archivo que necesita. La consola tiene que poder llegar a `api.github.com` y `raw.githubusercontent.com`. No se conecta a nada más. Si no lo quieres, apaga *Get cheats from GitHub* en las opciones.
 
 **Los tuyos:** pon archivos `.tnx` en `/talnx2/cheats` de la SD. El menú muestra el de la versión del juego que está abierta. Todo empieza apagado. Cada uno solo funciona con el build ID para el que se hizo.
 
@@ -114,6 +115,7 @@ Antes de la 1.8 la carpeta era `/talnx2/trainers`. El plugin mueve lo que haya a
 
 **En el menú**
 
+- + abre las opciones: el lado de la pantalla, los cheats de GitHub, el helper y *Reload cheat files*. R3 pasa el menú al otro lado en cualquier momento, y ahí se queda.
 - Lo que cambia tu partida para siempre sale en naranja, y el menú pregunta antes de encenderlo.
 - La consola recuerda los valores que cambiaste y lo que estaba encendido, para cada versión de un juego. Al volver a abrir el juego todo está apagado, y *Turn on the last cheats* lo enciende otra vez. No incluye lo que cambia la partida.
 

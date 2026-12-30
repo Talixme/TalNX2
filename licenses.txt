@@ -327,7 +327,7 @@ copies.
 This file is distributed WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-==== Bricolage Grotesque and Figtree, the fonts in promo images
+==== Bricolage Grotesque and Figtree, the fonts in promo images. Figtree is in the console's menu too
 
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)

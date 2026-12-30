@@ -382,16 +382,24 @@ static void DrawHeader(const GameInfo& game, const TrainerView& trainer)
     if (TapArea("side", side, ImVec2(side_width, side_height)))
         SwitchSide();
     const bool has_title = !trainer.Cheats.empty() && !trainer.Title.empty() && !g_ShowsOptions;
-    DrawText(ImVec2(pos.x, pos.y - 2), side.x - Gap, g_BoldFont, TitleText, IM_COL32_WHITE, g_ShowsOptions ? "Options" : has_title ? trainer.Title.c_str() : "TalNX2");
+    const char* title = g_ShowsOptions ? "Options" : has_title ? trainer.Title.c_str() : "TalNX2";
+    // long ones get smaller first
+    float size = TitleText;
+    while (size > 18 && GetTextSize(g_BoldFont, size, title).x > side.x - Gap - pos.x)
+        size -= 2;
+    DrawText(ImVec2(pos.x, pos.y - 2 + (TitleText - size) / 2), side.x - Gap, g_BoldFont, size, IM_COL32_WHITE, title);
     std::string text;
     const auto add = [&](const std::string& part) { text += (text.empty() || part.empty() ? "" : "  \xC2\xB7  ") + part; };
     if (g_ShowsOptions)
+    {
         add(std::string("TalNX2 ") + AppVersion);
+        add(game.BuildId.empty() ? "" : "Build ID " + game.BuildId);
+    }
     else if (game.Pid != 0)
     {
-        char title[32];
-        snprintf(title, sizeof(title), "%016lX", (unsigned long)g_Title);
-        add(title);
+        char id[32];
+        snprintf(id, sizeof(id), "%016lX", (unsigned long)g_Title);
+        add(id);
         add(trainer.Version.empty() ? game.BuildId : trainer.Version);
         add(trainer.Author.empty() ? "" : "by " + trainer.Author);
     }

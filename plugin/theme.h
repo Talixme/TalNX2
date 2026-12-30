@@ -245,6 +245,9 @@ static inline bool Card(const char* id, const char* name, const char* note, ImU3
     }
     if (ImGui::GetCurrentContext()->NavId == item)
         g_LastCards[g_CardPage] = item;
+    // with the values in it, imgui only scrolls to the button
+    if (ImGui::GetCurrentContext()->NavJustMovedToId == item && more > 0)
+        ImGui::ScrollToRect(ImGui::GetCurrentWindow(), box, ImGuiScrollFlags_KeepVisibleEdgeY);
     if (!is_shown && !ImGui::IsRectVisible(box.Min, box.Max))
         return false;
     bool hovered = false, held = false;

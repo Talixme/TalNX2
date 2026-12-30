@@ -6,7 +6,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ![The TalNX2 menu on the console with cheats for Tears of the Kingdom](docs/console-menu.png)
 
-*The menu on the console, with the cheats for Tears of the Kingdom. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
+*The menu on the console, with the cheats for Tears of the Kingdom, and its options. The game shows through a bit, and R3 moves it to the other side of the screen. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
 
 ![The Search tab of the Windows program](docs/search.png)
 
@@ -26,12 +26,13 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ## Cheats included
 
-341 cheats for 14 games. Each file only works with the version of the game that has this build ID, and the menu shows the ID of the one that is open.
+377 cheats for 15 games. Each file only works with the version of the game that has this build ID, and the menu shows the ID of the one that is open.
 
 | Game | Build ID | Cheats | Some of them |
 | --- | --- | --- | --- |
 | Bayonetta 3 (Switch 1 game) | `B47CC79B88B7091E` | 28 | Infinite Witch Time, Infinite Magic, One-Hit Kill, Unlock All Skills |
 | Donkey Kong Bananza | `E25C90C1C1366388` | 11 | Inf HP, Multi Jump, Unlock All Skills, Inf Gold |
+| Fire Emblem: Fortune's Weave | `DB93B0125F485060` | 36 | Act Again, Always Critical, EXP Multiplier, Free Shopping And Services |
 | Hyrule Warriors: Age of Imprisonment | `659CB288B5C5B2B4` | 29 | One-Hit Kill, Infinite Special, Unlock All Characters, All Materials |
 | Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
 | Mario Kart 8 Deluxe without updates (Switch 1 game, 32-bit) | `6A85262F21B90364` | 1 | Max Speed |
@@ -58,9 +59,9 @@ Some of them have only been tried a little. If one doesn't work, [open an issue]
 
 ## Update
 
-The title of the menu and of the window shows the version. From 1.9, both can update from [Releases](https://github.com/Talixme/TalNX2/releases):
+The options of the menu (press +) and the title of the window show the version. From 1.9, both can update from [Releases](https://github.com/Talixme/TalNX2/releases):
 
-- **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin and starts it. The game stays open, but cheats turn off. It only looks with *Auto-get from GitHub* on, or when you press the GitHub button.
+- **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin and starts it. The game stays open, but cheats turn off. It only looks with *Get cheats from GitHub* on, or when you press *Look for cheats on GitHub*. Both are in the options.
 - **PC:** *Update To* shows up at the bottom. The program gets the zip, checks it and opens again. Your cheats and settings stay, and the old files go into `Old`. Click the versions next to it to look again. After that, *Update Plugin* puts the same version on the console.
 
 ## You need
@@ -76,7 +77,7 @@ The title of the menu and of the window shows the version. From 1.9, both can up
 1. Download the zip from Releases and extract it. Keep `PC` and `SD` next to each other, *Update Plugin* needs both.
 2. Copy `SD/kaihen` to the root of the SD card. The plugin goes to `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Reload kaiHEN (kaiHEN Updater > Reload kaiHEN).
-4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP. Press B in it to close the menu.
+4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP. Press B to go back, + for the options, and R3 to move the menu to the other side.
 
 **PC**
 
@@ -86,9 +87,9 @@ The title of the menu and of the window shows the version. From 1.9, both can up
 **The helper** is a small module that runs in the game. The plugin puts it there by itself:
 
 - **NUP, with the Game loader of nx2-flow:** it goes into the open game by itself, without a restart. *Mods* and *Code mods* have to be on in the options of the game.
-- **LayeredFS:** the plugin adds it to all games in nx2-flow's folder before you open them, so there's nothing to restart. You can turn this off with *Helper in all games*. It needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
+- **LayeredFS:** the plugin adds it to all games in nx2-flow's folder before you open them, so there's nothing to restart. You can turn this off with *Helper in all games* in the menu's options. It needs `attach = 1` under `[modules]` in `/kaihen/config/kaihen.ini`.
 - **Only if the menu shows *Add helper to this game***, like in an installed game without a folder in nx2-flow, or one that was open before you installed the plugin: press it, then close the game and open it again. That's once for each game, and never a restart of the console.
-- **Installed Switch 1 games and game cards:** the menu shows two buttons, because the console doesn't tell which kind of game it is. Most are 64-bit. With the wrong helper the game doesn't start: press *Remove helper from all games* in the menu while no game is open, turn *Helper in all games* on again if you use it, and take the other one. Mario Kart 8 Deluxe is 32-bit without updates and 64-bit in 4.0.1, so change the helper if you update it.
+- **Installed Switch 1 games and game cards:** the menu shows two buttons, because the console doesn't tell which kind of game it is. Most are 64-bit. With the wrong helper the game doesn't start: press *Remove helper from all games* in the menu's options while no game is open, turn *Helper in all games* on again if you use it, and take the other one. Mario Kart 8 Deluxe is 32-bit without updates and 64-bit in 4.0.1, so change the helper if you update it.
 
 ## Make a cheat
 
@@ -104,7 +105,7 @@ In a hook, `original` is the replaced instruction, `return` goes back to the gam
 
 ## Use cheats without the PC
 
-**From GitHub:** when you open the menu in a game that you have no cheats for, the plugin looks in [Cheats](Cheats) and gets the file for the version that is open. If GitHub has another one than your SD card, the button says *Update cheats from GitHub*. It never replaces yours before you press it, and the old one stays with `.bak` at the end. It looks at the names on GitHub, and only loads the file it needs. The console needs to reach `api.github.com` and `raw.githubusercontent.com`. It connects to nothing else. Turn off *Auto-get from GitHub* if you don't want that.
+**From GitHub:** when you open the menu in a game that you have no cheats for, the plugin looks in [Cheats](Cheats) and gets the file for the version that is open. If GitHub has another one than your SD card, a blue button says *Update cheats from GitHub*. It never replaces yours before you press it, and the old one stays with `.bak` at the end. It looks at the names on GitHub, and only loads the file it needs. The console needs to reach `api.github.com` and `raw.githubusercontent.com`. It connects to nothing else. Turn off *Get cheats from GitHub* in the options if you don't want that.
 
 **Your own:** put `.tnx` files in `/talnx2/cheats` on the SD card. The menu shows the one for the version of the game that is open. Everything starts off. Each one only works with the build ID it was made for.
 
@@ -114,6 +115,7 @@ Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 
 **In the menu**
 
+- + opens the options: the side of the screen, cheats from GitHub, the helper, and *Reload cheat files*. R3 moves the menu to the other side at any time, and it stays there.
 - What changes your save for good is orange, and the menu asks before it turns on.
 - The console remembers the values you changed and what was on, for each version of a game. After a new start everything is off, and *Turn on the last cheats* brings it back. That leaves out what changes your save.
 
