@@ -6,7 +6,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ![El menú de TalNX2 en la consola con los cheats de Tears of the Kingdom](docs/console-menu.png)
 
-*El menú de la consola, con los cheats de Tears of the Kingdom, y sus opciones. L y R cambian de pestaña. El juego se ve un poco por detrás, y con R3 pasa al otro lado de la pantalla. Dibujado en un PC con el código del propio menú, porque las capturas de la consola no incluyen los overlays.*
+*El menú de la consola, con los cheats de Tears of the Kingdom, y sus opciones. L y R cambian de pestaña. El color de la barra sale del icono del juego. El juego se ve un poco por detrás, y con R3 pasa al otro lado de la pantalla. Dibujado en un PC con el código del propio menú, porque las capturas de la consola no incluyen los overlays.*
 
 ![La pestaña Search del programa de Windows](docs/search.png)
 
@@ -77,7 +77,7 @@ Las opciones del menú (pulsa +) y el título de la ventana muestran la versión
 1. Descarga el zip de Releases y extráelo. Deja `PC` y `SD` juntas: *Update Plugin* necesita las dos.
 2. Copia `SD/kaihen` a la raíz de la SD. El plugin queda en `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Recarga kaiHEN (kaiHEN Updater > Reload kaiHEN).
-4. Abre un juego y el menú: mantén C, o pulsa ZL + ZR + -. TalNX2 muestra la IP de la consola. Dentro, pulsa B para volver, + para las opciones y R3 para pasar el menú al otro lado.
+4. Abre un juego y el menú: mantén C, o pulsa ZL + ZR + -. Dentro, pulsa B para volver, + para las opciones, donde sale la IP de la consola, y R3 para pasar el menú al otro lado.
 
 **PC**
 
@@ -116,7 +116,7 @@ Antes de la 1.8 la carpeta era `/talnx2/trainers`. El plugin mueve lo que haya a
 **En el menú**
 
 - Los cheats están en pestañas por grupo. L y R pasan de una a otra, o toca la que quieras. Un punto indica dónde hay algo encendido.
-- + abre las opciones: el lado de la pantalla, los cheats de GitHub, el helper y *Reload cheat files*. R3 pasa el menú al otro lado en cualquier momento, y ahí se queda.
+- + abre las opciones: la IP de la consola, si están el helper y el programa del PC, el lado de la pantalla, los cheats de GitHub, el helper y *Reload cheat files*. R3 pasa el menú al otro lado en cualquier momento, y ahí se queda.
 - Lo que cambia tu partida para siempre sale en naranja, y el menú pregunta antes de encenderlo.
 - La consola recuerda los valores que cambiaste y lo que estaba encendido, para cada versión de un juego. Al volver a abrir el juego todo está apagado, y *Turn on the last cheats* lo enciende otra vez. No incluye lo que cambia la partida.
 

@@ -6,7 +6,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ![The TalNX2 menu on the console with cheats for Tears of the Kingdom](docs/console-menu.png)
 
-*The menu on the console, with the cheats for Tears of the Kingdom, and its options. L and R change the tab. The game shows through a bit, and R3 moves it to the other side of the screen. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
+*The menu on the console, with the cheats for Tears of the Kingdom, and its options. L and R change the tab. The color of the bar comes from the icon of the game. The game shows through a bit, and R3 moves it to the other side of the screen. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
 
 ![The Search tab of the Windows program](docs/search.png)
 
@@ -77,7 +77,7 @@ The options of the menu (press +) and the title of the window show the version. 
 1. Download the zip from Releases and extract it. Keep `PC` and `SD` next to each other, *Update Plugin* needs both.
 2. Copy `SD/kaihen` to the root of the SD card. The plugin goes to `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Reload kaiHEN (kaiHEN Updater > Reload kaiHEN).
-4. Start a game and open the menu: hold C, or press ZL + ZR + -. TalNX2 shows the console's IP. Press B to go back, + for the options, and R3 to move the menu to the other side.
+4. Start a game and open the menu: hold C, or press ZL + ZR + -. Press B to go back, + for the options, which show the console's IP, and R3 to move the menu to the other side.
 
 **PC**
 
@@ -116,7 +116,7 @@ Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 **In the menu**
 
 - The cheats are in tabs by their group. L and R go to the next one, or tap it. A dot shows where something is on.
-- + opens the options: the side of the screen, cheats from GitHub, the helper, and *Reload cheat files*. R3 moves the menu to the other side at any time, and it stays there.
+- + opens the options: the console's IP, if the helper and the PC program are there, the side of the screen, cheats from GitHub, the helper, and *Reload cheat files*. R3 moves the menu to the other side at any time, and it stays there.
 - What changes your save for good is orange, and the menu asks before it turns on.
 - The console remembers the values you changed and what was on, for each version of a game. After a new start everything is off, and *Turn on the last cheats* brings it back. That leaves out what changes your save.
 

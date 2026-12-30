@@ -10,6 +10,7 @@
 
 static constexpr float PanelWidth = 496, PanelMargin = 20, PanelPadding = 18, Gap = 10;
 static constexpr float Width = PanelWidth - 2 * PanelPadding; // of what is in it
+static constexpr float BarHeight = 58, BarGap = 6, PanelRadius = 22; // the title is in a bar of its own, above the panel
 static constexpr float ControlHeight = 36, TabsHeight = 34, CardGap = 6, CardPadding = 14, CardRadius = 12;
 static constexpr float TitleText = 26, HeadText = 19, NormalText = 17, SmallText = 14;
 static constexpr float SwitchWidth = 44, SwitchHeight = 24;
@@ -102,12 +103,23 @@ static inline void PopTheme()
     ImGui::PopFont();
 }
 
-static inline bool BeginPanel(const char* name, bool is_right)
+// 0xRRGGBB, the bar is see-through too
+static inline bool BeginPanel(const char* name, bool is_right, uint32_t bar_color)
 {
-    const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowPos(ImVec2(is_right ? screen.x - PanelMargin - PanelWidth : PanelMargin, PanelMargin));
-    ImGui::SetNextWindowSize(ImVec2(PanelWidth, screen.y - 2 * PanelMargin));
-    return ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+    const ImVec2 screen = ImGui::GetIO().DisplaySize, pos(is_right ? screen.x - PanelMargin - PanelWidth : PanelMargin, PanelMargin);
+    const ImVec2 end(pos.x + PanelWidth, screen.y - PanelMargin);
+    ImGui::SetNextWindowPos(pos);
+    ImGui::SetNextWindowSize(ImVec2(end.x - pos.x, end.y - pos.y));
+    const bool is_shown = ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    const auto draw = [&](float y0, float y1, ImU32 color)
+    {
+        list->AddRectFilled(ImVec2(pos.x, y0), ImVec2(end.x, y1), color, PanelRadius);
+        list->AddRect(ImVec2(pos.x + 0.5f, y0 + 0.5f), ImVec2(end.x - 0.5f, y1 - 0.5f), EdgeColor, PanelRadius, 1);
+    };
+    draw(pos.y, pos.y + BarHeight, IM_COL32(bar_color >> 16, bar_color >> 8 & 255, bar_color & 255, 205));
+    draw(pos.y + BarHeight + BarGap, end.y, PanelColor);
+    return is_shown;
 }
 
 // ---- text and shapes
@@ -190,9 +202,6 @@ static inline void BeginList(const char* name, float height)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::BeginChild(name, ImVec2(Width, height), ImGuiChildFlags_NavFlattened);
     ImGui::PopStyleVar();
-    // imgui scrolls up to the first card, but not to what is above it
-    if (ImGui::GetCurrentContext()->NavJustMovedToId != 0 && ImGui::GetScrollY() < 40)
-        ImGui::SetScrollY(0);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(Gap, CardGap));
 }
 

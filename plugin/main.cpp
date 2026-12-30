@@ -1,6 +1,7 @@
 // a menu with switches for the cheats of a trainer file, and a server for the program on the pc
 #include "engine.h"
 #include "files.h"
+#include "icon.h"
 #include "install.h"
 #include "log.h"
 #include "nx2-imgui/overlay.h"
@@ -39,6 +40,7 @@ static std::atomic<int> g_WantsOnline = -1; // 0 or 1 to change it
 static std::string g_FileName; // the one that is loaded
 static std::atomic<bool> g_WantsFiles, g_WantsReload;
 static u64 g_Title; // of g_Game, see Install_FindTitle
+static std::atomic<u32> g_BarColor = Icon_DefaultColor; // from the icon of the game
 static std::atomic<int> g_WantedFile = -1;
 
 static std::atomic<bool> g_IsRight = true, g_SavesSide; // the side of the screen where the menu is
@@ -148,6 +150,12 @@ static void WorkThread(void*)
             g_Title = title;
             g_IsInstalled = is_installed;
             mutexUnlock(&g_Lock);
+            if (static u64 icon_title; icon_title != title)
+            {
+                icon_title = title;
+                const u32 color = title != 0 ? Icon_FindColor(title) : 0;
+                g_BarColor = color != 0 ? color : Icon_DefaultColor;
+            }
             // a game that starts next has it then. nothing is changed while one runs, except at the first time
             if (prepared_at == 0 || (now > prepared_at + 15000000000 && (game.Pid == 0 || (game.IsFromFlow && game.Error != 0))))
             {
@@ -375,9 +383,9 @@ static void DrawHeader(const GameInfo& game, const TrainerView& trainer)
     const ImVec2 pos = ImGui::GetCursorScreenPos();
     // the side it goes to
     static constexpr float key_width = 34, side_width = key_width + 30, side_height = 30;
-    const ImVec2 side(pos.x + Width - side_width, pos.y);
+    const ImVec2 side(pos.x + Width - side_width, ImGui::GetWindowPos().y + (BarHeight - side_height) / 2);
     ImDrawList* list = ImGui::GetWindowDrawList();
-    list->AddRectFilled(side, ImVec2(side.x + side_width, side.y + side_height), IM_COL32(255, 255, 255, 30), side_height / 2);
+    list->AddRectFilled(side, ImVec2(side.x + side_width, side.y + side_height), IM_COL32(0, 0, 0, 70), side_height / 2);
     const float arrow = g_IsRight ? side.x + 15 : side.x + side_width - 15, tip = g_IsRight ? -3 : 3, middle = side.y + side_height / 2;
     const ImVec2 points[] = { ImVec2(arrow - tip, middle - 6), ImVec2(arrow + tip, middle), ImVec2(arrow - tip, middle + 6) };
     list->AddPolyline(points, 3, IM_COL32_WHITE, 2);
@@ -390,7 +398,7 @@ static void DrawHeader(const GameInfo& game, const TrainerView& trainer)
     float size = TitleText;
     while (size > 18 && GetTextSize(g_BoldFont, size, title).x > side.x - Gap - pos.x)
         size -= 2;
-    DrawText(ImVec2(pos.x, pos.y - 2 + (TitleText - size) / 2), side.x - Gap, g_BoldFont, size, IM_COL32_WHITE, title);
+    DrawText(ImVec2(pos.x, side.y + (side_height - size) / 2 - 3), side.x - Gap, g_BoldFont, size, IM_COL32_WHITE, title);
     std::string text;
     const auto add = [&](const std::string& part) { text += (text.empty() || part.empty() ? "" : "  \xC2\xB7  ") + part; };
     if (g_ShowsOptions)
@@ -406,10 +414,11 @@ static void DrawHeader(const GameInfo& game, const TrainerView& trainer)
         add(trainer.Version.empty() ? game.BuildId : trainer.Version);
         add(trainer.Author.empty() ? "" : "by " + trainer.Author);
     }
-    DrawText(ImVec2(pos.x, pos.y + 34), pos.x + Width, g_TextFont, SmallText, DimColor, text.empty() ? "Cheats for your games" : text.c_str());
-    ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + 60));
+    const float y = ImGui::GetWindowPos().y + BarHeight + BarGap + 14;
+    DrawText(ImVec2(pos.x, y), pos.x + Width, g_TextFont, SmallText, DimColor, text.empty() ? "Cheats for your games" : text.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(pos.x, y + 28));
     ImGui::Dummy(ImVec2(0, 0));
-    ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + 60));
+    ImGui::SetCursorScreenPos(ImVec2(pos.x, y + 28));
 }
 
 static void DrawStatus(const GameInfo& game)
@@ -882,7 +891,7 @@ static void OnDrawMenu()
     const int others = g_OtherFiles;
     mutexUnlock(&g_Lock);
     PushTheme();
-    if (BeginPanel("TalNX2###TalNX2", g_IsRight))
+    if (BeginPanel("TalNX2###TalNX2", g_IsRight, g_BarColor))
     {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Width);
         const TrainerView trainer = Trainer_Get();
@@ -890,7 +899,9 @@ static void OnDrawMenu()
         if (!has_cheats)
             g_TabCount = 0;
         DrawHeader(game, trainer);
-        DrawStatus(game);
+        // in the options while cheats work
+        if (g_ShowsOptions || !has_cheats || game.Error != TalError_None)
+            DrawStatus(game);
         DrawUpdate();
         if (!g_ShowsOptions)
         {

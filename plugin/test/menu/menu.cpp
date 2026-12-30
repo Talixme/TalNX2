@@ -24,6 +24,7 @@ Result Server_Start() { return 0; }
 ServerState Server_GetState() { return { "192.168.1.60", "192.168.1.20", "" }; }
 GameInfo Engine_GetInfo() { return {}; }
 u32 Engine_Run(Command&) { return 0; }
+#include "../../icon.cpp"
 bool Install_IsAdded(u64) { return false; }
 std::string Install_Add(u64) { return ""; }
 std::string Install_AddToFlow(u64*) { return ""; }
@@ -88,7 +89,7 @@ static void Frames(int n, const InputState& in = {})
             const u32 a = layer[i] >> 24;
             u32 out = 0xFF000000;
             for (int s = 0; s < 24; s += 8)
-                out |= std::min(255u, (layer[i] >> s & 255) + (g_Back[i] >> s & 255) * (255 - a) / 255) << s;
+                out |= ((layer[i] >> s & 255) * a + (g_Back[i] >> s & 255) * (255 - a)) / 255 << s;
             g_Pixels[i] = out;
         }
     }
@@ -146,7 +147,7 @@ int main()
     // a game without the helper
     g_Game.Pid = 1; g_Game.ProgramId = g_Title = 0x0400486024dec000; g_Game.BuildId = "E0F3CCFAF50065AE"; g_Game.Error = TalError_NoHelper;
     Frames(4); Save("a2");
-    const float left = Panel()->Pos.x + PanelPadding, first = Panel()->Pos.y + PanelPadding + 60 + 2 * 18 + 4 + 4 + 8 + ControlHeight / 2, below = first;
+    const float left = Panel()->Pos.x + PanelPadding, below = Panel()->Pos.y + BarHeight + BarGap + 14 + 28 + ControlHeight / 2, first = below + 2 * 18 + 4 + 4 + 8;
     Tap(left + 200, first); Check(g_WantsInstall, "install button");
     // cheats
     g_Game.Error = 0;
@@ -158,7 +159,7 @@ int main()
     Add("Inf Ammo", "Combat", 3, "", true);
     Add("One Hit Kill", "Combat", 3, "").Error = "Pattern not found in this version";
     Add("Freeze Time", "World", -1, "A long text that doesn't fit into one line of the menu, so it goes on in the next one and nothing of it is missing");
-    Frames(4); Save("b1");
+    g_BarColor = Icon_DefaultColor; Frames(4); Save("b1");
     ImGuiWindow* list = FindList("/cheats_");
     Check(list != nullptr, "list");
     const float x = list->Pos.x, y = list->Pos.y, right = x + ListWidth - 24, tabs = y - 8 - TabsHeight / 2;
@@ -240,6 +241,16 @@ int main()
     for (const char* group : { "Unlocks", "Features", "Pokemon", "Player", "Money & Items", "Movement", "World" }) for (int i = 0; i < 14; i++) Add("Something", group, -1, i % 2 ? "" : "What it does", i == 5);
     Frames(4); Press(HidNpadButton_Down); Save("h1"); for (int i = 0; i < 4; i++) Press(HidNpadButton_R); Save("h2"); Check(g_Tab == 4, "the fifth tab");
     for (int i = 0; i < 15; i++) Press(HidNpadButton_Down); Save("h3"); { ImGuiWindow* w = FindList("/cheats_"); printf("scroll %g of %g\n", w->Scroll.y, w->ScrollMax.y); Check(w->Scroll.y > 0, "it scrolls"); }
+    for (int count = 6; count < 16; count++)
+    {
+        g_View.Cheats.clear(); g_View.Generation++;
+        for (int i = 0; i < count; i++) { CheatView& c = Add("Something", i < count ? "One" : "", -1, i % 3 ? "" : "What it does"); if (i % 4 == 1) c.Values.push_back({ "Number", TalType_S32, 1, 0, 9 }); }
+        Frames(2); for (int i = 0; i < count * 2 + 2; i++) Press(HidNpadButton_Down);
+        const ImGuiWindow* w = FindList("/cheats_");
+        if (w->Scroll.y != w->ScrollMax.y) Check(false, "down reaches the end of each list");
+        for (int i = 0; i < count * 2 + 2; i++) Press(HidNpadButton_Up);
+        if (w->Scroll.y != 0) Check(false, "and up its start");
+    }
     // none
     g_View = {}; g_OtherFiles = 2; g_Online.State = OnlineState::Missing; Frames(4); Save("g1");
     printf("sets %d\n", g_Set);
