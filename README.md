@@ -16,7 +16,9 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 - **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
 - **Code:** disassemble, edit instructions live, trace registers, set breakpoints, find what writes a value.
 - **Trainer:** patches, hooks and frozen values, with switches and editable numbers. Saved on the SD card and used from the plugin's menu.
-- **Claude (optional):** an extension for Claude Desktop that uses the same window through MCP. It can search values, read code, make cheats and close a game that hangs.
+- **Promo images:** a picture of your trainer to share, with the icon of the game and the names of all cheats. See [Share your cheats](#share-your-cheats).
+- **A paused game is no problem:** a cheat that you turn on behind the HOME menu waits, and starts when the game goes on.
+- **Claude (optional):** an extension for Claude Desktop that uses the same window through MCP. It can search values, read code, make cheats and promo images, take pictures of the console's screen, press buttons with a virtual controller to try a cheat, and close a game that hangs.
 
 ## Cheats included
 
@@ -111,11 +113,28 @@ Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 - What changes your save for good is orange, and the menu asks before it turns on.
 - The console remembers the values you changed and what was on, for each version of a game. After a new start everything is off, and *Turn on the last cheats* brings it back. That leaves out what changes your save.
 
-**Share them:** *Publish* in the Trainer tab makes a folder with the `.tnx` file, an archive and the text for a post. For numbers that stand for something, write names in the value, like `1:Super;2:Fire`, and the menu shows a list. Tick *Changes the save forever* where that's the case.
+## Share your cheats
+
+Press *Publish...* in the Trainer tab:
+
+- **Files And Text For A Post** makes a folder with the `.tnx` file, an archive and the text for a post.
+- **Promo Image** makes a picture for it:
+
+![A promo image with the title of a game, the names of its cheats in columns, and the icon melting into the background](docs/promo.jpg)
+
+*An example with a game that doesn't exist.*
+
+- The title, the groups and the names come from your trainer. An orange dot marks what changes the save for good.
+- The icon comes from nx2-flow on the console, and stays in the `Icons` folder for the next time. If there is none, press *Choose Icon...*.
+- You can add a picture of the game, or take one *From The Console*. Drag it to move it, and use the mouse wheel to make it larger.
+- The main color comes from the picture, or from the icon without one. The background can be light or dark.
+- The first time it installs Pillow. It doesn't need Claude.
+
+For numbers that stand for something, write names in the value, like `1:Super;2:Fire`, and the menu shows a list. Tick *Changes the save forever* where that's the case.
 
 ## Claude
 
-In Claude Desktop, open **Settings > Extensions**, drag in `PC/TalNX2.mcpb`, and choose the `PC` folder that you extracted. Open `Start.bat` once before. The program only takes commands from your own PC, with the key in `PC/mcp_key.txt`. It's made on the first start. Don't share it.
+In Claude Desktop, open **Settings > Extensions**, drag in `PC/TalNX2.mcpb`, and choose the `PC` folder that you extracted. Open `Start.bat` once before. For pictures of the screen, the album of the console has to be saved on the SD card. The virtual controller is one more controller, so games for one player ask which one to use, before and after it. The program only takes commands from your own PC, with the key in `PC/mcp_key.txt`. It's made on the first start. Don't share it.
 
 ## Build
 

@@ -1288,6 +1288,36 @@ def trainer_save(app, name: str = ""):
 
 
 @tool
+def trainer_promo(app, picture: str = "", colors: str = "Light", zoom: float = 1, x: float = 0.5, y: float = 0.5):
+    """Makes the wide picture for a post about the trainer: its title, the names of all cheats, and the game's icon, which melts into the picture. The icon comes from nx2-flow on the console, or from Icons/TITLE_ID.jpg in TalNX2's folder. It goes into the Publish folder as Promo.jpg, and a smaller one is shown here. Look at it before saying it's done.
+    picture: A file in TalNX2's folder on the PC, such as Screenshots/name.jpg. Without it there is only the icon. Take one with console_screenshot, best without menus
+    colors: Light or Dark. The main color comes from the picture
+    zoom: 1 shows as much as fits, up to 5
+    x: Which part of the picture, from 0 (left) to 1 (right)
+    y: From 0 (top) to 1 (bottom)"""
+    import io
+    import tnx2_promo as promo
+    import tnx2_publish as publish
+    if colors not in promo.COLORS:
+        raise ToolError("colors is Light or Dark")
+    path = os.path.realpath(os.path.join(WORK, picture)) if picture else None
+    if path and not path.startswith(os.path.realpath(WORK) + os.sep):
+        raise ToolError("Only files in %s can be used" % WORK)
+    promo.load_pillow()
+    ui(app, app.trainer.keep_details)
+    trainer = app.trainer.trainer
+    image = promo.render(trainer, promo.open_picture(path) if path else None, min(5, max(1, zoom)), x, y, colors, promo.find_icon(trainer.program, folder("Icons"), app.client))
+    target = publish.folder_of(trainer, folder("Publish"))
+    os.makedirs(target, exist_ok=True)
+    target = os.path.join(target, "Promo.jpg")
+    promo.save(image, target)
+    image.thumbnail((1400, 1400))
+    small = io.BytesIO()
+    image.save(small, "JPEG", quality=85)
+    return Picture(small.getvalue(), target)
+
+
+@tool
 def trainer_open(app, name: str):
     """Opens a project from the Cheats folder. Changes that weren't saved are lost, so use trainer_save before.
     name: The name of the .tnxproj file"""

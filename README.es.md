@@ -16,7 +16,9 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 - **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
 - **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
 - **Trainer:** parches, hooks y valores congelados, con interruptores y números editables. Se guardan en la SD y se usan desde el menú del plugin.
-- **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP. Puede buscar valores, leer código, hacer cheats y cerrar un juego que se cuelga.
+- **Imágenes promo:** una imagen de tu trainer para compartir, con el icono del juego y los nombres de todos los cheats. Mira [Compartir tus cheats](#compartir-tus-cheats).
+- **Funciona con el juego en pausa:** un cheat que enciendes con el menú HOME delante espera, y se aplica cuando el juego sigue.
+- **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP. Puede buscar valores, leer código, hacer cheats e imágenes promo, sacar capturas de la pantalla de la consola, pulsar botones con un mando virtual para probar un cheat y cerrar un juego que se cuelga.
 
 ## Cheats incluidos
 
@@ -111,11 +113,28 @@ Antes de la 1.8 la carpeta era `/talnx2/trainers`. El plugin mueve lo que haya a
 - Lo que cambia tu partida para siempre sale en naranja, y el menú pregunta antes de encenderlo.
 - La consola recuerda los valores que cambiaste y lo que estaba encendido, para cada versión de un juego. Al volver a abrir el juego todo está apagado, y *Turn on the last cheats* lo enciende otra vez. No incluye lo que cambia la partida.
 
-**Compartirlos:** *Publish*, en la pestaña Trainer, hace una carpeta con el archivo `.tnx`, un comprimido y el texto para un tema. Si los números significan algo, escribe nombres en el valor, como `1:Super;2:Fire`, y el menú muestra una lista. Marca *Changes the save forever* cuando sea así.
+## Compartir tus cheats
+
+Pulsa *Publish...* en la pestaña Trainer:
+
+- **Files And Text For A Post** hace una carpeta con el archivo `.tnx`, un comprimido y el texto para un tema.
+- **Promo Image** hace una imagen para él:
+
+![Una imagen promo con el título de un juego, los nombres de sus cheats en columnas y el icono fundido con el fondo](docs/promo.jpg)
+
+*Un ejemplo con un juego que no existe.*
+
+- El título, los grupos y los nombres salen de tu trainer. Un punto naranja marca lo que cambia la partida para siempre.
+- El icono sale de nx2-flow, en la consola, y se queda en la carpeta `Icons` para la próxima vez. Si no hay, pulsa *Choose Icon...*.
+- Puedes añadir una foto del juego o hacerla con *From The Console*. Arrástrala para moverla y usa la rueda del ratón para ampliarla.
+- El color principal sale de la foto, o del icono si no hay foto. El fondo puede ser claro u oscuro.
+- La primera vez instala Pillow. No necesita Claude.
+
+Si los números significan algo, escribe nombres en el valor, como `1:Super;2:Fire`, y el menú muestra una lista. Marca *Changes the save forever* cuando sea así.
 
 ## Claude
 
-En Claude Desktop, abre **Configuración > Extensiones**, arrastra `PC/TalNX2.mcpb` y elige la carpeta `PC` que extrajiste. Abre antes `Start.bat` una vez. El programa solo acepta órdenes de tu propio PC, con la clave de `PC/mcp_key.txt`. Se crea al abrirlo por primera vez. No la compartas.
+En Claude Desktop, abre **Configuración > Extensiones**, arrastra `PC/TalNX2.mcpb` y elige la carpeta `PC` que extrajiste. Abre antes `Start.bat` una vez. Para las capturas de pantalla, el álbum de la consola tiene que guardarse en la SD. El mando virtual es un mando más, así que los juegos de un jugador preguntan cuál usar, antes y después. El programa solo acepta órdenes de tu propio PC, con la clave de `PC/mcp_key.txt`. Se crea al abrirlo por primera vez. No la compartas.
 
 ## Compilar
 

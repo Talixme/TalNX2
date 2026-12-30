@@ -301,7 +301,7 @@ static bool Answer(int socket, const Request& request)
         Server_FilesChanged();
         break;
     case ServerOp_Screenshot:
-        error = Remote_TakeScreenshot(g_Reply, sizeof(g_Reply), &reply.Size);
+        error = Remote_TakeScreenshot(request.Args[0], g_Reply, sizeof(g_Reply), &reply.Size, &reply.Rets[0]);
         reply.Error = 0;
         if (!error.empty())
             say(error, TalError_Failed);

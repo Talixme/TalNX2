@@ -30,7 +30,8 @@ static struct
     u32         Size;
 } g_Job;
 static Thread g_Thread;
-static u8     g_Picture[0x100000]; // most have 0.3 mb
+static std::string g_Picture; // the file of the last one, until all of it is on the pc
+static u64    g_PictureSize;
 
 static constexpr char Album[] = "sdmc:/Nintendo/Album";
 
@@ -69,8 +70,8 @@ static Result SetCaptureButton(bool down)
 }
 
 // caps:sc refuses all pictures on this console, 0x668ce. so this presses the capture button, which works in all games that allow
-// it, and takes the picture out of the album again
-static std::string TakeScreenshot(u32* size)
+// it. the picture is in the album until it was read
+static std::string TakeScreenshot(std::string* out, u32* size)
 {
     if (!Overlay_OpenSdCard())
         return "Can't open the SD card";
@@ -103,19 +104,8 @@ static std::string TakeScreenshot(u32* size)
     }
     if (path.empty())
         return "The console saved no picture on the SD card. This game may not allow them, or the album is set to be in the console's own memory";
-    const std::string shown = path.substr(5);
-    if ((size_t)last_size > sizeof(g_Picture))
-        return "The picture is too large, but it's in the album: " + shown;
-    FILE* f = fopen(path.c_str(), "rb");
-    const size_t read = f != nullptr ? fread(g_Picture, 1, last_size, f) : 0;
-    if (f != nullptr)
-        fclose(f);
-    if (read != (size_t)last_size || read < 4 || g_Picture[0] != 0xFF || g_Picture[1] != 0xD8)
-        return "Can't read the picture, but it's in the album: " + shown;
-    // only the one that this took
-    remove(path.c_str());
-    fsdevCommitDevice("sdmc");
-    *size = read;
+    *out = path;
+    *size = last_size;
     return "";
 }
 
@@ -316,7 +306,7 @@ static void WorkThread(void*)
         }
         u32 size = 0;
         std::string name;
-        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_ListPads ? ListPads(&name) : kind == Job_Screenshot ? TakeScreenshot(&size) : kind == Job_Press ? Press(input) : kind == Job_CloseGame ? CloseGame(title) : title != 0 ? RemoveOldPad(title) : RemovePad();
+        const std::string error = kind == Job_GetName ? GetName(title, &name) : kind == Job_ListPads ? ListPads(&name) : kind == Job_Screenshot ? TakeScreenshot(&name, &size) : kind == Job_Press ? Press(input) : kind == Job_CloseGame ? CloseGame(title) : title != 0 ? RemoveOldPad(title) : RemovePad();
         mutexLock(&g_Lock);
         g_Job.Error = error;
         g_Job.Name = name;
@@ -360,15 +350,44 @@ static std::string Run(JobKind kind, const PadInput& input, u32* size, u64 title
     return "The console doesn't answer to that";
 }
 
-std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size)
+std::string Remote_TakeScreenshot(u64 offset, void* out, u32 max_size, u32* size, u64* total)
 {
     *size = 0;
-    const std::string error = Run(Job_Screenshot, {}, size);
-    if (!error.empty())
-        return error;
-    if (*size > max_size)
-        return "The picture is too large";
-    memcpy(out, g_Picture, *size);
+    if (offset == 0)
+    {
+        u32 whole = 0;
+        g_Picture.clear();
+        const std::string error = Run(Job_Screenshot, {}, &whole, 0, &g_Picture);
+        if (!error.empty())
+        {
+            g_Picture.clear();
+            return error;
+        }
+        g_PictureSize = whole;
+    }
+    if (g_Picture.empty() || offset >= g_PictureSize)
+        return "There is no more of this picture";
+    const std::string where = ", but it's in the album: " + g_Picture.substr(5);
+    const u32 part = g_PictureSize - offset < max_size ? g_PictureSize - offset : max_size;
+    FILE* f = fopen(g_Picture.c_str(), "rb");
+    const bool is_read = f != nullptr && fseek(f, offset, SEEK_SET) == 0 && fread(out, 1, part, f) == part;
+    if (f != nullptr)
+        fclose(f);
+    const u8* bytes = (const u8*)out;
+    if (!is_read || (offset == 0 && (part < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8)))
+    {
+        g_Picture.clear();
+        return "Can't read the picture" + where;
+    }
+    *size = part;
+    *total = g_PictureSize;
+    if (offset + part == g_PictureSize)
+    {
+        // only the one that this took
+        remove(g_Picture.c_str());
+        fsdevCommitDevice("sdmc");
+        g_Picture.clear();
+    }
     return "";
 }
 

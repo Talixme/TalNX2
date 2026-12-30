@@ -37,7 +37,7 @@ const u8 FlowHelperData[0x100] = { 'N', 'X', 'H', '1' };
 const size_t FlowHelperSize = sizeof(FlowHelperData);
 extern const u8 InjectData[4] = {};
 extern const size_t InjectSize = 0;
-const char AppVersion[] = "1.10.3";
+const char AppVersion[] = "1.10.4";
 
 static void AddRegion(u64 start, u64 size, u32 type, u32 perm) { g_Regions[g_Count++] = { start, (size + 0xFFF) & ~0xFFFull, type, 0, perm, 0, 0, 0 }; }
 
@@ -186,7 +186,7 @@ Result kaihenWriteApplicationMemory(Service*, Handle, u64 address, const void* d
 
 void Server_FilesChanged() { puts("files changed"); }
 static PadInput g_Pressed;
-std::string Remote_TakeScreenshot(void* out, u32, u32* size) { FILE* f = fopen("screen.jpg", "rb"); *size = f ? fread(out, 1, 0x80000, f) : 0; if (f) fclose(f); return *size ? "" : "Can't take a picture of this screen: 0x1"; }
+std::string Remote_TakeScreenshot(u64 offset, void* out, u32 max, u32* size, u64* total) { *total = 0; FILE* f = fopen("screen.jpg", "rb"); if (f) { fseek(f, 0, SEEK_END); *total = ftell(f); fseek(f, offset, SEEK_SET); } *size = f ? fread(out, 1, max, f) : 0; if (f) fclose(f); return *size ? "" : "Can't take a picture of this screen: 0x1"; }
 std::string Remote_Press(const PadInput& p) { g_Pressed = p; printf("press %lx %d %d %d\n", p.Buttons, p.LeftX, p.LeftY, p.HoldMs); fflush(stdout); return ""; }
 std::string Remote_RemovePad(u64) { return ""; }
 std::string Remote_ListPads(std::string* out) { *out = "pads"; return ""; }

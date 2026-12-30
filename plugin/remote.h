@@ -10,8 +10,8 @@ struct PadInput
     u32 HoldMs;
 };
 
-// a jpeg. empty if it worked
-std::string Remote_TakeScreenshot(void* out, u32 max_size, u32* size);
+// a jpeg. empty if it worked. offset 0 takes a new one, and the others get what didn't fit. it's gone from the album after the last part
+std::string Remote_TakeScreenshot(u64 offset, void* out, u32 max_size, u32* size, u64* total);
 // presses this and lets go after the time. it's a controller of its own, that stays connected until Remote_RemovePad
 std::string Remote_Press(const PadInput& input);
 std::string Remote_RemovePad(u64 handle = 0); // 0 is the own one

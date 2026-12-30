@@ -13,6 +13,7 @@ try:
     import numpy as np
     import tnx2_mcp as mcp
     import tnx2_core as core
+    import tnx2_promo as promo
     import tnx2_publish as publish
     import tnx2_update as update
     from tnx2_core import Cancelled, Cheat, Client, Code, ConsoleSearch, Search, TalError, Trainer, Value
@@ -2348,6 +2349,169 @@ class HookEditor(tk.Toplevel):
             self.destroy()
 
 
+class PromoWindow(tk.Toplevel):
+    """The picture for a post, with a preview."""
+
+    def __init__(self, app, trainer, icon=None):
+        super().__init__(app, bg=BG, padx=16, pady=14)
+        self.title("Promo Image")
+        self.transient(app)
+        self.app, self.trainer, self.icon, self.picture, self.image = app, trainer, icon, None, None
+        self.zoom, self.x, self.y, self.dragged, self.waiting = 1.0, 0.5, 0.5, None, None
+        row = ttk.Frame(self)
+        row.pack(fill="x")
+        ttk.Button(row, text="Choose Picture...", command=self.choose).pack(side="left")
+        self.console = ttk.Button(row, text="From The Console", command=self.capture)
+        self.console.pack(side="left", padx=6)
+        ttk.Button(row, text="Choose Icon...", command=self.choose_icon).pack(side="left")
+        self.colors = tk.StringVar(value=app.settings.get("promo_colors") if app.settings.get("promo_colors") in promo.COLORS else promo.COLORS[0])
+        box = ttk.Combobox(row, textvariable=self.colors, values=promo.COLORS, state="readonly", width=7)
+        box.pack(side="left", padx=(6, 0))
+        box.bind("<<ComboboxSelected>>", lambda e: self.draw())
+        ttk.Button(row, text="Save...", style="Main.TButton", command=self.save).pack(side="right")
+        self.hint = ttk.Label(self, style="Dim.TLabel", justify="left")
+        self.hint.pack(anchor="w", pady=(10, 8))
+        self.width = min(1080, max(720, self.winfo_screenwidth() - 260))
+        self.height = min(round(self.width * 0.6), self.winfo_screenheight() - 300)
+        self.canvas = tk.Canvas(self, bg=PANEL, highlightthickness=0, width=self.width, height=self.height)
+        self.canvas.pack()
+        self.canvas.bind("<Button-1>", self.start_drag)
+        self.canvas.bind("<B1-Motion>", self.drag)
+        self.canvas.bind("<ButtonRelease-1>", lambda e: self.draw())
+        self.canvas.bind("<MouseWheel>", lambda e: self.change_zoom(e.delta > 0))
+        self.canvas.bind("<Button-4>", lambda e: self.change_zoom(True))
+        self.canvas.bind("<Button-5>", lambda e: self.change_zoom(False))
+        self.bind("<Escape>", lambda e: self.destroy())
+        self.geometry("+%d+%d" % (app.winfo_rootx() + 60, max(0, app.winfo_rooty() + 20)))
+        self.say("Choose a picture of the game to go with the icon, or take one from the console." if icon else "There is no icon of this game on the PC or in nx2-flow on the console. Choose one, and a picture if you like.")
+        self.draw()
+
+    def say(self, text, color=DIM):
+        self.hint.config(text=text, foreground=color)
+
+    def use(self, picture):
+        self.picture, self.zoom, self.x, self.y = picture, 1.0, 0.5, 0.5
+        self.say("Drag the picture to move it, and use the mouse wheel to make it larger.")
+        self.draw()
+
+    def ask(self, folder):
+        path = filedialog.askopenfilename(parent=self, initialdir=os.path.join(os.path.dirname(HERE), folder), filetypes=[("Pictures", "*.jpg *.jpeg *.png *.webp *.bmp"), ("All Files", "*.*")])
+        if path:
+            try:
+                return promo.open_picture(path)
+            except (OSError, ValueError) as error:
+                self.say(str(error), BAD)
+
+    def choose(self):
+        picture = self.ask("Screenshots")
+        if picture:
+            self.use(picture)
+
+    def choose_icon(self):
+        icon = self.ask("Icons")
+        if icon:
+            size = min(icon.size)
+            self.icon = promo.crop(icon, (size, size))
+            self.draw()
+
+    def capture(self):
+        client = self.app.client
+        if not client:
+            return self.say("Connect to the console first", WARN)
+
+        def work():
+            data = client.screenshot()
+            folder = os.path.join(os.path.dirname(HERE), "Screenshots")
+            path = os.path.join(folder, time.strftime("%Y-%m-%d %H.%M.%S.jpg"))
+            try:
+                os.makedirs(folder, exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(data)
+                return promo.open_picture(path)
+            except OSError as error:
+                raise RuntimeError(str(error)) from None
+        self.app.job("Taking a picture of the console's screen...", work, lambda picture: self.winfo_exists() and self.use(picture))
+        self.show_problem()
+
+    def show_problem(self):
+        """What the main window says is behind this one."""
+        if not self.winfo_exists():
+            return
+        if self.app.is_busy:
+            self.say(self.app.status.cget("text"))
+            self.after(100, self.show_problem)
+        elif self.app.status.cget("text") != "Ready":
+            self.say(self.app.status.cget("text"), BAD)
+
+    def draw(self):
+        if self.waiting:
+            self.after_cancel(self.waiting)
+        self.waiting = None
+        try:
+            self.image = promo.render(self.trainer, self.picture, self.zoom, self.x, self.y, self.colors.get(), self.icon)
+        except (OSError, ValueError) as error:
+            self.image = None
+            return self.say(str(error), BAD)
+        self.scale = min(self.width / self.image.width, self.height / self.image.height)
+        small = self.image.resize((round(self.image.width * self.scale), round(self.image.height * self.scale)))
+        self.left = (self.width - small.width) // 2
+        self.preview = self.to_tk(small)
+        self.canvas.delete("all")
+        self.canvas.create_image(self.left, 0, image=self.preview, anchor="nw")
+
+    @staticmethod
+    def to_tk(image):
+        return tk.PhotoImage(data=b"P6 %d %d 255\n" % image.size + image.tobytes())
+
+    def draw_soon(self):
+        """Once for many moves of the mouse."""
+        if not self.waiting:
+            self.waiting = self.after(20, self.draw)
+
+    def start_drag(self, event):
+        self.dragged = event.x, event.y
+
+    def drag(self, event):
+        if not self.picture or not self.image or not self.dragged:
+            return
+        dx, dy = event.x - self.dragged[0], event.y - self.dragged[1]
+        self.dragged = event.x, event.y
+        left, top, right, bottom = self.image.info["picture"]
+        w, h = (right - left) * self.scale, (bottom - top) * self.scale
+        # how large the whole picture would be in the preview
+        fit = max(w / self.picture.width, h / self.picture.height) * self.zoom
+        for name, moved, spare in (("x", dx, self.picture.width * fit - w), ("y", dy, self.picture.height * fit - h)):
+            if spare > 1:
+                setattr(self, name, min(1.0, max(0.0, getattr(self, name) - moved / spare)))
+        self.draw_soon()
+
+    def change_zoom(self, larger):
+        if not self.picture or not self.image:
+            return
+        self.zoom = min(5.0, max(1.0, self.zoom * (1.1 if larger else 1 / 1.1)))
+        self.draw_soon()
+
+    def save(self):
+        if not self.image:
+            return
+        self.draw()  # with the last move of the picture
+        folder = publish.folder_of(self.trainer, os.path.join(os.path.dirname(HERE), "Publish"))
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError as error:
+            return self.say(str(error), BAD)
+        path = filedialog.asksaveasfilename(parent=self, initialdir=folder, initialfile="Promo.jpg", defaultextension=".jpg", filetypes=[("JPEG", "*.jpg"), ("PNG", "*.png")])
+        if not path:
+            return
+        try:
+            promo.save(self.image, path)
+        except (OSError, ValueError) as error:
+            return self.say(str(error), BAD)
+        self.app.settings["promo_colors"] = self.colors.get()
+        self.app.save_settings()
+        self.say("Saved %s" % path, GOOD)
+
+
 class TrainerTab(ttk.Frame):
     def __init__(self, app):
         super().__init__(app.tabs, padding=10)
@@ -2356,8 +2520,10 @@ class TrainerTab(ttk.Frame):
         self.state = {}
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=(0, 8))
-        for text, command in (("New", self.new), ("Open", self.open), ("Save", self.save), ("Export...", self.export), ("Publish...", self.publish)):
-            ttk.Button(bar, text=text, command=command).pack(side="left", padx=(0, 6))
+        for text, command in (("New", self.new), ("Open", self.open), ("Save", self.save), ("Export...", self.export), ("Publish...", self.show_publish)):
+            self.last_button = ttk.Button(bar, text=text, command=command)
+            self.last_button.pack(side="left", padx=(0, 6))
+        self.publish_menu = make_menu(self, [("Files And Text For A Post", self.publish), ("Promo Image", self.make_promo)])
         ttk.Button(bar, text="Send To Console", command=lambda: self.send(True)).pack(side="right")
         ttk.Button(bar, text="Test On Console", style="Main.TButton", command=lambda: self.send(False)).pack(side="right", padx=6)
         self.version_text = tk.StringVar()
@@ -2872,6 +3038,22 @@ class TrainerTab(ttk.Frame):
                                "Only publish what you have tried in the game.\n\nOpen GitHub too, to upload the .tnx file?" % ("The title of the post still needs %s.\n\n" % " and ".join(missing) if missing else "")):
             import webbrowser
             webbrowser.open(publish.UPLOAD_URL)
+
+    def show_publish(self):
+        self.publish_menu.tk_popup(self.last_button.winfo_rootx(), self.last_button.winfo_rooty() + self.last_button.winfo_height())
+
+    def make_promo(self):
+        self.keep_details()
+        if not self.trainer.cheats or not self.trainer.title.strip():
+            return self.app.say("The trainer needs a title and cheats first", BAD)
+
+        def load():
+            try:
+                promo.load_pillow()
+            except OSError as error:
+                raise RuntimeError("Can't install Pillow: %s" % error) from None
+            return promo.find_icon(self.trainer.program, os.path.join(os.path.dirname(HERE), "Icons"), self.app.client)
+        self.app.job("Getting ready to draw. The first time it installs Pillow...", load, lambda icon: PromoWindow(self.app, self.trainer, icon), needs_client=False)
 
     def export(self):
         self.keep_details()

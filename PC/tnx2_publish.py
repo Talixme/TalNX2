@@ -59,6 +59,10 @@ def find_rar():
     return shutil.which("rar")
 
 
+def folder_of(trainer, target):
+    return os.path.join(target, trainer.file_name[:-4].strip("_ "))
+
+
 def publish(trainer, cheats, target):
     """Writes the files into a folder of their own in target. (folder, post title, message, what is missing)"""
     if not trainer.cheats or not trainer.title or not re.fullmatch("[0-9A-Fa-f]{16}", trainer.build):
@@ -67,7 +71,7 @@ def publish(trainer, cheats, target):
     # lists of items and so on, which are called like the game
     extra = [f for f in sorted(os.listdir(cheats)) if f.lower().endswith(".txt") and f.startswith(trainer.title + " ")] if os.path.isdir(cheats) else []
     title, message = make_post(trainer, extra)
-    folder = os.path.join(target, name[:-4])
+    folder = folder_of(trainer, target)
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
