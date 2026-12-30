@@ -9,6 +9,7 @@
 #include "server.h"
 #include "theme.h"
 #include "trainer.h"
+#include <algorithm>
 #include <atomic>
 #include <math.h>
 #include <stdio.h>
@@ -312,6 +313,8 @@ static void WorkThread(void*)
 // ---- the menu
 
 static bool g_ShowsOptions, g_IsSideReady; // only for the thread that draws
+static int g_Tab, g_TabCount;
+static u32 g_TabGeneration;
 static const char LeftFlag[] = "sdmc:/talnx2/menu-left"; // it's at the right without this file
 
 static void LoadSide()
@@ -341,7 +344,7 @@ static void SwitchSide()
 static void SetOptions(bool is_shown)
 {
     g_ShowsOptions = is_shown;
-    ShowPage(is_shown);
+    ShowPage(is_shown ? Page_Options : g_Tab);
 }
 
 static bool IsEditing() { return ImGui::IsAnyItemActive() || ImGui::GetIO().WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup); }
@@ -561,6 +564,85 @@ static void DrawCheat(u32 index, const CheatView& cheat, int depth)
     ImGui::PopID();
 }
 
+// ---- tabs, one for each group of cheats
+
+
+static void ShowTab(int tab, bool shows_highlight)
+{
+    g_Tab = (tab + g_TabCount) % g_TabCount;
+    ShowPage(g_Tab);
+    g_ShowsHighlight = shows_highlight;
+}
+
+static const std::string& GetGroup(const TrainerView& trainer, int cheat)
+{
+    for (int i = 0; trainer.Cheats[cheat].Parent >= 0 && i < 8; i++)
+        cheat = trainer.Cheats[cheat].Parent;
+    return trainer.Cheats[cheat].Group;
+}
+
+// the names, in the order of the file. the same one can be there twice
+static std::vector<std::string> GetTabs(const TrainerView& trainer)
+{
+    std::vector<std::string> tabs;
+    for (int i = 0; i < (int)trainer.Cheats.size(); i++)
+        if (const std::string& group = GetGroup(trainer, i); std::find(tabs.begin(), tabs.end(), group) == tabs.end() && tabs.size() < MaxTabs)
+            tabs.push_back(group);
+    return tabs;
+}
+
+static void DrawTabs(const TrainerView& trainer, const std::vector<std::string>& tabs)
+{
+    static constexpr float key = 24, padding = 13, space = 4;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float left = pos.x + key + 8, right = pos.x + Width - key - 8, y = pos.y + (TabsHeight - key) / 2;
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    DrawKey(ImVec2(pos.x, y), key, "L");
+    DrawKey(ImVec2(pos.x + Width - key, y), key, "R");
+    if (TapArea("last tab", ImVec2(pos.x - 8, pos.y - 4), ImVec2(key + 14, TabsHeight + 8)))
+        ShowTab(g_Tab - 1, false);
+    if (TapArea("next tab", ImVec2(pos.x + Width - key - 6, pos.y - 4), ImVec2(key + 14, TabsHeight + 8)))
+        ShowTab(g_Tab + 1, false);
+    float widths[MaxTabs], total = -space, before = 0;
+    for (int i = 0; i < (int)tabs.size(); i++)
+    {
+        widths[i] = ImCeil(GetTextSize(g_TextFont, 15, tabs[i].empty() ? "Other" : tabs[i].c_str()).x) + 2 * padding;
+        if (i < g_Tab)
+            before += widths[i] + space;
+        total += widths[i] + space;
+    }
+    // the one that is open is in the middle if they don't all fit
+    const float shown = right - left, scroll = total <= shown ? 0 : ImFloor(ImClamp(before + widths[g_Tab] / 2 - shown / 2, 0.0f, total - shown));
+    float x = left - scroll;
+    list->AddRectFilled(ImVec2(left, pos.y), ImVec2(right, pos.y + TabsHeight), CardColor, TabsHeight / 2);
+    ImGui::PushClipRect(ImVec2(left, pos.y), ImVec2(right, pos.y + TabsHeight), true);
+    int tapped = -1;
+    for (int i = 0; i < (int)tabs.size(); i++)
+    {
+        const bool is_open = i == g_Tab;
+        bool has_on = false;
+        for (int j = 0; j < (int)trainer.Cheats.size() && !has_on; j++)
+            has_on = trainer.Cheats[j].IsOn && GetGroup(trainer, j) == tabs[i];
+        if (is_open)
+            list->AddRectFilled(ImVec2(x, pos.y), ImVec2(x + widths[i], pos.y + TabsHeight), MainColor, TabsHeight / 2);
+        list->AddText(g_TextFont, 15, ImVec2(x + padding, pos.y + 8), is_open ? IM_COL32_WHITE : DimColor, tabs[i].empty() ? "Other" : tabs[i].c_str());
+        if (has_on) // some of its cheats
+            list->AddCircleFilled(ImVec2(x + widths[i] - 8, pos.y + 11), 2.5f, is_open ? IM_COL32_WHITE : AccentColor, 16);
+        // only the part of it that can be seen
+        const float from = ImMax(x, left), to = ImMin(x + widths[i], right);
+        ImGui::PushID(i);
+        if (to - from > 4 && TapArea("tab", ImVec2(from, pos.y - 4), ImVec2(to - from, TabsHeight + 8)))
+            tapped = i;
+        ImGui::PopID();
+        x += widths[i] + space;
+    }
+    ImGui::PopClipRect();
+    if (tapped >= 0)
+        ShowTab(tapped, false);
+    ImGui::SetCursorScreenPos(pos);
+    ImGui::Dummy(ImVec2(Width, TabsHeight));
+}
+
 static void DrawTrainer(const TrainerView& trainer, float height)
 {
     const float top = ImGui::GetCursorPosY();
@@ -578,28 +660,29 @@ static void DrawTrainer(const TrainerView& trainer, float height)
         if (ImGui::Button(((trainer.LastCount == 1 ? "Turn on the last cheat" : "Turn on the last " + std::to_string(trainer.LastCount) + " cheats") + "###last").c_str(), ImVec2(Width, ControlHeight)))
             Trainer_TurnOnLast();
     }
-    BeginList("cheats", ImMax(height - (ImGui::GetCursorPosY() - top), 120.0f));
-    std::string group;
-    for (u32 i = 0; i < trainer.Cheats.size(); i++)
+    const std::vector<std::string> tabs = GetTabs(trainer);
+    g_TabCount = tabs.size();
+    if (g_TabGeneration != trainer.Generation || g_Tab >= g_TabCount)
     {
-        const CheatView& cheat = trainer.Cheats[i];
-        if (cheat.Parent < 0 && cheat.Group != group)
-        {
-            group = cheat.Group;
-            if (!group.empty())
-            {
-                const ImVec2 start = ImGui::GetCursorScreenPos();
-                const float space = i == 0 ? 0 : 6;
-                DrawText(ImVec2(start.x + 2, start.y + space), start.x + ListWidth, g_BoldFont, 15, AccentColor, group.c_str());
-                ImGui::Dummy(ImVec2(ListWidth, space + 18));
-            }
-        }
+        g_TabGeneration = trainer.Generation;
+        g_Tab = g_CardPage = 0;
+        memset(g_LastCards, 0, sizeof(g_LastCards));
+    }
+    if (g_TabCount > 1)
+        DrawTabs(trainer, tabs);
+    ImGui::PushID(g_Tab); // each has its own place in the list
+    BeginList("cheats", ImMax(height - (ImGui::GetCursorPosY() - top), 120.0f));
+    for (int i = 0; i < (int)trainer.Cheats.size(); i++)
+    {
+        if (GetGroup(trainer, i) != tabs[g_Tab])
+            continue;
         int depth = 0;
-        for (int parent = cheat.Parent; parent >= 0 && depth < 4; parent = trainer.Cheats[parent].Parent)
+        for (int parent = trainer.Cheats[i].Parent; parent >= 0 && depth < 4; parent = trainer.Cheats[parent].Parent)
             depth++;
-        DrawCheat(i, cheat, depth);
+        DrawCheat(i, trainer.Cheats[i], depth);
     }
     EndList();
+    ImGui::PopID();
 }
 
 // which file, if there are several
@@ -715,7 +798,7 @@ static void OnOpenMenu()
 {
     g_WantsFiles = g_WantsStart = g_WasOpened = true;
     g_ShowsOptions = g_IsSideReady = g_WantsFocus = false;
-    g_CardPage = 0;
+    g_CardPage = g_Tab;
 }
 
 // next to the name in the list of plugins
@@ -770,6 +853,9 @@ static void DrawFooter()
     const bool goes_back = draw("B", "Back"), wants_options = draw("+", g_ShowsOptions ? "Cheats" : "Options");
     if (draw("R3", "Side") || (is_free && ImGui::IsKeyPressed(ImGuiKey_GamepadR3, false) && g_IsSideReady))
         SwitchSide();
+    if (is_free && !g_ShowsOptions && g_TabCount > 1)
+        if (const int step = ImGui::IsKeyPressed(ImGuiKey_GamepadR1, true) - ImGui::IsKeyPressed(ImGuiKey_GamepadL1, true); step != 0)
+            ShowTab(g_Tab + step, true);
     // the menu can open while it's still held
     g_IsSideReady |= !ImGui::IsKeyDown(ImGuiKey_GamepadR3);
     if (wants_options || (is_free && ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false)))
@@ -801,6 +887,8 @@ static void OnDrawMenu()
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Width);
         const TrainerView trainer = Trainer_Get();
         const bool has_cheats = !trainer.Cheats.empty();
+        if (!has_cheats)
+            g_TabCount = 0;
         DrawHeader(game, trainer);
         DrawStatus(game);
         DrawUpdate();

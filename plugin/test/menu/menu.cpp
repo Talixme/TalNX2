@@ -74,6 +74,9 @@ static void Frames(int n, const InputState& in = {})
         g_Ns += 50000000;
         Ui_Draw(in, { .Width = PixelWidth, .Height = PixelHeight }, OnDrawMenu);
         const RasterScene scene = Raster_GetScene(ImGui::GetDrawData());
+        static const bool is_fast = getenv("FAST") != nullptr; // for slow checks of the memory
+        if (is_fast)
+            continue;
         static RasterContent before, after;
         before = {};
         const RasterTarget target = { PixelWidth, PixelHeight };
@@ -114,7 +117,7 @@ static CheatView& Add(const char* name, const char* group, int parent, const cha
     g_View.Cheats.push_back({ name, group, note, "", parent, is_on, false, false, {} });
     return g_View.Cheats.back();
 }
-static constexpr float Row = 46, Note = 17, Head = 18 + CardGap; // the height of a card, with a note, and of the name of a group
+static constexpr float Row = 46, Note = 17; // the height of a card, and what a note adds
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -124,6 +127,18 @@ int main()
         fclose(f);
     }
     Ui_Init();
+    // the console's fonts are there before the menu opens. any will do
+    for (int i = 0; i < (int)IM_COUNTOF(SystemFonts); i++)
+    {
+        static std::vector<std::vector<char>> data(IM_COUNTOF(SystemFonts));
+        FILE* font = fopen(i % 2 == 0 ? "/tmp/tal/font1.ttf" : "/tmp/tal/font2.ttf", "rb");
+        Check(font != nullptr, "a font for the test");
+        data[i].resize(4000000);
+        data[i].resize(fread(data[i].data(), 1, data[i].size(), font));
+        data[i].shrink_to_fit();
+        fclose(font);
+        Ui_AddSystemFont(SystemFonts[i], data[i].data(), data[i].size());
+    }
     // nothing runs
     OnOpenMenu(); Frames(4); Save("a1");
     Check(Panel()->Pos.x == 1280 - PanelMargin - PanelWidth, "at the right first");
@@ -131,7 +146,7 @@ int main()
     // a game without the helper
     g_Game.Pid = 1; g_Game.ProgramId = g_Title = 0x0400486024dec000; g_Game.BuildId = "E0F3CCFAF50065AE"; g_Game.Error = TalError_NoHelper;
     Frames(4); Save("a2");
-    const float left = Panel()->Pos.x + PanelPadding, first = Panel()->Pos.y + PanelPadding + 60 + 2 * 18 + 4 + 4 + 8 + ControlHeight / 2;
+    const float left = Panel()->Pos.x + PanelPadding, first = Panel()->Pos.y + PanelPadding + 60 + 2 * 18 + 4 + 4 + 8 + ControlHeight / 2, below = first;
     Tap(left + 200, first); Check(g_WantsInstall, "install button");
     // cheats
     g_Game.Error = 0;
@@ -146,19 +161,23 @@ int main()
     Frames(4); Save("b1");
     ImGuiWindow* list = FindList("/cheats_");
     Check(list != nullptr, "list");
-    const float x = list->Pos.x, y = list->Pos.y;
-    const float second = y + Head + Row + Note + ValueHeight + CardGap;
+    const float x = list->Pos.x, y = list->Pos.y, right = x + ListWidth - 24, tabs = y - 8 - TabsHeight / 2;
+    const float second = y + Row + Note + ValueHeight + CardGap;
     Tap(x + 100, second + 20); Check(g_View.Cheats[1].IsOn, "second cheat is on");
-    Tap(x + ListWidth - 24, y + Head + Row + Note + ControlHeight / 2); Check(g_View.Cheats[0].Values[0].Bits == 101, "plus");
-    const float speed = second + Row + CardGap;
-    Tap(x + ListWidth - 24, speed + Row + ControlHeight / 2); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus");
+    Tap(right, y + Row + Note + ControlHeight / 2); Check(g_View.Cheats[0].Values[0].Bits == 101, "plus");
+    Tap(right, second + Row * 2 + CardGap + ControlHeight / 2); Check(ToDouble(TalType_F32, g_View.Cheats[2].Values[0].Bits) > 1.55, "float plus");
     // the controller
-    Press(HidNpadButton_Up); Press(HidNpadButton_Up); Press(HidNpadButton_Up); Press(HidNpadButton_Up); Press(HidNpadButton_Up);
+    for (int i = 0; i < 5; i++) Press(HidNpadButton_Up);
     const bool was_on = g_View.Cheats[0].IsOn;
     Save("b2"); Press(HidNpadButton_A); Check(g_View.Cheats[0].IsOn != was_on, "a on the first cheat");
-    for (int i = 0; i < 20; i++) Press(HidNpadButton_Down);
-    const bool last = g_View.Cheats.back().IsOn;
-    Save("b3"); Press(HidNpadButton_A); Check(g_View.Cheats.back().IsOn != last, "a on the last cheat"); Check(list->Scroll.y > 0, "it scrolls");
+    // tabs
+    Press(HidNpadButton_R); Check(g_Tab == 1, "r goes to the next tab"); Save("t1");
+    Press(HidNpadButton_A); Check(!g_View.Cheats[3].IsOn, "its first cheat has the highlight"); Press(HidNpadButton_Down); Press(HidNpadButton_Down); Save("t2");
+    Press(HidNpadButton_R); Press(HidNpadButton_R); Check(g_Tab == 0, "and around"); Press(HidNpadButton_L); Check(g_Tab == 2, "l goes back"); Save("t3");
+    Press(HidNpadButton_L); Press(HidNpadButton_A); Check(g_View.Cheats[5].IsOn, "each tab keeps its place");
+    Press(HidNpadButton_L); Check(g_Tab == 0, "the first tab");
+    Tap(left + 32 + GetTextSize(g_TextFont, 15, "Player").x + 26 + 4 + 20, tabs); Check(g_Tab == 1, "a tap on a tab");
+    Tap(left + 10, tabs); Check(g_Tab == 0, "a tap on l");
     // the side
     Press(HidNpadButton_StickR); Check(Panel()->Pos.x == PanelMargin, "r3 goes to the left"); Check(g_SavesSide, "and it's kept"); Save("b4");
     Tap(PanelMargin + PanelWidth - PanelPadding - 20, PanelMargin + PanelPadding + 14); Check(g_IsRight, "a tap goes to the right");
@@ -166,7 +185,7 @@ int main()
     if (!g_IsRight) Press(HidNpadButton_StickR);
     Check(g_IsRight, "back at the right");
     // options
-    Press(HidNpadButton_Plus); Check(g_ShowsOptions, "plus shows the options"); Save("c1"); Check(ImGui::GetCurrentContext()->NavCursorVisible && g_LastCards[1] != 0, "with a highlight");
+    Press(HidNpadButton_Plus); Check(g_ShowsOptions, "plus shows the options"); Save("c1"); Check(ImGui::GetCurrentContext()->NavCursorVisible && g_LastCards[Page_Options] != 0, "with a highlight");
     g_WantsReload = g_WantsLook = false; g_IsOnlineAutomatic = true;
     list = FindList("/options_"); Check(list != nullptr, "options");
     const float option = Row + Note + CardGap;
@@ -179,7 +198,7 @@ int main()
     g_Closed = 0; Press(HidNpadButton_B); Check(!g_ShowsOptions && g_Closed == 0, "b goes back to the cheats"); Press(HidNpadButton_B); Check(g_Closed == 1, "and then closes");
     // a number
     list = FindList("/cheats_"); ImGui::SetScrollY(list, 0); Frames(3);
-    Tap(x + ListWidth - ValueWidth + 30, y + Head + Row + Note + ControlHeight / 2);
+    Tap(right - ValueWidth + 40, y + Row + Note + ControlHeight / 2);
     Check(ImGui::GetIO().WantTextInput, "the number is edited"); Save("d1");
     g_Closed = 0; Press(HidNpadButton_B); Check(g_Closed == 0, "b doesn't close the menu while a number is edited");
     for (int i = 0; i < 6 && ImGui::GetIO().WantTextInput; i++) Press(HidNpadButton_Plus);
@@ -187,18 +206,18 @@ int main()
     g_Closed = 0; Press(HidNpadButton_B); Check(g_Closed == 1, "and closes it after that");
     // several files
     g_Files = { { "a.tnx", "Test Game" }, { "b.tnx", "Test Game Online" } }; g_FileName = "a.tnx";
-    Frames(4); Tap(left + 100, first); Save("d2"); Check(HasPopup(), "files");
+    Frames(4); Tap(left + 100, below); Save("d2"); Check(HasPopup(), "files");
     { ImGuiWindow* w = ImGui::GetCurrentContext()->OpenPopupStack[0].Window; Tap(w->Pos.x + 60, w->Pos.y + w->Size.y - 34); } Check(g_WantedFile == 1, "second file");
     // all at once
     g_New = { UpdateState::Failed, "1.8.2", "Can't find raw.githubusercontent.com. Is the console online?" }; g_Message = "Something went wrong here"; g_View.LastCount = 5;
     g_Online.State = OnlineState::Changed; Frames(4); Save("e1");
-    g_WantsVersion = false; Tap(left + 100, first); Check(g_WantsVersion, "a new version");
+    g_WantsVersion = false; Tap(left + 100, below); Check(g_WantsVersion, "a new version");
     list = FindList("/cheats_"); Check(list->Pos.y + list->Size.y <= Panel()->Pos.y + Panel()->Size.y - FooterHeight, "the list ends above the buttons");
-    Tap(left + 100, list->Pos.y - 8 - ControlHeight / 2); Check(g_Last == 1, "the last cheats");
+    Tap(left + 100, list->Pos.y - 8 - TabsHeight - 8 - ControlHeight / 2); Check(g_Last == 1, "the last cheats");
     g_New = {}; g_Files.clear(); g_Message.clear(); g_View.LastCount = 0; g_WantsUpdate = false; Frames(4);
-    Tap(left + 100, first); Check(g_WantsUpdate, "the update button");
+    Tap(left + 100, below); Check(g_WantsUpdate, "the update button");
     // one that changes the save, and names
-    g_Online.State = OnlineState::Same; g_View.Cheats.clear();
+    g_Online.State = OnlineState::Same; g_View.Cheats.clear(); g_View.Generation++;
     Add("Set Lives", "", -1, "Stays At This Number While On").ChangesSave = true;
     CheatValue choice = { "Power-Up", TalType_S32, 2, 1, 9 };
     int id = 1;
@@ -213,9 +232,14 @@ int main()
     tap(); Press(HidNpadButton_A); Check(!g_View.Cheats[0].IsOn, "a after a tap only shows where it is"); Press(HidNpadButton_A); Check(!g_View.Cheats[0].IsOn && !HasPopup(), "a says no at first");
     tap(); { ImGuiWindow* w = ImGui::GetCurrentContext()->OpenPopupStack[0].Window; Tap(w->Pos.x + w->Size.x - 60, w->Pos.y + w->Size.y - 34); }
     Check(g_View.Cheats[0].IsOn, "yes"); tap(); Check(!g_View.Cheats[0].IsOn, "off without a question");
-    Tap(x + ListWidth - 100, top + (Row + Note) * 2 + CardGap + ControlHeight / 2); Check(HasPopup(), "names"); Save("f2");
+    Tap(right - 100, top + (Row + Note) * 2 + CardGap + ControlHeight / 2); Check(HasPopup(), "names"); Save("f2");
     { ImGuiWindow* w = ImGui::GetCurrentContext()->OpenPopupStack[0].Window; Tap(w->Pos.x + 60, w->Pos.y + 118); }
     printf("chosen %d\n", (int)g_View.Cheats[1].Values[0].Bits); Check(g_View.Cheats[1].Values[0].Bits != 2, "a name");
+    // many tabs with long names
+    g_View.Cheats.clear(); g_View.Generation++;
+    for (const char* group : { "Unlocks", "Features", "Pokemon", "Player", "Money & Items", "Movement", "World" }) for (int i = 0; i < 14; i++) Add("Something", group, -1, i % 2 ? "" : "What it does", i == 5);
+    Frames(4); Press(HidNpadButton_Down); Save("h1"); for (int i = 0; i < 4; i++) Press(HidNpadButton_R); Save("h2"); Check(g_Tab == 4, "the fifth tab");
+    for (int i = 0; i < 15; i++) Press(HidNpadButton_Down); Save("h3"); { ImGuiWindow* w = FindList("/cheats_"); printf("scroll %g of %g\n", w->Scroll.y, w->ScrollMax.y); Check(w->Scroll.y > 0, "it scrolls"); }
     // none
     g_View = {}; g_OtherFiles = 2; g_Online.State = OnlineState::Missing; Frames(4); Save("g1");
     printf("sets %d\n", g_Set);

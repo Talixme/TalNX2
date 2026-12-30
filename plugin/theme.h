@@ -10,7 +10,7 @@
 
 static constexpr float PanelWidth = 496, PanelMargin = 20, PanelPadding = 18, Gap = 10;
 static constexpr float Width = PanelWidth - 2 * PanelPadding; // of what is in it
-static constexpr float ControlHeight = 36, CardGap = 6, CardPadding = 14, CardRadius = 12;
+static constexpr float ControlHeight = 36, TabsHeight = 34, CardGap = 6, CardPadding = 14, CardRadius = 12;
 static constexpr float TitleText = 26, HeadText = 19, NormalText = 17, SmallText = 14;
 static constexpr float SwitchWidth = 44, SwitchHeight = 24;
 
@@ -37,7 +37,12 @@ static inline void AddFonts()
     if (g_TextFont != nullptr)
         return;
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
-    const ImVector<ImFontConfig*> system = atlas->Fonts[0]->Sources;
+    // only what they point to. the sources themselves move in memory with each font that is added
+    struct SystemData { void* Data; int Size; };
+    ImVector<SystemData> system;
+    for (int i = 1; i < atlas->Fonts[0]->Sources.Size; i++) // the first one is imgui's
+        if (const ImFontConfig* source = atlas->Fonts[0]->Sources[i]; system.empty() || system.back().Data != source->FontData)
+            system.push_back({ source->FontData, source->FontDataSize });
     const auto add = [&](const unsigned char* data, int size)
     {
         ImFontConfig config;
@@ -46,13 +51,8 @@ static inline void AddFonts()
         ImFont* font = atlas->AddFontFromMemoryTTF((void*)data, size, NormalText, &config);
         config.MergeMode = true;
         config.DstFont = font;
-        const void* last = nullptr;
-        for (int i = 1; i < system.Size; i++) // the first one is imgui's
-            if (system[i]->FontData != last)
-            {
-                last = system[i]->FontData;
-                atlas->AddFontFromMemoryTTF(system[i]->FontData, system[i]->FontDataSize, 0, &config);
-            }
+        for (const SystemData& source : system)
+            atlas->AddFontFromMemoryTTF(source.Data, source.Size, 0, &config);
         return font;
     };
     g_TextFont = add(TextFont, sizeof(TextFont));
@@ -205,7 +205,8 @@ static inline void EndList()
 enum CardKind { Card_Switch, Card_Action };
 
 // the card that has the highlight, for each page. another page gets it where it was, or at its first card
-static ImGuiID g_LastCards[2];
+static constexpr int MaxTabs = 32, Page_Options = MaxTabs; // the others are tabs
+static ImGuiID g_LastCards[MaxTabs + 1];
 static int     g_CardPage;
 static bool    g_WantsFocus, g_ShowsHighlight = true;
 static inline void ShowPage(int page)

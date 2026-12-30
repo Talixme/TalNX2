@@ -6,7 +6,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ![The TalNX2 menu on the console with cheats for Tears of the Kingdom](docs/console-menu.png)
 
-*The menu on the console, with the cheats for Tears of the Kingdom, and its options. The game shows through a bit, and R3 moves it to the other side of the screen. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
+*The menu on the console, with the cheats for Tears of the Kingdom, and its options. L and R change the tab. The game shows through a bit, and R3 moves it to the other side of the screen. Drawn on a PC with the plugin's own menu code, because the console's screenshots don't include overlays.*
 
 ![The Search tab of the Windows program](docs/search.png)
 
@@ -115,6 +115,7 @@ Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 
 **In the menu**
 
+- The cheats are in tabs by their group. L and R go to the next one, or tap it. A dot shows where something is on.
 - + opens the options: the side of the screen, cheats from GitHub, the helper, and *Reload cheat files*. R3 moves the menu to the other side at any time, and it stays there.
 - What changes your save for good is orange, and the menu asks before it turns on.
 - The console remembers the values you changed and what was on, for each version of a game. After a new start everything is off, and *Turn on the last cheats* brings it back. That leaves out what changes your save.
