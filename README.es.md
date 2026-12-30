@@ -58,7 +58,7 @@ Algunos se han probado poco. Si uno no funciona, [abre un issue](https://github.
 - **El plugin no tiene contraseña.** Mientras está encendido, cualquier dispositivo de tu red local puede leer y cambiar el juego abierto, sacar capturas, pulsar botones y sustituir el archivo de este plugin. Rechaza las direcciones de fuera de la red local. Úsalo solo en una red de confianza y nunca abras su puerto en el router.
 - **No juegues online** con el helper o los cheats puestos.
 - Guarda la partida antes. *Watch* y *Break On Write/Access* han cerrado un juego en una consola real.
-- Para juegos de Switch 2 y de Switch 1. Por ahora se han probado dos de Switch 1: Bayonetta 3 y Mario Kart 8 Deluxe. En nx2-flow, usa para ellos LayeredFS sobre otro juego de Switch 1. Con el Game loader, Bayonetta 3 se colgó y Mario Kart 8 Deluxe se cerró al arrancar.
+- Para juegos de Switch 2 y de Switch 1. Por ahora se han probado tres de Switch 1: Bayonetta 3, Mario Kart 8 Deluxe y Super Smash Bros. Ultimate. En nx2-flow, usa para ellos LayeredFS sobre otro juego de Switch 1. Con el Game loader, Bayonetta 3 se colgó y Mario Kart 8 Deluxe se cerró al arrancar.
 - Los juegos de 32 bits son nuevos en la 1.10, y solo se han probado con Mario Kart 8 Deluxe en cartucho. En ellos no funcionan los breakpoints, *Watch* ni *Break On Write/Access*, y el Game loader de nx2-flow no puede ejecutarlos.
 
 ## Actualizar
