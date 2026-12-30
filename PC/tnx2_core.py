@@ -486,6 +486,26 @@ class Client:
         except TalError:
             return ""
 
+    def game_version(self):
+        """What people call the version, such as 1.8.0, from what nx2-flow knows about the game that runs. Empty if it's not sure."""
+        title = "%016x" % self.info["program"]
+
+        def read(path):
+            try:
+                return self.read_file(path).decode("utf-8", "replace")
+            except TalError:
+                return ""
+        # the folder that LayeredFS uses
+        home = re.search(r"^home\tsdmc:(/.+)$", read("/nx2-flow/.layered"), re.M)
+        if home:
+            info = dict(line.split("=", 1) for line in read(home[1].strip() + "/info.txt").splitlines() if "=" in line)
+            if info.get("title_id", "").lower() == title and info.get("version"):
+                return info["version"].strip()
+        # its list of games. two files of the same game can have two versions
+        games = [line.split("\t") for line in read("/nx2-flow/cache/library.txt").splitlines()]
+        versions = {game[6].strip() for game in games if len(game) > 6 and game[3].lower() == title and game[6].strip()}
+        return versions.pop() if len(versions) == 1 else ""
+
     def write_file(self, path, data, progress=None):
         """Only in /talnx2, or the plugin itself."""
         name, step = path.encode(), OUTPUT_SIZE - 0x1000

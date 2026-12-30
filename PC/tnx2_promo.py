@@ -221,7 +221,7 @@ def render(trainer, picture=None, zoom=1.0, x=0.5, y=0.5, colors="Light", icon=N
         return ImageFont.truetype(os.path.join(HERE, "fonts", name + ".ttf"), size)
     title_name, bold, normal = "BricolageGrotesque_800ExtraBold", "Figtree_800ExtraBold", "Figtree_600SemiBold"
     c = make_colors(find_hue(picture or icon) if picture or icon else 0.6, colors == "Dark")
-    details = [d for d in (("Version", trainer.version), ("Build ID", trainer.build), ("Title ID", trainer.program)) if d[1]]
+    details = [d for d in (("Build ID", trainer.build), ("Title ID", trainer.program), ("Version", trainer.version)) if d[1]]
     details_font, item_font, head_font = font(normal, 28), font(normal, 30), font(bold, 36)
     line, item_gap, head_height, space = 36, 9, 58, 38
     groups = _group(trainer)

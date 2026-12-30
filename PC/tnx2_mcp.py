@@ -1305,6 +1305,7 @@ def trainer_promo(app, picture: str = "", colors: str = "Light", zoom: float = 1
         raise ToolError("Only files in %s can be used" % WORK)
     promo.load_pillow()
     ui(app, app.trainer.keep_details)
+    ui(app, app.trainer.prepare)
     trainer = app.trainer.trainer
     image = promo.render(trainer, promo.open_picture(path) if path else None, min(5, max(1, zoom)), x, y, colors, promo.find_icon(trainer.program, folder("Icons"), app.client))
     target = publish.folder_of(trainer, folder("Publish"))

@@ -563,6 +563,7 @@ class App(tk.Tk):
             self.name_build, self.name = info["build"], self.settings.get("names", {}).get(info["build"], "")
             if not self.name:
                 self.find_name(self.client, info["build"])
+            self.find_version(self.client, info["build"])
         if not info["pid"]:
             self.game.config(text="No game is running", foreground=DIM)
         else:
@@ -590,6 +591,22 @@ class App(tk.Tk):
             if not self.trainer.title_text.get() and not self.trainer.trainer.cheats:
                 self.trainer.title_text.set(name)
                 self.trainer.is_changed = False
+
+    def find_version(self, client, build):
+        def run():
+            try:
+                version = client.game_version()
+            except (OSError, ValueError):
+                return
+            if version:
+                self.jobs.put(lambda: self.set_version(build, version))
+        threading.Thread(target=run, daemon=True).start()
+
+    def set_version(self, build, version):
+        self.settings.setdefault("versions", {})[build] = version
+        self.save_settings()
+        if self.trainer.trainer.build == build:
+            self.trainer.fill_version()
 
     def rename_game(self):
         if self.name_build:
@@ -2749,6 +2766,13 @@ class TrainerTab(ttk.Frame):
             t.program = "%016X" % info["program"]
         if info and info["error"] == 0 and t.build == info["build"]:
             t.bits = core.BITS
+        self.fill_version()
+
+    def fill_version(self):
+        """The one that the console said for this build, if nobody typed another."""
+        if not self.version_text.get().strip():
+            self.version_text.set(self.app.settings.get("versions", {}).get(self.trainer.build, ""))
+            self.trainer.version = self.version_text.get()
 
     def show_state(self, state):
         if self.sent is None or [c["name"] for c in state["cheats"]] != [re.sub(r"[\r\n]+", " ", n).strip() for n in self.sent]:
@@ -3044,6 +3068,7 @@ class TrainerTab(ttk.Frame):
 
     def make_promo(self):
         self.keep_details()
+        self.prepare()
         if not self.trainer.cheats or not self.trainer.title.strip():
             return self.app.say("The trainer needs a title and cheats first", BAD)
 

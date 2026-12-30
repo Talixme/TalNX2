@@ -13,8 +13,9 @@ UPLOAD_URL = "https://github.com/Talixme/TalNX2/upload/main/Cheats"  # others ma
 def make_post(trainer, extra=()):
     """(title, message). BBCode, in English like the forum."""
     cheats = trainer.cheats
-    title = "[Switch 2] %s %s TID %s BID %s" % (trainer.title, trainer.version or "VERSION", trainer.program or "TITLE_ID", trainer.build)
+    title = "[Switch 2] %s TID %s VER %s BID %s" % (trainer.title, trainer.program or "TITLE_ID", trainer.version or "VERSION", trainer.build)
     out = ["[B]%d cheat%s for %s, made by me. Offline only.[/B]" % (len(cheats), "" if len(cheats) == 1 else "s", trainer.title), "",
+           "[B]Title ID:[/B] %s  |  [B]Version:[/B] %s  |  [B]Build ID:[/B] %s" % (trainer.program or "TITLE_ID", trainer.version or "VERSION", trainer.build), "",
            "They need TalNX2 %s or later, my free plugin for kaiHEN, and nx2-imgui 0.11.0 or later. They are not Atmosph\u00e8re codes." % core.VERSION, ""]
 
     def is_permanent(cheat):
