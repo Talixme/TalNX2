@@ -10,6 +10,10 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ![The Search tab of the Windows program](docs/search.png)
 
+![A promo image with the title of a game, the names of its cheats in columns, and the icon melting into the background](docs/promo.jpg)
+
+*A promo image, made by the program. This game doesn't exist.*
+
 - **Cheats without the PC:** the menu gets the cheats for your game from this page by itself, if there are any. See [the games](#cheats-included).
 - **Works with NUP and LayeredFS:** games that nx2-flow starts straight from the NUP (Game loader), and games with LayeredFS. Switch 1 games too, also 32-bit ones.
 - **The helper needs no restart:** neither the console nor the game. With a NUP it goes into the game that is already open, and with LayeredFS it's there before the game starts.
@@ -118,11 +122,7 @@ Before 1.8 the folder was `/talnx2/trainers`. The plugin moves what is there.
 Press *Publish...* in the Trainer tab:
 
 - **Files And Text For A Post** makes a folder with the `.tnx` file, an archive and the text for a post.
-- **Promo Image** makes a picture for it:
-
-![A promo image with the title of a game, the names of its cheats in columns, and the icon melting into the background](docs/promo.jpg)
-
-*An example with a game that doesn't exist.*
+- **Promo Image** makes a picture for it, like [the one at the top](#talnx2).
 
 - The title, the groups and the names come from your trainer. An orange dot marks what changes the save for good.
 - The icon comes from nx2-flow on the console, and stays in the `Icons` folder for the next time. If there is none, press *Choose Icon...*.

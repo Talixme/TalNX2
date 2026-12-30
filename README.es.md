@@ -10,6 +10,10 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ![La pestaña Search del programa de Windows](docs/search.png)
 
+![Una imagen promo con el título de un juego, los nombres de sus cheats en columnas y el icono fundido con el fondo](docs/promo.jpg)
+
+*Una imagen promo, hecha por el programa. Este juego no existe.*
+
 - **Cheats sin el PC:** el menú descarga solo los cheats de tu juego desde esta página, si los hay. Mira [los juegos](#cheats-incluidos).
 - **Funciona con NUP y con LayeredFS:** con los juegos que nx2-flow arranca directamente desde el NUP (Game loader) y con los que usan LayeredFS. También con juegos de Switch 1, incluidos los de 32 bits.
 - **El helper no necesita reinicio:** ni de la consola ni del juego. Con un NUP entra en el juego que ya está abierto, y con LayeredFS ya está puesto antes de que arranque.
@@ -118,11 +122,7 @@ Antes de la 1.8 la carpeta era `/talnx2/trainers`. El plugin mueve lo que haya a
 Pulsa *Publish...* en la pestaña Trainer:
 
 - **Files And Text For A Post** hace una carpeta con el archivo `.tnx`, un comprimido y el texto para un tema.
-- **Promo Image** hace una imagen para él:
-
-![Una imagen promo con el título de un juego, los nombres de sus cheats en columnas y el icono fundido con el fondo](docs/promo.jpg)
-
-*Un ejemplo con un juego que no existe.*
+- **Promo Image** hace una imagen para él, como [la del principio](#talnx2).
 
 - El título, los grupos y los nombres salen de tu trainer. Un punto naranja marca lo que cambia la partida para siempre.
 - El icono sale de nx2-flow, en la consola, y se queda en la carpeta `Icons` para la próxima vez. Si no hay, pulsa *Choose Icon...*.
