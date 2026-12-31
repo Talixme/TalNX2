@@ -20,6 +20,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 - **Search:** valores exactos, aproximados y desconocidos. La búsqueda se hace en la consola, así que no depende de tu red.
 - **Code:** desensamblar, editar instrucciones en vivo, ver registros, poner breakpoints y encontrar qué escribe un valor.
 - **Trainer:** parches, hooks y valores congelados, con interruptores y números editables. Se guardan en la SD y se usan desde el menú del plugin.
+- **Cuando se actualiza el juego:** *Move To The Running Version*, en la pestaña Trainer, compara el código de las dos versiones y cambia los sitios, patrones y saltos de todos los cheats. También sirve para versiones anteriores, y dice qué cheats hay que comprobar. Necesita juegos de 64 bits, y el código de la versión para la que son los cheats, que TalNX2 guarda en tu PC cuando haces cheats con la pestaña Code.
 - **Imágenes promo:** una imagen de tu trainer para compartir, con el icono del juego y los nombres de todos los cheats. Mira [Compartir tus cheats](#compartir-tus-cheats).
 - **Funciona con el juego en pausa:** un cheat que enciendes con el menú HOME delante espera, y se aplica cuando el juego sigue.
 - **Claude (opcional):** una extensión para Claude Desktop que usa la misma ventana por MCP. Puede buscar valores, leer código, hacer cheats e imágenes promo, sacar capturas de la pantalla de la consola, pulsar botones con un mando virtual para probar un cheat y cerrar un juego que se cuelga.

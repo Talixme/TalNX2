@@ -100,9 +100,9 @@ def act(app, work):
         app.problem = None
         return work()
     value = ui(app, start)
-    while app.is_busy:
+    # one thing can start the next
+    while ui(app, lambda: app.is_busy):
         time.sleep(0.02)
-    ui(app, lambda: None)
     if app.problem:
         raise ToolError(app.problem)
     return value
@@ -1275,7 +1275,7 @@ def trainer_save(app, name: str = ""):
         T.keep_details()
         T.sort_blocks()
         T.prepare()
-        base = os.path.join(folder("Cheats"), clean_name(name or T.trainer.title, T.trainer.build or "trainer"))
+        base = os.path.join(folder("Cheats"), clean_name(name or T.moved_name or T.trainer.title, T.trainer.build or "trainer"))
         cheats = os.path.join(folder("Cheats"), T.trainer.file_name) if T.trainer.build else base + ".tnx"
         for path, text in ((cheats, T.trainer.to_tnx()), (base + ".tnxproj", T.trainer.to_json())):
             with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -1334,6 +1334,22 @@ def trainer_open(app, name: str):
         trainer = Trainer.from_json(f.read())
     act(app, lambda: app.trainer.set_trainer(trainer, path))
     return [c.name for c in trainer.cheats]
+
+
+@tool
+def trainer_port(app, name: str = ""):
+    """Moves the cheats of a project to the version of the game that runs now, after an update or for an older version. It compares the code of both versions and changes places, patterns and jump targets.
+    Then tell the user which cheats to check, and why. 'sure' only means that the same code was found: they still have to be tried in the game. The project of the other version stays, trainer_save uses a new name. Turn the cheats of the game off before.
+    name: Of the .tnxproj file in the Cheats folder. Empty for the one that is open"""
+    if name:
+        trainer_open(app, name)
+    client_of(app)
+    out = []
+    act(app, lambda: app.trainer.port(out.extend))
+    if not out:
+        raise ToolError(ui(app, lambda: app.status.cget("text")))
+    return {"build": app.trainer.trainer.build, "version": app.trainer.trainer.version, "saves_as": app.trainer.moved_name,
+            "cheats": [{"name": n, "result": s, **({"notes": notes} if notes else {})} for n, s, notes in out]}
 
 
 @tool

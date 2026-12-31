@@ -16,6 +16,7 @@ try:
     import tnx2_promo as promo
     import tnx2_publish as publish
     import tnx2_update as update
+    import tnx2_port as port
     from tnx2_core import Cancelled, Cheat, Client, Code, ConsoleSearch, Search, TalError, Trainer, Value
 except ImportError as error:
     root = tk.Tk()
@@ -709,7 +710,9 @@ class App(tk.Tk):
             else:
                 self.say("Code: %.1f MB" % (code.code_size / 1e6))
             use(code)
-        self.job("Copying the game's code to the PC. Only the first time...", lambda: Code.from_game(self.client, CACHE, self.report), done)
+        trainer = self.trainer.trainer
+        originals = port.originals(trainer) if trainer.build == self.client.info["build"] else None
+        self.job("Copying the game's code to the PC. Only the first time...", lambda: Code.from_game(self.client, CACHE, self.report, originals), done)
 
     def refresh_loop(self):
         """Keeps values, code and switches up to date, without blocking the window."""
@@ -2579,11 +2582,34 @@ class PromoWindow(tk.Toplevel):
         self.say("Saved %s" % path, GOOD)
 
 
+class PortResults(tk.Toplevel):
+    """What became of the cheats in another version of the game."""
+    STATES = {port.SURE: ("Moved", ""), port.CHECK: ("Check it", "check"), port.MISSING: ("Not found", "missing")}
+
+    def __init__(self, app, results):
+        super().__init__(app, bg=BG, padx=16, pady=14)
+        self.title("Cheats For The Running Version")
+        self.transient(app)
+        ttk.Label(self, text="The project of the other version stays as it is. Save this one under its own name. Moved means that the same code was found, not that the cheat was tried. "
+                             "Try them all, first the ones to check. What wasn't found is left out.", style="Dim.TLabel", wraplength=780, justify="left").pack(anchor="w", pady=(0, 10))
+        frame, view = make_tree(self, [("name", "Cheat", 240), ("state", "Result", 90), ("notes", "What To Look At", 480)], min(20, max(6, len(results))))
+        view.tag_configure("check", foreground=WARN)
+        view.tag_configure("missing", foreground=BAD)
+        for name, state, notes in sorted(results, key=lambda r: (port.MISSING, port.CHECK, port.SURE).index(r[1])):
+            text, tag = self.STATES[state]
+            view.insert("", "end", values=(name, text, "; ".join(notes)), tags=(tag,))
+        frame.pack(fill="both", expand=True)
+        ttk.Button(self, text="OK", style="Main.TButton", command=self.destroy).pack(anchor="e", pady=(12, 0))
+        self.bind("<Escape>", lambda e: self.destroy())
+        self.geometry("+%d+%d" % (app.winfo_rootx() + 160, app.winfo_rooty() + 100))
+
+
 class TrainerTab(ttk.Frame):
     def __init__(self, app):
         super().__init__(app.tabs, padding=10)
         self.app, self.trainer, self.path, self.is_changed = app, Trainer(), None, False
         self.sent = None  # names of the cheats that the console has
+        self.moved_name = ""  # for the file, after its cheats were moved to another version. the project of the other one stays
         self.state = {}
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=(0, 8))
@@ -2623,6 +2649,10 @@ class TrainerTab(ttk.Frame):
         row.pack(fill="x", pady=(8, 0))
         for text, command in (("Add Cheat", lambda: self.add_cheat(Cheat())), ("Add Switch Inside", self.add_child), ("Up", lambda: self.move(-1)), ("Down", lambda: self.move(1)), ("Delete", self.delete), ("On/Off", self.toggle)):
             ttk.Button(row, text=text, command=command).pack(side="left", padx=(0, 6))
+        row = ttk.Frame(left)
+        row.pack(fill="x", pady=(6, 0))
+        ttk.Button(row, text="Move To The Running Version...", command=self.port).pack(side="left")
+        ttk.Label(row, text="After an update of the game, or for an older one", style="Dim.TLabel").pack(side="left", padx=8)
 
         self.vars = {k: tk.StringVar() for k in ("name", "group", "note")}
         form = ttk.Frame(right)
@@ -2796,9 +2826,13 @@ class TrainerTab(ttk.Frame):
             # another game or none is running, so this is only for later
             path = "%s/%s" % (app.client.cheat_folder, self.trainer.file_name if app.client.version >= (1, 8) else self.trainer.build + ".tnx")
             return app.job("Sending the trainer...", lambda: app.client.write_file(path, text.encode()), lambda _: app.say("It's on the console, and is there when the version %s of the game runs" % self.trainer.build, GOOD))
-        if self.trainer.build != build and not messagebox.askyesno("TalNX2", "This trainer was made for the version %s of the game, but %s is running.\n\nUse it anyway? "
-                                                                   "Code that isn't the same is found by its pattern, or refused." % (self.trainer.build, build)):
-            return
+        if self.trainer.build != build:
+            answer = messagebox.askyesnocancel("TalNX2", "This trainer was made for the version %s of the game, but %s is running.\n\nMove its cheats to the running version first?\n\n"
+                                                         "With No it's used as it is. Code that isn't the same is found by its pattern, or refused." % (self.trainer.build, build))
+            if answer is None:
+                return
+            if answer:
+                return self.port()
         names = [c.name for c in self.trainer.cheats]
 
         def done(_):
@@ -3093,8 +3127,52 @@ class TrainerTab(ttk.Frame):
         answer = messagebox.askyesnocancel("TalNX2", "Save the changes to the trainer?")
         return answer is False or (answer is True and self.save())
 
+    def port(self, done=None):
+        """Finds the places of all cheats in the version that runs now."""
+        app = self.app
+        self.keep_details()
+        self.prepare()
+        trainer, info = self.trainer, app.client.info if app.client else None
+        if not trainer.cheats or not trainer.build:
+            return app.say("Open the project of the other version first", WARN)
+        if not info or info["error"] or not info["build"]:
+            return app.say("Connect, and open the game in the version that you want the cheats for", WARN)
+        if trainer.build == info["build"]:
+            return app.say("These cheats are for the running version already", GOOD)
+        path = os.path.join(CACHE, trainer.build + ".bin")
+        if not os.path.exists(path):
+            return app.say("The code of the version %s isn't on this PC. Open the game once in that version, and its code in the Code tab" % trainer.build, BAD)
+
+        def use(code):
+            if code.hooks():
+                app.code = None
+                return app.say("Some cheats are on. Turn them off in the console's menu, and try again", BAD)
+
+            def work():
+                version = app.settings.get("versions", {}).get(code.build, "")
+                try:
+                    version = version or app.client.game_version()
+                except (OSError, ValueError, TalError):
+                    pass
+                return port.port(trainer, port.load_code(path, trainer.build), code, version, app.report)
+            app.job("Moving %d cheats to the running version..." % len(trainer.cheats), work, show)
+
+        def show(result):
+            moved, results = result
+            self.set_trainer(moved, None)
+            self.is_changed = True
+            self.moved_name = "%s %s" % (moved.title, moved.version or moved.build)
+            self.prepare()
+            counts = {state: sum(r[1] == state for r in results) for state in (port.SURE, port.CHECK, port.MISSING)}
+            app.say("%d cheats moved, %d to check, %d not found. Try them before you share them" % (counts[port.SURE], counts[port.CHECK], counts[port.MISSING]), GOOD if not counts[port.MISSING] else WARN)
+            if done:
+                done(results)
+            else:
+                PortResults(app, results)
+        app.with_code(use)
+
     def set_trainer(self, trainer, path):
-        self.shown, self.trainer, self.path = None, trainer, path
+        self.shown, self.trainer, self.path, self.moved_name = None, trainer, path, ""
         self.title_text.set(trainer.title)
         self.author.set(trainer.author or ("" if trainer.cheats else self.app.get_author()))
         self.version_text.set(trainer.version)
@@ -3120,7 +3198,7 @@ class TrainerTab(ttk.Frame):
     def save(self):
         self.keep_details()
         self.prepare()
-        path = self.path or filedialog.asksaveasfilename(defaultextension=".tnxproj", filetypes=[("TalNX2 Project", "*.tnxproj")], initialfile=re.sub(r'[\\/:*?"<>|]', "", self.trainer.title) or "trainer")
+        path = self.path or filedialog.asksaveasfilename(defaultextension=".tnxproj", filetypes=[("TalNX2 Project", "*.tnxproj")], initialfile=re.sub(r'[\\/:*?"<>|]', "", self.moved_name or self.trainer.title) or "trainer")
         if not path:
             return False
         try:

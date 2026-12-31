@@ -1166,8 +1166,18 @@ class Code:
             self.cs = arm32.make_disassembler() if self.is_32_bit else capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
             self.cs.detail = False
 
+    def hooks(self):
+        """Where cheats that are on have put a jump to their own code. The game never jumps out of its own."""
+        if self.is_32_bit:
+            return []
+        where = np.nonzero((self.words & 0xFC000000) == 0x14000000)[0].astype(np.int64)
+        distance = (self.words[where] & 0x3FFFFFF).astype(np.int64)
+        target = where * 4 + np.where(distance & 0x2000000, distance - 0x4000000, distance) * 4
+        return (where[(target < 0) | (target >= self.code_size)] * 4).tolist()
+
     @classmethod
-    def from_game(cls, client, folder=None, progress=None):
+    def from_game(cls, client, folder=None, progress=None, originals=None):
+        """originals: {offset: bytes} of what cheats change, to have the game's own code even while they are on"""
         info = client.info
         if len(info.get("modules", [])) < 2:
             raise TalError(100)
@@ -1178,14 +1188,21 @@ class Code:
         # what is on the disk is the original code, without patches and hooks
         if path and os.path.exists(path) and os.path.getsize(path) == size:
             with open(path, "rb") as f:
-                return cls(f.read(), code_size, info["build"], start)
-        data = client.read_direct(start, size, progress)
-        if path and not client.missing:
+                code = cls(f.read(), code_size, info["build"], start)
+            if not code.hooks():
+                return code
+        data = bytearray(client.read_direct(start, size, progress))
+        for offset, original in (originals or {}).items():
+            if 0 <= offset <= code_size - len(original):
+                data[offset:offset + len(original)] = original
+        data = bytes(data)
+        code = cls(data, code_size, info["build"], start)
+        if path and not client.missing and not code.hooks():
             os.makedirs(folder, exist_ok=True)
             with open(path + ".tmp", "wb") as f:
                 f.write(data)
             os.replace(path + ".tmp", path)
-        return cls(data, code_size, info["build"], start)
+        return code
 
     def word(self, offset):
         return int(self.words[offset >> 2]) if 0 <= offset < self.code_size else 0
