@@ -80,7 +80,8 @@ static Result Connect(Plugin* plugin)
         else
             svcCloseHandle(server);
     }
-    serviceClose(&service);
+    // not serviceClose, that waits for an answer. the plugin can already wait for one from here
+    svcCloseHandle(service.session);
     return rc;
 }
 
@@ -276,7 +277,9 @@ static void CheckSystem(Host& h, const InputState& in, u64 now)
         h.SystemCheckAt = now + SystemCheckMs;
         h.Programs = System_FindPrograms();
         h.Status.GamePid = h.Programs.Game;
-        Input_Block(true);
+        // only once there is something to use. if it gets stuck before that, the console still works
+        if (g_Plugins[0].IsShown() || h.IsMessageShown)
+            Input_Block(true);
     }
     if (now >= h.ModeCheckAt)
     {

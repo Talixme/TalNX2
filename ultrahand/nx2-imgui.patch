@@ -1,5 +1,5 @@
 diff --git a/src/plugin/plugin.cpp b/src/plugin/plugin.cpp
-index 1a1a3db..57ffbdb 100644
+index 1a1a3db..b0df0a6 100644
 --- a/src/plugin/plugin.cpp
 +++ b/src/plugin/plugin.cpp
 @@ -8,9 +8,13 @@
@@ -16,7 +16,7 @@ index 1a1a3db..57ffbdb 100644
  #include <malloc.h>
  #include <new>
  #include <stdlib.h>
-@@ -40,8 +44,98 @@ static Service      g_Link;
+@@ -40,8 +44,101 @@ static Service      g_Link;
  static u64          g_SafeAt; // the console has started by then
  static bool         g_WasStarted;
  
@@ -100,6 +100,9 @@ index 1a1a3db..57ffbdb 100644
 +            g_GuestLink = std::exchange(message.Attached, INVALID_HANDLE);
 +        }
 +        (void)Session_Reply(guests[index], answer, nullptr, 0, INVALID_HANDLE);
++        // it would still say goodbye, and wait for an answer while this already waits for it
++        if (R_SUCCEEDED(answer))
++            RemoveGuest(guests[index]);
 +    }
 +    if (message.Attached != INVALID_HANDLE)
 +        svcCloseHandle(message.Attached);
@@ -115,7 +118,7 @@ index 1a1a3db..57ffbdb 100644
      Service hen;
      Result rc = Link_OpenHen(&hen);
      if (R_FAILED(rc))
-@@ -244,7 +338,7 @@ Result Overlay_Run(const OverlayInfo& info)
+@@ -244,7 +341,7 @@ Result Overlay_Run(const OverlayInfo& info)
      Result rc = has_control ? pluginRuntimeInitializeWithService(&ready, &control) : pluginRuntimeInitialize(&ready);
      if (R_FAILED(rc))
          return rc;
@@ -124,7 +127,7 @@ index 1a1a3db..57ffbdb 100644
      {
          pluginRuntimeExit();
          return rc;
-@@ -263,7 +357,10 @@ Result Overlay_Run(const OverlayInfo& info)
+@@ -263,7 +360,10 @@ Result Overlay_Run(const OverlayInfo& info)
          {
              was_connected = true;
              last_error = 0;
@@ -135,7 +138,7 @@ index 1a1a3db..57ffbdb 100644
              Overlay_CheckClosed({});
              Disconnect();
              if (R_SUCCEEDED(rc))
-@@ -278,10 +375,10 @@ Result Overlay_Run(const OverlayInfo& info)
+@@ -278,10 +378,10 @@ Result Overlay_Run(const OverlayInfo& info)
              Overlay_Log("%s 0x%x", failed, rc);
              last_error = rc;
          }
