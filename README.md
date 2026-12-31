@@ -15,6 +15,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 *A promo image, made by the program. This game doesn't exist.*
 
 - **Cheats without the PC:** the menu gets the cheats for your game from this page by itself, if there are any. It has tabs, stands at the left or right side of the screen, and remembers what was on. If there are only cheats for another version or region of your game, it can try those, with a warning. See [the games](#cheats-included).
+- **In nx2-imgui or Ultrahand:** new in 1.13. The same menu opens from [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay)'s list too. See [With Ultrahand](#with-ultrahand).
 - **Works with NUP and LayeredFS:** games that nx2-flow starts straight from the NUP (Game loader), and games with LayeredFS. Switch 1 games too, also 32-bit ones.
 - **The helper needs no restart:** neither the console nor the game. With a NUP it goes into the game that is already open, and with LayeredFS it's there before the game starts.
 - **Search:** exact, fuzzy, approximate and unknown values. The search runs on the console, so it doesn't depend on your network.
@@ -70,7 +71,7 @@ Some of them have only been tried a little. If one doesn't work, [open an issue]
 
 The options of the menu (press +) and the title of the window show the version. From 1.9, both can update from [Releases](https://github.com/Talixme/TalNX2/releases):
 
-- **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin and starts it. The game stays open, but cheats turn off. It only looks with *Get cheats from GitHub* on, or when you press *Look for cheats on GitHub*. Both are in the options.
+- **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin, and the overlay for Ultrahand if you use that, and starts it. The game stays open, but cheats turn off. From 1.12 or older, copy `talnx2.ovl` yourself this once. It only looks with *Get cheats from GitHub* on, or when you press *Look for cheats on GitHub*. Both are in the options.
 - **PC:** *Update To* shows up at the bottom. The program gets the zip, checks it and opens again. Your cheats and settings stay, and the old files go into `Old`. Click the versions next to it to look again. If the console is connected, its plugin is updated right after that. If not, press *Update Plugin* later.
 - **Cheats on the PC:** from 1.12, a button shows up at the bottom when [Cheats](Cheats) has files that you don't have, or newer ones. They go into the `Cheats` folder. Files that you changed yourself stay as they are. On the console, the menu does this for the game that is open.
 
@@ -78,7 +79,7 @@ The options of the menu (press +) and the title of the window show the version. 
 
 - kaiHEN from December 19, 2026 or later
 - [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.11.0 or later. Its `nx2-imgui.nso` draws the menu, and "Plugin details" there shows the version, author and page of TalNX2. With 0.9, use TalNX2 1.6.3
-- Or [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) 2.7.0 or later in place of nx2-imgui, with kaiHEN 1.0.0 or later. Copy `SD/switch` too, then open TalNX2 from Ultrahand's list. It's the same menu. Only one of the two overlays can run at a time, but TalNX2 works with the one that does
+- Or [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) 2.7.0 or later in place of nx2-imgui, with kaiHEN 1.0.0 or later. See [With Ultrahand](#with-ultrahand)
 - Python 3.10 or later from [python.org](https://www.python.org), on the PC
 
 ## Install
@@ -89,6 +90,14 @@ The options of the menu (press +) and the title of the window show the version. 
 2. Copy `SD/kaihen` to the root of the SD card. The plugin goes to `/kaihen/plugins/talnx2/talnx2.nso`.
 3. Reload kaiHEN (kaiHEN Updater > Reload kaiHEN).
 4. Start a game and open the menu: hold C, or press ZL + ZR + -. Press B to go back, + for the options, which show the console's IP, and R3 to move the menu to the other side.
+
+### With Ultrahand
+
+1. Copy `SD/switch` to the root of the SD card too, so `talnx2.ovl` is in `/switch/.overlays`. The plugin in `SD/kaihen` is still needed.
+2. Only one of the two overlays can run at a time. If you have nx2-imgui, put an empty file with the name `manual.flag` in `/kaihen/plugins/nx2-imgui/flags`, so it doesn't start. Delete it to go back.
+3. Reload kaiHEN, open Ultrahand and choose TalNX2 in its list of overlays. When you close it, Ultrahand is ready again. Cheats that are on stay on.
+
+If a game has no helper yet, open TalNX2 from Ultrahand to add it. Until then, the PC program says that no game is running, because Ultrahand keeps the console's list of processes for itself.
 
 **PC**
 
@@ -159,10 +168,10 @@ With git and Docker:
 sh build.sh
 ```
 
-It gets nx2-imgui 0.11.0, builds the plugin with its toolchain and puts it in `SD`. `python extension/pack.py` makes the extension.
+It gets nx2-imgui 0.11.0, builds the plugin and the overlay for Ultrahand with its toolchain, and puts them in `SD`. `python extension/pack.py` makes the extension.
 
 ## Credits
 
-By Talixme. Built on [nx2-imgui](https://github.com/capibawa/nx2-imgui) by capibawa. The interface of `.nxh` files is from [nx2-flow](https://github.com/Olmectron/nx2-flow) by Olmectron. Uses libounce and libkaihen by ouncebrew, and [Dear ImGui](https://github.com/ocornut/imgui) by Omar Cornut.
+By Talixme. Built on [nx2-imgui](https://github.com/capibawa/nx2-imgui) by capibawa. [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) is by ppkantorski. The interface of `.nxh` files is from [nx2-flow](https://github.com/Olmectron/nx2-flow) by Olmectron. Uses libounce and libkaihen by ouncebrew, and [Dear ImGui](https://github.com/ocornut/imgui) by Omar Cornut.
 
 [MIT](LICENSE). The licenses of the libraries are in [licenses.txt](licenses.txt). Not affiliated with Nintendo. No game files are included.
