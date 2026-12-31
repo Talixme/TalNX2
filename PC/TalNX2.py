@@ -472,6 +472,7 @@ class App(tk.Tk):
                 try:
                     new = Client(host)
                     new.hello()
+                    self.update_overlay(new)
                     return new, host
                 except (OSError, ValueError):
                     pass
@@ -481,6 +482,16 @@ class App(tk.Tk):
             self.connected(*result)
             self.problem = None  # that the game needs its helper isn't one of the update
         self.job("Updating the plugin...", work, done)
+
+    def update_overlay(self, client):
+        """The menu for Ultrahand, if that is on the console. Not worth an error, the plugin works without it."""
+        path = os.path.join(os.path.dirname(HERE), "SD", "switch", ".overlays", "talnx2.ovl")
+        try:
+            if client.version >= (1, 13) and os.path.exists(path) and client.has_ultrahand():
+                with open(path, "rb") as f:
+                    client.write_file(core.OVERLAY_PATH, f.read(), self.report)
+        except (OSError, ValueError, TalError) as error:
+            self.jobs.put(lambda: self.say("The overlay for Ultrahand couldn't be updated: %s" % error, WARN))
 
     def start_helper(self, client, pid):
         """Games of nx2-flow's game loader get it without a restart, once they show something."""

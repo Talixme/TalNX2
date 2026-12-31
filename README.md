@@ -78,6 +78,7 @@ The options of the menu (press +) and the title of the window show the version. 
 
 - kaiHEN from December 19, 2026 or later
 - [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.11.0 or later. Its `nx2-imgui.nso` draws the menu, and "Plugin details" there shows the version, author and page of TalNX2. With 0.9, use TalNX2 1.6.3
+- Or [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) 2.7.0 or later in place of nx2-imgui, with kaiHEN 1.0.0 or later. Copy `SD/switch` too, then open TalNX2 from Ultrahand's list. It's the same menu. Only one of the two overlays can run at a time, but TalNX2 works with the one that does
 - Python 3.10 or later from [python.org](https://www.python.org), on the PC
 
 ## Install

@@ -40,9 +40,10 @@ OP_LOAD, OP_TRAINER, OP_SET_ON, OP_SET_VALUE, OP_CLOSE = 110, 111, 112, 113, 114
 OP_LIST_FILES, OP_READ_FILE, OP_WRITE_FILE, OP_DELETE_FILE, OP_SCREENSHOT, OP_PRESS, OP_REMOVE_PAD = 120, 121, 122, 123, 130, 131, 132
 OP_SCAN_START, OP_SCAN_NEXT, OP_SCAN_WORK, OP_SCAN_GO, OP_SCAN_CANCEL, OP_SCAN_END, OP_SCAN_READ = range(140, 147)
 OP_GET_NAME, OP_CLOSE_GAME, OP_PROCESSES, OP_LIST_PADS = 133, 134, 135, 136
-VERSION = "1.12.0"  # of the program, and of the plugin that comes with it
+VERSION = "1.13.0"  # of the program, and of the plugin that comes with it
 OP_WRITE_DIRECT, OP_WALK_DIRECT, OP_RESTART = 104, 105, 107
 PLUGIN_PATH = "/kaihen/plugins/talnx2/talnx2.nso"
+OVERLAY_PATH = "/switch/.overlays/talnx2.ovl"  # shows the menu in Ultrahand
 CHEAT_FOLDER, OLD_CHEAT_FOLDER = "/talnx2/cheats", "/talnx2/trainers"  # the second one before 1.8
 BUTTONS = {n: 1 << i for i, n in enumerate(["A", "B", "X", "Y", "LSTICK", "RSTICK", "L", "R", "ZL", "ZR", "PLUS", "MINUS", "LEFT", "UP", "RIGHT", "DOWN"])}
 BUTTONS.update(HOME=1 << 18, CAPTURE=1 << 19)
@@ -505,6 +506,12 @@ class Client:
         games = [line.split("\t") for line in read("/nx2-flow/cache/library.txt").splitlines()]
         versions = {game[6].strip() for game in games if len(game) > 6 and game[3].lower() == title and game[6].strip()}
         return versions.pop() if len(versions) == 1 else ""
+
+    def has_ultrahand(self):
+        try:
+            return any(f["name"] == "ovlmenu.ovl" for f in self.files("/switch/.overlays"))
+        except (TalError, ValueError):
+            return False  # there is no such folder
 
     def write_file(self, path, data, progress=None):
         """Only in /talnx2, or the plugin itself."""

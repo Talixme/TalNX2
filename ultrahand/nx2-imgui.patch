@@ -1,0 +1,150 @@
+diff --git a/src/plugin/plugin.cpp b/src/plugin/plugin.cpp
+index 1a1a3db..57ffbdb 100644
+--- a/src/plugin/plugin.cpp
++++ b/src/plugin/plugin.cpp
+@@ -8,9 +8,13 @@
+ #include "heap.h"
+ #include "imgui.h"
+ #include "log.h"
++#include "session.h"
+ #include "system_fonts.h"
++#include <atomic>
++#include <iterator>
+ #include <kaihen.h>
+ #include <kaihen/plugin.h>
++#include "../ultrahand/guest.h"
+ #include <malloc.h>
+ #include <new>
+ #include <stdlib.h>
+@@ -40,8 +44,98 @@ static Service      g_Link;
+ static u64          g_SafeAt; // the console has started by then
+ static bool         g_WasStarted;
+ 
++// an overlay for ultrahand can show the menu too, while nx2-imgui doesn't
++static Mutex             g_GuestLock;
++static Handle            g_Guests[4]; // sessions that didn't send anything yet
++static Handle            g_GuestLink; // from one that wants the menu
++static std::atomic<bool> g_IsLinked;
++
++// in the thread that answers hen
++static Result AddGuest(Handle* out_client)
++{
++    if (g_IsLinked) // nobody would answer it
++        return GuestResult_Busy;
++    Result rc = MAKERESULT(Module_Libnx, LibnxError_OutOfMemory);
++    mutexLock(&g_GuestLock);
++    for (Handle& guest : g_Guests)
++        if (guest == INVALID_HANDLE)
++        {
++            rc = svcCreateSession(&guest, out_client, false, 0);
++            if (R_FAILED(rc))
++                guest = INVALID_HANDLE;
++            break;
++        }
++    mutexUnlock(&g_GuestLock);
++    return rc;
++}
++
++static void RemoveGuest(Handle guest)
++{
++    mutexLock(&g_GuestLock);
++    for (Handle& other : g_Guests)
++        if (other == guest)
++            other = INVALID_HANDLE;
++    mutexUnlock(&g_GuestLock);
++    svcCloseHandle(guest);
++}
++
++// they would wait for an answer as long as something else shows the menu
++static void RemoveGuests()
++{
++    mutexLock(&g_GuestLock);
++    for (Handle& guest : g_Guests)
++        if (guest != INVALID_HANDLE)
++            svcCloseHandle(std::exchange(guest, INVALID_HANDLE));
++    mutexUnlock(&g_GuestLock);
++}
++
++static void WaitForGuests(u64 timeout_ns)
++{
++    Handle guests[std::size(g_Guests)];
++    int count = 0;
++    mutexLock(&g_GuestLock);
++    for (const Handle guest : g_Guests)
++        if (guest != INVALID_HANDLE)
++            guests[count++] = guest;
++    mutexUnlock(&g_GuestLock);
++    if (count == 0)
++        return svcSleepThread(timeout_ns);
++    Message message;
++    int index = -1;
++    const Result rc = Session_Receive(guests, count, timeout_ns, &index, &message);
++    if (index < 0 || index >= count)
++    {
++        if (R_FAILED(rc) && rc != KERNELRESULT(TimedOut))
++            svcSleepThread(timeout_ns);
++        return;
++    }
++    if (R_FAILED(rc) || message.Type == MessageType_Close)
++        return RemoveGuest(guests[index]);
++    if (message.Type == MessageType_Request)
++    {
++        u32 version = 0;
++        memcpy(&version, message.Data, sizeof(version));
++        const bool ok = message.Command == GuestCommand_Show && message.Attached != INVALID_HANDLE;
++        const Result answer = !ok ? MAKERESULT(Module_Libnx, LibnxError_BadInput) : version != LinkVersion ? LinkResult_WrongVersion : 0;
++        if (R_SUCCEEDED(answer))
++        {
++            if (g_GuestLink != INVALID_HANDLE)
++                svcCloseHandle(g_GuestLink);
++            g_GuestLink = std::exchange(message.Attached, INVALID_HANDLE);
++        }
++        (void)Session_Reply(guests[index], answer, nullptr, 0, INVALID_HANDLE);
++    }
++    if (message.Attached != INVALID_HANDLE)
++        svcCloseHandle(message.Attached);
++}
++
+ static Result OpenLink(Service* out)
+ {
++    if (g_GuestLink != INVALID_HANDLE)
++    {
++        serviceCreate(out, std::exchange(g_GuestLink, INVALID_HANDLE));
++        return 0;
++    }
+     Service hen;
+     Result rc = Link_OpenHen(&hen);
+     if (R_FAILED(rc))
+@@ -244,7 +338,7 @@ Result Overlay_Run(const OverlayInfo& info)
+     Result rc = has_control ? pluginRuntimeInitializeWithService(&ready, &control) : pluginRuntimeInitialize(&ready);
+     if (R_FAILED(rc))
+         return rc;
+-    if (has_control && R_FAILED(rc = Control_Start(control, nullptr)))
++    if (has_control && R_FAILED(rc = Control_Start(control, AddGuest)))
+     {
+         pluginRuntimeExit();
+         return rc;
+@@ -263,7 +357,10 @@ Result Overlay_Run(const OverlayInfo& info)
+         {
+             was_connected = true;
+             last_error = 0;
++            g_IsLinked = true;
++            RemoveGuests();
+             rc = RunConnected();
++            g_IsLinked = false;
+             Overlay_CheckClosed({});
+             Disconnect();
+             if (R_SUCCEEDED(rc))
+@@ -278,10 +375,10 @@ Result Overlay_Run(const OverlayInfo& info)
+             Overlay_Log("%s 0x%x", failed, rc);
+             last_error = rc;
+         }
+-        for (const u64 end = NowNs() + ConnectIntervalNs; !IsStopping() && NowNs() < end;)
++        for (const u64 end = NowNs() + ConnectIntervalNs; !IsStopping() && NowNs() < end && g_GuestLink == INVALID_HANDLE;)
+         {
+             CallOnStart(false);
+-            svcSleepThread(StopCheckNs);
++            WaitForGuests(StopCheckNs);
+         }
+     }
+     if (has_control)

@@ -34,3 +34,7 @@ std::string Files_ReadPart(const std::string& path, u64 offset, void* out, u32 m
 // at 0 it starts a new file. the file is only replaced once the last part is there.
 std::string Files_WritePart(const std::string& path, u64 offset, const void* data, u32 size, bool is_last);
 std::string Files_Delete(const std::string& path);
+
+extern const char OverlayPath[];
+// the overlay is only for that
+bool Files_HasUltrahand();

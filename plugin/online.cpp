@@ -482,10 +482,12 @@ static bool FindRelease(std::string* tag)
     return true;
 }
 
-static bool LoadPlugin(const std::string& tag, std::string* out)
+// a file of the plugin at this path on the sd card
+static bool LoadPart(const std::string& tag, const std::string& path, std::string* out)
 {
+    const size_t slash = path.rfind('/');
     std::string json;
-    if (!Load(PluginListUrl + tag + ":SD/kaihen/plugins/talnx2", &json))
+    if (!Load(PluginListUrl + tag + ":SD" + path.substr(0, slash), &json))
         return false;
     std::string hash;
     for (size_t at = 0; hash.empty();)
@@ -493,21 +495,25 @@ static bool LoadPlugin(const std::string& tag, std::string* out)
         const std::string name = GetText(json, "path", &at);
         if (at == std::string::npos)
             break;
-        if (size_t hash_at = at; name == "talnx2.nso")
+        if (size_t hash_at = at; name == path.substr(slash + 1))
             hash = GetText(json, "sha", &hash_at);
     }
     if (!IsHash(hash))
         return Fail("This version has no plugin on GitHub");
-    if (!Load(PluginUrl + tag + "/SD" + PluginPath, out))
+    if (!Load(PluginUrl + tag + "/SD" + path, out))
         return false;
-    if (out->compare(0, 4, "NSO0") != 0 || Online_GetHash(*out) != hash)
+    if (Online_GetHash(*out) != hash)
         return Fail("The plugin didn't arrive as it is on GitHub. Try again");
     return true;
 }
 
+static bool IsPlugin(const std::string& data) { return data.compare(0, 4, "NSO0") == 0; }
+// ultrahand only opens files that end like this
+static bool IsOverlay(const std::string& data) { return data.size() > 0x100 && data.compare(0x10, 4, "NRO0") == 0 && data.ends_with("ULTR2"); }
+
 static void UpdateThread()
 {
-    std::string tag, plugin;
+    std::string tag, plugin, overlay;
     const bool installs = g_Work.Kind == Task::Update;
     if (!FindRelease(&tag))
     {
@@ -521,8 +527,17 @@ static void UpdateThread()
         return SetUpdate(UpdateState::Newer, version);
     if (!Overlay_OpenSdCard())
         Fail("Can't open the SD card");
-    else if (LoadPlugin(tag, &plugin))
-        g_Work.Error = Files_Save(PluginPath, plugin, false);
+    else if (LoadPart(tag, PluginPath, &plugin) && (!Files_HasUltrahand() || LoadPart(tag, OverlayPath, &overlay)))
+    {
+        if (!IsPlugin(plugin) || (!overlay.empty() && !IsOverlay(overlay)))
+            Fail("This version isn't valid on GitHub");
+        else
+            g_Work.Error = Files_Save(PluginPath, plugin, false);
+        // the menu works with an older one too, so this doesn't stop the update
+        if (g_Work.Error.empty() && !overlay.empty())
+            if (const std::string error = Files_Save(OverlayPath, overlay, false); !error.empty())
+                Overlay_Log("the overlay for ultrahand is still the old one: %s", error.c_str());
+    }
     if (!g_Work.Error.empty())
         return SetUpdate(UpdateState::Failed, version, g_Work.Error);
     SetUpdate(UpdateState::Restarts, version);

@@ -12,6 +12,7 @@
 const char CheatFolder[] = "/talnx2/cheats";
 static constexpr char OldFolder[] = "/talnx2/trainers";
 static constexpr char OwnFolder[] = "/talnx2/", OwnPlugin[] = "/kaihen/plugins/talnx2/talnx2.nso", LoosePlugin[] = "/kaihen/plugins/talnx2.nso"; // kaihen moves the second one into the folder
+const char OverlayPath[] = "/switch/.overlays/talnx2.ovl"; // shows the menu in ultrahand
 static constexpr char CheatType[] = ".tnx";
 static constexpr size_t MaxCheatFile = 0x100000, MaxFiles = 10000, MaxTitle = 100;
 
@@ -262,7 +263,13 @@ std::string Files_SaveCheats(const std::string& text, std::string* name)
 
 // ---- for the pc
 
-static bool IsPlugin(const std::string& path) { return path == OwnPlugin || path == LoosePlugin; }
+static bool IsPlugin(const std::string& path) { return path == OwnPlugin || path == LoosePlugin || path == OverlayPath; }
+
+bool Files_HasUltrahand()
+{
+    struct stat info;
+    return Overlay_OpenSdCard() && stat(OnCard("/switch/.overlays/ovlmenu.ovl").c_str(), &info) == 0;
+}
 
 static std::string Check(const std::string& path, bool changes)
 {

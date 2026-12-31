@@ -78,6 +78,7 @@ Las opciones del menú (pulsa +) y el título de la ventana muestran la versión
 
 - kaiHEN del 19 de diciembre de 2026 o posterior
 - [nx2-imgui](https://github.com/capibawa/nx2-imgui/releases) 0.11.0 o posterior. Su `nx2-imgui.nso` dibuja el menú, y ahí "Plugin details" enseña la versión, el autor y la página de TalNX2. Con la 0.9, usa TalNX2 1.6.3
+- O [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) 2.7.0 o posterior en lugar de nx2-imgui, con kaiHEN 1.0.0 o posterior. Copia también `SD/switch` y abre TalNX2 desde la lista de Ultrahand. Es el mismo menú. Solo puede funcionar uno de los dos overlays a la vez, pero TalNX2 va con el que esté
 - Python 3.10 o posterior, de [python.org](https://www.python.org), en el PC
 
 ## Instalar
