@@ -27,7 +27,7 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 
 ## Cheats incluidos
 
-519 cheats para 18 juegos. Cada archivo es para la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
+599 cheats para 19 juegos. Cada archivo es para la versión del juego que tiene ese build ID, y el menú muestra el ID de la que está abierta.
 
 | Juego | Build ID | Cheats | Algunos de ellos |
 | --- | --- | --- | --- |
@@ -39,11 +39,13 @@ Un plugin de [kaiHEN](https://github.com/ouncebrew/kaihen) para Switch 2 y un pr
 | Kirby and the Forgotten Land + Star-Crossed World | `395FC326C2E5B165` | 29 | Infinite Flight, Instant Charge, Star Coins, Unlock All Abilities And Evolutions |
 | Mario Kart 8 Deluxe sin actualizar (juego de Switch 1, 32 bits) | `6A85262F21B90364` | 1 | Max Speed |
 | Mario Kart 8 Deluxe 4.0.1 (juego de Switch 1) | `158C0C7399AABD7B` | 1 | Max Speed |
-| Mario Kart World | `D00E4F399E411D06` | 20 | Choose Box Item, Infinite Items, Unlock Characters And Costumes, Multi Jump |
+| Mario Kart World 1.8.0 | `D00E4F399E411D06` | 20 | Choose Box Item, Infinite Items, Unlock Characters And Costumes, Multi Jump |
+| Mario Kart World 1.9.0 | `F5D2AABBE31E639E` | 20 | Los mismos |
 | Mario Tennis Fever | `104BCE6874603701` | 30 | Infinite Fever Shots, Unlock All Characters, Shot Power, Game Speed |
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
 | Splatoon Raiders | `663C2E087A083F05` | 28 | Infinite Ink, One-Hit Kill, Rapid Fire, Unlock All Gadgets |
-| Star Fox 1.0.0 | `A7730D0F74D168D9` | 25 | God Mode, Inf Boost, Instant Charge, First Person View |
+| Star Fox | `A7730D0F74D168D9` | 25 | God Mode, Inf Boost, Instant Charge, First Person View |
+| Stardew Valley 1.6.15 (Switch 2 Edition) | `574807D5DE936E91` | 60 | Freeze Time, Warp To, Instant Machines, Fish Never Escapes |
 | Super Mario Bros. Wonder | `EC47E6F8846D2A7B` | 25 | Choose Power-Up, Moon Jump, Infinite Lives, Unlock All Badges |
 | Super Smash Bros. Ultimate | `21450C647B8C5940` | 38 | God Mode, Inf Stocks, One-Hit KO, Unlock All Fighters |
 | The Legend of Zelda: Breath of the Wild 1.9.0 (Switch 2 Edition) | `417ADA05F4C747CD` | 38 | Multi Jump, Unbreakable Equipment, Get Armor, No Champion Cooldown |
