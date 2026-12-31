@@ -24,6 +24,8 @@ Result svcQueryMemory(MemoryInfo* info, u32* page, u64 address);
 enum { InfoType_HeapRegionAddress = 4, InfoType_HeapRegionSize = 5, InfoType_AliasRegionAddress = 2, InfoType_AliasRegionSize = 3, InfoType_StackRegionAddress = 14, InfoType_StackRegionSize = 15, InfoType_ProgramId = 18 };
 Result svcGetInfo(u64* out, u32 id, Handle process, u64 sub);
 static inline Result svcCloseHandle(Handle) { return 0; }
+static inline Result svcGetProcessId(u64* out, Handle) { *out = 1; return 0; }
+#define CUR_PROCESS_HANDLE 0xFFFF8001
 static inline void serviceClose(Service*) {}
 u8* armGetTls();
 Result svcSetMemoryPermission(void* address, u64 size, u32 perm);

@@ -323,7 +323,8 @@ static bool Answer(int socket, const Request& request)
         break;
     case ServerOp_ListProcesses:
         reply.Size = Remote_ListProcesses((u64*)g_Reply, 512) * 16;
-        reply.Error = reply.Size == 0 ? TalError_Failed : 0;
+        if (reply.Size == 0)
+            say("Another program keeps the list of processes for itself. Ultrahand does, for as long as it runs", TalError_Failed);
         break;
     case ServerOp_ListPads:
     {

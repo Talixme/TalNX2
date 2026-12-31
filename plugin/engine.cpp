@@ -72,14 +72,50 @@ static struct
 
 static u64 NowMs() { return armTicksToNs(armGetSystemTick()) / 1000000; }
 
+// kaihen only knows processes of games, and only until they end. games without its connection aren't found
+static u64 FindGameWithoutPm(u64 last)
+{
+    static u64 next_search = 0, highest = 0;
+    Service memory;
+    if (R_FAILED(kaihenOpenProcessMemoryService(&memory)))
+        return last;
+    const auto is_game = [&](u64 pid)
+    {
+        Handle process = INVALID_HANDLE;
+        if (R_FAILED(kaihenGetApplicationProcess(&memory, pid, &process)))
+            return false;
+        // closing a game while its handle is open can freeze the console
+        svcCloseHandle(process);
+        return true;
+    };
+    u64 found = last != 0 && is_game(last) ? last : 0;
+    if (found == 0 && NowMs() >= next_search)
+    {
+        // they are numbered from 1 since the console started, and this one is never far behind
+        u64 own = 0;
+        if (R_FAILED(svcGetProcessId(&own, CUR_PROCESS_HANDLE)))
+            own = 0;
+        highest = std::max({ highest, own, last });
+        for (u64 pid = highest + 1024; pid > 0 && found == 0; pid--)
+            if (is_game(pid))
+                found = pid;
+        highest = std::max(highest, found);
+        next_search = NowMs() + 2000;
+    }
+    serviceClose(&memory);
+    return found;
+}
+
 u64 Engine_GetPid()
 {
     static Mutex lock;
+    static u64 last = 0;
     mutexLock(&lock);
     u64 pid = 0;
-    // not open all the time, the console doesn't have many of these. if there is none right now, that doesn't mean that the game is gone
+    // not open all the time, the console doesn't have many of these
     Result rc = 1;
-    for (int i = 0; i < 20 && R_FAILED(rc = pmdmntInitialize()); i++)
+    static bool is_taken = false;
+    for (int i = 0; i < (is_taken ? 1 : 20) && R_FAILED(rc = pmdmntInitialize()); i++)
         svcSleepThread(5000000);
     if (R_SUCCEEDED(rc))
     {
@@ -87,6 +123,11 @@ u64 Engine_GetPid()
             pid = 0;
         pmdmntExit();
     }
+    // ultrahand keeps the last one as long as it runs
+    else
+        pid = FindGameWithoutPm(last);
+    is_taken = R_FAILED(rc);
+    last = pid;
     mutexUnlock(&lock);
     return pid;
 }
