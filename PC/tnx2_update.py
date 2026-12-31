@@ -1,10 +1,12 @@
-"""New versions from GitHub: finds the newest release, checks it, and puts its files here."""
+"""From GitHub: finds the newest release, checks it, and puts its files here. Gets new cheat files too."""
 import hashlib
 import http.client
 import io
 import json
 import os
+import re
 import shutil
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -15,6 +17,8 @@ FILE_URL = "https://github.com/Talixme/TalNX2/releases/download/"
 FOLDERS = ("PC/", "SD/")  # of the .zip. cheats and what else is in this folder stay as they are
 PLUGIN = "SD/kaihen/plugins/talnx2/talnx2.nso"
 MAX_SIZE = 50_000_000
+CHEATS_URL = "https://api.github.com/repos/Talixme/TalNX2/git/trees/main:Cheats"
+CHEAT_URL = "https://raw.githubusercontent.com/Talixme/TalNX2/main/Cheats/"
 
 
 def _load(url, size, report=None):
@@ -133,3 +137,69 @@ def update(found, folder, report=None):
     if len(data) != found["size"] or kind == "sha256" and hashlib.sha256(data).hexdigest() != digest:
         raise RuntimeError("The new version didn't arrive as it is on GitHub. Try again")
     return install(read_zip(data, found["version"]), folder)
+
+
+# ================================================================ cheats
+
+def git_hash(data):
+    """The name that git gives to a file."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def find_cheats(folder, known):
+    """The files on GitHub that are new, or newer than the ones here. Files that were changed here, or that never came from GitHub, stay as they are.
+    known: Name and hash of what came from GitHub. It gets the ones that are the same too"""
+    try:
+        tree = json.loads(_load(CHEATS_URL, 5_000_000))["tree"]
+        online = {str(f["path"]): str(f["sha"]) for f in tree if f["type"] == "blob"}
+    except OSError as error:
+        raise RuntimeError("Can't look for cheats on GitHub: %s" % getattr(error, "reason", error)) from None
+    except (KeyError, TypeError, ValueError):
+        raise RuntimeError("GitHub sent an answer that isn't valid") from None
+    here = {}  # by build ID, they can have another name
+    for name in os.listdir(folder) if os.path.isdir(folder) else ():
+        if match := re.search(r"_([0-9A-F]{16})\.tnx$", name, re.I):
+            here[match[1].upper()] = name
+    found = []
+    for name, sha in sorted(online.items()):
+        match = re.fullmatch(r"[^\\/:*?\"<>|\x00-\x1f.][^\\/:*?\"<>|\x00-\x1f]{0,180}_([0-9A-F]{16})\.tnx", name, re.I)
+        if not match or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            continue
+        mine = here.get(match[1].upper())
+        if mine:
+            with open(os.path.join(folder, mine), "rb") as f:
+                data = f.read()
+            hashes = git_hash(data), git_hash(data.replace(b"\r\n", b"\n"))
+            if sha in hashes:
+                known[mine] = sha
+                continue
+            if known.get(mine) not in hashes:
+                continue
+        found.append({"name": name, "hash": sha, "replaces": mine})
+    return found
+
+
+def get_cheats(found, folder, known, report=None):
+    """Loads them into the folder. Nothing is written before all of them are here."""
+    files = []
+    for i, entry in enumerate(found):
+        try:
+            data = _load(CHEAT_URL + urllib.parse.quote(entry["name"]), 1_000_000)
+        except OSError as error:
+            raise RuntimeError("Can't get the cheats from GitHub: %s" % getattr(error, "reason", error)) from None
+        if git_hash(data) != entry["hash"]:
+            raise RuntimeError("GitHub still changes %s. Try again in 5 minutes" % entry["name"])
+        files.append(data)
+        if report:
+            report((i + 1) / len(found))
+    os.makedirs(folder, exist_ok=True)
+    for entry, data in zip(found, files):
+        path = os.path.join(folder, entry["name"])
+        with open(path + ".new", "wb") as f:
+            f.write(data)
+        os.replace(path + ".new", path)
+        mine = entry["replaces"]
+        if mine and mine.lower() != entry["name"].lower():
+            os.remove(os.path.join(folder, mine))
+            known.pop(mine, None)
+        known[entry["name"]] = entry["hash"]

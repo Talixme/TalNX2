@@ -24,6 +24,7 @@ except ImportError as error:
     sys.exit(1)
 
 HERE = os.path.dirname(os.path.abspath(sys.argv[0]))
+CHEATS = os.path.join(os.path.dirname(HERE), "Cheats")
 SETTINGS = os.path.join(HERE, "talnx2_settings.json")
 CACHE = os.path.join(HERE, "code_cache")
 BG, PANEL, FIELD, TEXT, DIM, ACCENT, GOOD, BAD, WARN = "#16181d", "#1e2128", "#282c35", "#e6e8ec", "#8d95a5", "#3b82d6", "#6ed282", "#ff8270", "#f0be5a"
@@ -291,7 +292,8 @@ class App(tk.Tk):
         self.versions.pack(side="right", padx=14)
         self.versions.bind("<Button-1>", lambda e: self.find_update(True))
         self.update_button = ttk.Button(bottom, style="Main.TButton", command=self.update_program)  # shown when there is a new version
-        self.new_version = None
+        self.new_version, self.new_cheats = None, []
+        self.cheats_button = ttk.Button(bottom, command=self.get_cheats)  # shown when GitHub has some that aren't here
         self.show_versions()
         self.progress = ttk.Progressbar(bottom, length=240, maximum=1000)
         self.progress.pack(side="right", padx=10)
@@ -424,6 +426,8 @@ class App(tk.Tk):
         self.show_versions()
         if client.version < core.parse_version(self.VERSION):
             self.say("The console has version %s of the plugin, and this is %s. Press Update Plugin" % (client.info["version"], self.VERSION), WARN)
+            if self.settings.get("plugin_too") == self.VERSION:  # that was asked before the program was updated
+                self.after(50, self.finish_update)
         elif client.version > core.parse_version(self.VERSION):
             self.say("The console has version %s of the plugin, and this is %s. Get the new program from GitHub" % (client.info["version"], self.VERSION), WARN)
 
@@ -440,6 +444,14 @@ class App(tk.Tk):
             else:
                 self.connected(client, host)
         self.jobs.put(use)
+
+    def finish_update(self):
+        """The plugin comes with the program, so it doesn't need another click after an update. Only once, even if it doesn't work."""
+        if self.is_busy:
+            return self.after(200, self.finish_update)
+        if self.settings.pop("plugin_too", None) and self.client:
+            self.save_settings()
+            self.update_plugin()
 
     def update_plugin(self):
         path = os.path.join(os.path.dirname(HERE), "SD", "kaihen", "plugins", "talnx2", "talnx2.nso")
@@ -502,25 +514,58 @@ class App(tk.Tk):
     def find_update(self, is_asked=False):
         """Looks on GitHub for a new version of the program. Only says something if there is one, or if the user asked."""
         def run():
+            cheats, came = [], dict(known)
             try:
                 found, problem = update.find(), None
-            except RuntimeError as error:
+                cheats = update.find_cheats(CHEATS, came)
+            except (RuntimeError, OSError) as error:
                 found, problem = None, str(error)
-            self.jobs.put(lambda: show(found, problem))
+            self.jobs.put(lambda: show(found, problem, cheats, came))
 
-        def show(found, problem):
+        def show(found, problem, cheats, came):
+            if not problem:
+                self.settings["github_cheats"] = {**self.settings.get("github_cheats", {}), **came}
+                self.show_new_cheats(cheats)
             if found and found["is_new"]:
                 self.new_version = found
                 self.update_button.config(text="Update To %s" % found["version"])
-                self.update_button.pack(side="right")
+                self.update_button.pack(side="right", before=self.status, padx=(8, 0))  # before it, or a long text there leaves no room
             if is_asked and not self.is_busy:
-                self.say(problem or ("Version %s is on GitHub" % found["version"] if found["is_new"] else "You have the newest version"), WARN if problem else GOOD)
+                self.say(problem or ("Version %s is on GitHub" % found["version"] if found["is_new"] else "You have the newest version. GitHub has %d new or changed cheat files" % len(cheats) if cheats else "You have the newest version, and all cheats"), WARN if problem else GOOD)
+        known = self.settings.get("github_cheats", {})
         threading.Thread(target=run, daemon=True).start()
+
+    def show_new_cheats(self, cheats):
+        self.new_cheats = cheats
+        if cheats:
+            self.cheats_button.config(text="Get %d Cheat File%s" % (len(cheats), "" if len(cheats) == 1 else "s"))
+            self.cheats_button.pack(side="right", before=self.status, padx=(8, 0))
+        else:
+            self.cheats_button.pack_forget()
+
+    def get_cheats(self):
+        found = self.new_cheats
+        names = [f["name"].rsplit("_", 1)[0] + (" (newer)" if f["replaces"] else "") for f in found]
+        if self.is_busy or not messagebox.askokcancel("TalNX2", "Get these from GitHub into the Cheats folder?\n\n%s%s\n\nFiles that you changed yourself stay as they are." % (
+                "\n".join(names[:15]), "\nand %d more" % (len(names) - 15) if len(names) > 15 else "")):
+            return
+        known = dict(self.settings.get("github_cheats", {}))
+
+        def work():
+            # one could have been saved since it looked
+            update.get_cheats(update.find_cheats(CHEATS, known), CHEATS, known, self.report)
+
+        def done(_):
+            self.settings["github_cheats"] = known
+            self.save_settings()
+            self.show_new_cheats([])
+            self.say("The cheats are in the Cheats folder", GOOD)
+        self.job("Getting cheats from GitHub...", work, done, needs_client=False)
 
     def update_program(self):
         found = self.new_version
         if self.is_busy or not messagebox.askokcancel("TalNX2", "Update from %s to %s?\n\nThe program closes and opens again. Your cheats, settings and the trainer you are working on stay. "
-                                                      "The files of this version go into Old\\%s." % (self.VERSION, found["version"], self.VERSION)):
+                                                      "The files of this version go into Old\\%s.\n\nIf the console is connected, its plugin is updated right after that. The game stays open, but cheats turn off." % (self.VERSION, found["version"], self.VERSION)):
             return
 
         def report(part):
@@ -534,7 +579,12 @@ class App(tk.Tk):
                 options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
                 if subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(HERE, "requirements.txt")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options).returncode:
                     raise RuntimeError("The new version is here, but needs more packages. Close the program and open Start.bat")
-        self.job("Getting version %s..." % found["version"], work, lambda result: self.restart(), needs_client=False)
+
+        def done(_):
+            if self.client:
+                self.settings["plugin_too"] = found["version"]
+            self.restart()
+        self.job("Getting version %s..." % found["version"], work, done, needs_client=False)
 
     def get_author(self):
         """The name for new trainers: the last one that was written here, or that of the newest project."""
@@ -2774,6 +2824,46 @@ class TrainerTab(ttk.Frame):
             self.version_text.set(self.app.settings.get("versions", {}).get(self.trainer.build, ""))
             self.trainer.version = self.version_text.get()
 
+    def with_version(self, done):
+        """Runs done() when the version of the game is there, for what others get to see. Whoever cancels gets nothing."""
+        self.keep_details()
+        self.prepare()
+        client, build = self.app.client, self.trainer.build
+        if self.trainer.version.strip() or not self.trainer.cheats or not self.trainer.title.strip():
+            return done()
+
+        def look():
+            try:
+                return client.game_version()
+            except (OSError, ValueError):
+                return ""
+
+        def use(version):
+            if version:
+                self.app.set_version(build, version)
+            else:
+                version = self.ask_version()
+                if not version:
+                    return self.app.say("Cancelled. The version of the game is needed first", WARN)
+                self.version_text.set(version)
+                if build:
+                    self.app.set_version(build, version)
+            self.prepare()
+            done()
+        # it can still be on its way, right after the game started
+        if client and build and build == client.info["build"]:
+            return self.app.job("Looking for the version of the game...", look, use)
+        use("")
+
+    def ask_version(self):
+        def check(r):
+            version = re.sub(r"^[vV](?=\d)", "", r["version"])
+            if not re.fullmatch(r"\d[\w.\-]{0,19}", version, re.A):
+                raise ValueError("Write it with numbers and dots, such as 1.2.0")
+            return version
+        return Dialog(self.app, "Version Of The Game", [("version", "Version", "", None)], button="Continue", check=check,
+                      hint="TalNX2 can't see the version of %s. Write it here, such as 1.2.0. Many games show it on their title screen." % self.trainer.title).result
+
     def show_state(self, state):
         if self.sent is None or [c["name"] for c in state["cheats"]] != [re.sub(r"[\r\n]+", " ", n).strip() for n in self.sent]:
             return
@@ -3044,6 +3134,9 @@ class TrainerTab(ttk.Frame):
         return True
 
     def publish(self):
+        self.with_version(self.make_files)
+
+    def make_files(self):
         """The files and the text to share it."""
         self.keep_details()
         try:
@@ -3067,8 +3160,9 @@ class TrainerTab(ttk.Frame):
         self.publish_menu.tk_popup(self.last_button.winfo_rootx(), self.last_button.winfo_rooty() + self.last_button.winfo_height())
 
     def make_promo(self):
-        self.keep_details()
-        self.prepare()
+        self.with_version(self.open_promo)
+
+    def open_promo(self):
         if not self.trainer.cheats or not self.trainer.title.strip():
             return self.app.say("The trainer needs a title and cheats first", BAD)
 

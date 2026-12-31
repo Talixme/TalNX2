@@ -26,7 +26,7 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 
 ## Cheats included
 
-474 cheats for 17 games. Each file is for the version of the game that has this build ID, and the menu shows the ID of the one that is open.
+519 cheats for 18 games. Each file is for the version of the game that has this build ID, and the menu shows the ID of the one that is open.
 
 | Game | Build ID | Cheats | Some of them |
 | --- | --- | --- | --- |
@@ -42,10 +42,12 @@ A [kaiHEN](https://github.com/ouncebrew/kaihen) plugin for Switch 2 and a Window
 | Mario Tennis Fever | `104BCE6874603701` | 30 | Infinite Fever Shots, Unlock All Characters, Shot Power, Game Speed |
 | Pokémon Pokopia | `24B7F2793553D9D2` | 38 | Give Item, Complete Pokedex, Infinite PP, All Crafting Recipes |
 | Splatoon Raiders | `663C2E087A083F05` | 28 | Infinite Ink, One-Hit Kill, Rapid Fire, Unlock All Gadgets |
+| Star Fox 1.0.0 | `A7730D0F74D168D9` | 25 | God Mode, Inf Boost, Instant Charge, First Person View |
 | Super Mario Bros. Wonder | `EC47E6F8846D2A7B` | 25 | Choose Power-Up, Moon Jump, Infinite Lives, Unlock All Badges |
 | Super Smash Bros. Ultimate | `21450C647B8C5940` | 38 | God Mode, Inf Stocks, One-Hit KO, Unlock All Fighters |
 | The Legend of Zelda: Breath of the Wild 1.9.0 (Switch 2 Edition) | `417ADA05F4C747CD` | 38 | Multi Jump, Unbreakable Equipment, Get Armor, No Champion Cooldown |
 | The Legend of Zelda: Ocarina of Time | `33FA6C2C23848282` | 20 | Multi Jump, Inf Magic, Get Items, Get Masks |
+| The Legend of Zelda: Ocarina of Time 1.1.1 | `E0F3CCFAF50065AE` | 20 | The same ones |
 | The Legend of Zelda: Tears of the Kingdom | `6FC84352F8FF2990` | 23 | Unbreakable Equipment, Inf Battery, Multi Jump, Get Swords |
 | Yoshi and the Mysterious Book | `893C30E75521AFB8` | 20 | Infinite Flutter, Yoshi Size, Infinite Eggs, Moon Jump |
 
@@ -66,7 +68,8 @@ Some of them have only been tried a little. If one doesn't work, [open an issue]
 The options of the menu (press +) and the title of the window show the version. From 1.9, both can update from [Releases](https://github.com/Talixme/TalNX2/releases):
 
 - **Console:** when you open the menu, a blue button shows up if there is a new version. It gets the plugin and starts it. The game stays open, but cheats turn off. It only looks with *Get cheats from GitHub* on, or when you press *Look for cheats on GitHub*. Both are in the options.
-- **PC:** *Update To* shows up at the bottom. The program gets the zip, checks it and opens again. Your cheats and settings stay, and the old files go into `Old`. Click the versions next to it to look again. After that, *Update Plugin* puts the same version on the console.
+- **PC:** *Update To* shows up at the bottom. The program gets the zip, checks it and opens again. Your cheats and settings stay, and the old files go into `Old`. Click the versions next to it to look again. If the console is connected, its plugin is updated right after that. If not, press *Update Plugin* later.
+- **Cheats on the PC:** from 1.12, a button shows up at the bottom when [Cheats](Cheats) has files that you don't have, or newer ones. They go into the `Cheats` folder. Files that you changed yourself stay as they are. On the console, the menu does this for the game that is open.
 
 ## You need
 
@@ -130,6 +133,7 @@ Press *Publish...* in the Trainer tab:
 
 - **Files And Text For A Post** makes a folder with the `.tnx` file, an archive and the text for a post.
 - **Promo Image** makes a picture for it, like [the one at the top](#talnx2).
+- **The version of the game** comes from nx2-flow on the console. If TalNX2 can't see it, it asks you before it makes any of them.
 
 - The title, the groups and the names come from your trainer. An orange dot marks what changes the save for good.
 - The icon comes from nx2-flow on the console, and stays in the `Icons` folder for the next time. If there is none, press *Choose Icon...*.

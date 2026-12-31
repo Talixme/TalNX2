@@ -1288,13 +1288,14 @@ def trainer_save(app, name: str = ""):
 
 
 @tool
-def trainer_promo(app, picture: str = "", colors: str = "Light", zoom: float = 1, x: float = 0.5, y: float = 0.5):
+def trainer_promo(app, picture: str = "", colors: str = "Light", zoom: float = 1, x: float = 0.5, y: float = 0.5, version: str = ""):
     """Makes the wide picture for a post about the trainer: its title, the names of all cheats, and the game's icon, which melts into the picture. The icon comes from nx2-flow on the console, or from Icons/TITLE_ID.jpg in TalNX2's folder. It goes into the Publish folder as Promo.jpg, and a smaller one is shown here. Look at it before saying it's done.
     picture: A file in TalNX2's folder on the PC, such as Screenshots/name.jpg. Without it there is only the icon. Take one with console_screenshot, best without menus
     colors: Light or Dark. The main color comes from the picture
     zoom: 1 shows as much as fits, up to 5
     x: Which part of the picture, from 0 (left) to 1 (right)
-    y: From 0 (top) to 1 (bottom)"""
+    y: From 0 (top) to 1 (bottom)
+    version: Of the game, such as 1.8.0. Only needed when TalNX2 can't see it. Then ask the user, don't guess"""
     import io
     import tnx2_promo as promo
     import tnx2_publish as publish
@@ -1305,8 +1306,12 @@ def trainer_promo(app, picture: str = "", colors: str = "Light", zoom: float = 1
         raise ToolError("Only files in %s can be used" % WORK)
     promo.load_pillow()
     ui(app, app.trainer.keep_details)
+    if version.strip():
+        ui(app, lambda: app.trainer.version_text.set(version.strip()))
     ui(app, app.trainer.prepare)
     trainer = app.trainer.trainer
+    if not trainer.version.strip():
+        raise ToolError("TalNX2 can't see the version of this game. Ask the user which one it is, and use trainer_promo again with version")
     image = promo.render(trainer, promo.open_picture(path) if path else None, min(5, max(1, zoom)), x, y, colors, promo.find_icon(trainer.program, folder("Icons"), app.client))
     target = publish.folder_of(trainer, folder("Publish"))
     os.makedirs(target, exist_ok=True)
@@ -1630,6 +1635,20 @@ def uninstall():
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(settings, f, indent=2, ensure_ascii=False)
         os.replace(path + ".tmp", path)
+
+
+def load_own_tools():
+    """my_tools.py next to this file can have more tools, written like the ones here. No update touches it."""
+    path = os.path.join(HERE, "my_tools.py")
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                exec(compile(f.read(), path, "exec"), globals())
+        except Exception as error:  # the rest still works without them
+            print("my_tools.py: %s" % error, file=sys.stderr)
+
+
+load_own_tools()
 
 
 if __name__ == "__main__":
